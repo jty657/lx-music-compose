@@ -6,7 +6,39 @@
 
 ---
 
-## 本轮执行状态（第六十一轮 · 播放倍速一键重置）
+## 本轮执行状态（第六十二轮 · 播放设置弹窗补齐歌词进度定位线开关）
+
+> 对照上游 `lyswhut/lx-music-mobile` v1.9.3 播放页 `SettingPopup` 首项 `SettingLyricProgress`
+> 做低风险功能补齐。仅修改 `ui/screens/player/PlayerScreen.kt` 一个源码文件，`scripts/selfcheck.py`
+> 退出码 0；本地无 Android SDK platform 37，按 `AGENTS.md` 约定不做本地编译，构建由 GitHub Actions
+> 云端确认。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/QuickJS 与音源协议。
+
+**功能差异对比（本轮聚焦播放设置弹窗的歌词进度开关）**
+
+| 上游 `lx-music-mobile` v1.9.3 | 移植版改动前 | 本轮处理 |
+|---|---|---|
+| `SettingPopup/index.tsx` 首项 `SettingLyricProgress`：复选框控制 `playDetail.isShowLyricProgressSetting` | 渲染层 `LyricView.showPlayLine` 已实现定位线，但开关只在「设置 → 歌词设置」，播放中需跳出页面 | 已补：`PlayerMoreSettings` 歌词设置组内新增「歌词进度定位线 开/关」两档 `FilterChip`，直读直写既有偏好 |
+| 原版 CheckBox 样式 | 同页《歌词对齐 / 桌面歌词 / 锁定歌词位置》用公共 `FilterChip` 胶囊 | 沿用移植版既有视觉语言（FilterChip），不引入原版 CheckBox 外观，避免同页两种控件风格并存 |
+| 全站按钮热区/按压反馈/读屏语义 | 若手写裸 `Text` 胶囊会与全站语言不一致 | 复用 `FilterChip`：48dp 热区、`Motion.press` 缩放、`Role.Button`、`reduceMotion` 静帧 |
+
+**本轮改动**
+
+1. `PlayerMoreSettings`：新增 `showLyricProgress` 偏好收集（`LxApp.app.settings.showLyricProgress`）；在歌词字号/对齐之后、桌面歌词之前补一组两档 `FilterChip`，点击经 `scope.launch` 调用既有 `settings.setShowLyricProgress(on)` 落盘，渲染层的 `LyricView(showPlayLine=…)` 立即响应。
+
+**动效 / 性能 / 可访问性影响**
+- 无新增逐帧动画；缩放/选中态来自已有 `FilterChip`（`Motion.press` 弹簧、只动 transform 与 alpha，不触发布局），系统减弱动效时退化为静帧。
+- 未引入新依赖、未改偏好键结构；开关走既有 Flow/setter，无额外协程常驻或网络请求。
+- 未改 `GlassSurface` / `GlassDialog` 采样边界，`screens/` 下无 `drawBackdrop`，无自采样递归风险；`selfcheck` 退出码 0。
+
+**假设与待确认**
+- 开关与设置页同源（同一 DataStore 偏好），双向即时生效；两处入口并存属有意冗余（就近操作 vs 集中设置），与原版在播放页与设置页均提供该项的做法一致。
+- 原版该项为 CheckBox，移植版沿用同页 `FilterChip` 胶囊风格（视觉语言统一优先于控件外观逐项对齐），若需 1:1 外观需另做 CheckBox 组件，属低收益改动，暂不做。
+- 版本号沿用最近轮次惯例保持不变（`versionCode=49` / `1.9.2`），避免无关改动。
+- 本地无 Java / Android SDK platform 37，按 `AGENTS.md` 约定不做本地编译；云端构建结果以推送后的 Actions 为准。
+
+---
+
+## 上一轮执行状态（第六十一轮 · 播放倍速一键重置）
 
 > 对照上游 `lyswhut/lx-music-mobile` v1.9.3 播放页倍速设置做低风险「功能差异 + UI/动效」补齐。
 > 仅修改 `ui/screens/player/PlayerScreen.kt` 一个源码文件，`scripts/selfcheck.py` 退出码 0；

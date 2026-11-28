@@ -1075,6 +1075,9 @@ private fun PlayerMoreSettings(
     // 移植版此前只在「设置 → 歌词设置」里可调，播放中要跳出页面。这里就近提供，直读直写既有偏好。
     val lyricFontSize by LxApp.app.settings.lyricFontSize.collectAsState(initial = 1f)
     val lyricAlign by LxApp.app.settings.lyricAlign.collectAsState(initial = "left")
+    // 原版播放页 SettingPopup 首项 SettingLyricProgress（playDetail.isShowLyricProgressSetting）：
+    // 移植版此前只在「设置 → 歌词设置」提供，播放中想开关需跳出播放页。这里就近补入口，直读直写既有偏好。
+    val showLyricProgress by LxApp.app.settings.showLyricProgress.collectAsState(initial = false)
     // 原版播放页 MoreBtn 提供桌面歌词快捷开关（DesktopLyricBtn），移植版此前只能去设置页。
     // 这里就近提供开/关：读既有偏好，开启时复用 ViewModel 的 start（含权限兜底），零新增偏好。
     val desktopLyricEnabled by LxApp.app.settings.desktopLyricEnabled.collectAsState(initial = false)
@@ -1148,6 +1151,22 @@ private fun PlayerMoreSettings(
                         label = label,
                         selected = lyricAlign == id,
                         onClick = { scope.launch { LxApp.app.settings.setLyricAlign(id) } },
+                    )
+                }
+            }
+            // 歌词进度定位线（原版播放页 SettingPopup 首项 SettingLyricProgress，
+            // 对应偏好 playDetail.isShowLyricProgressSetting，渲染层 LyricView 早已支持）：
+            // 移植版此前把开关只放在设置页，播放中无法就近切换。这里补开/关两档，
+            // 复用全站 FilterChip：48dp 热区、按压缩放、选中态渐变与读屏「已选中」语义，
+            // 系统减弱动效时静帧到位；零新增偏好、零新增依赖、不改播放内核。
+            Spacer(Modifier.size(6.dp))
+            Text("歌词进度定位线", fontSize = MiuixTheme.textStyles.body2.fontSize)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(false to "关闭", true to "开启").forEach { (on, label) ->
+                    FilterChip(
+                        label = label,
+                        selected = showLyricProgress == on,
+                        onClick = { scope.launch { LxApp.app.settings.setShowLyricProgress(on) } },
                     )
                 }
             }

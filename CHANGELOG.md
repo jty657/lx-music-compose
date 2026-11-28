@@ -1,6 +1,27 @@
 # 更新日志
 
-## 第六十一轮：播放倍速一键重置（本次）
+## 第六十二轮：播放设置弹窗补齐歌词进度定位线开关（本次）
+
+> 对照上游 lx-music-mobile v1.9.3 播放页 `SettingPopup` 首项 `SettingLyricProgress` 做低风险功能补齐。
+> 仅修改 `PlayerScreen.kt` 一个源码文件，`scripts/selfcheck.py` 退出码 0；
+> 按项目约定构建由 GitHub Actions 云端执行。零新增依赖、不改路由/状态管理/播放内核、
+> 不触碰 QuickJS 与音源协议。
+
+### 功能对齐（播放设置弹窗）
+- **歌词进度定位线开关**：原版播放设置弹窗首项控制「手动滚动歌词时显示逐句虚线定位线 + 时间戳 + 跳转按钮」（偏好 `playDetail.isShowLyricProgressSetting`）。移植版渲染层 `LyricView` 早已实现该定位线，但开关此前只在「设置 → 歌词设置」提供，播放中无法就近切换。本轮在 `PlayerMoreSettings` 歌词设置组内补「歌词进度定位线 开/关」两档 `FilterChip`，直读直写既有偏好，零新增偏好键。
+
+### UI / 动效 / 可访问性
+- 复用全站公共组件 `FilterChip`：48dp 热区、按压缩放、选中态渐变、`Role.Button` 读屏语义与「已选中」状态，减弱动效时静帧到位，与同页「歌词对齐 / 桌面歌词 / 锁定歌词位置」交互语言完全一致。
+- 不新增逐帧动画、不触发布局重排；不修改 `GlassDialog` 采样边界，`screens/` 下无 `drawBackdrop`，无自采样递归风险。
+
+### 假设与待确认
+- 开关与设置页同源（同一 DataStore 偏好），双向即时生效；两处入口并存属有意冗余（就近操作 vs 集中设置），与原版在播放页与设置页均可能提供该项的做法一致。
+- 版本号沿用最近轮次惯例保持不变（`versionCode=49` / `1.9.2`），避免无关改动。
+- 本地无 Java / Android SDK platform 37，按 `AGENTS.md` 约定不做本地编译；云端构建结果以推送后 Actions 为准。
+
+---
+
+## 第六十一轮：播放倍速一键重置
 
 > 对照上游 lx-music-mobile v1.9.3 播放页倍速设置做低风险功能补齐。仅修改
 > `PlayerScreen.kt` 一个源码文件，`scripts/selfcheck.py` 退出码 0；
