@@ -7,6 +7,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lingxu.music.LxApp
 import com.lingxu.music.core.model.MusicInfo
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -48,6 +51,9 @@ class SearchViewModel : ViewModel() {
     var hotWords by mutableStateOf<List<String>>(emptyList())
         private set
 
+    /** 热搜请求序号：切源时并发拉取，只认最新一次的结果，避免旧源词覆盖新源 */
+    private var hotSeq: Int = 0
+
     /** 歌单搜索结果 */
     var songLists by mutableStateOf<List<com.lingxu.music.core.model.SongListInfo>>(emptyList())
         private set
@@ -88,15 +94,51 @@ class SearchViewModel : ViewModel() {
 
     /**
      * 按音源拉取热搜（对齐原版 BlankView 的切源刷新热搜行为）。
-     * 热搜词来自内置 SDK，用户音源不提供：all（聚合）与 user_api 回落到 kw，与原版默认一致。
+     * 热搜词来自内置 SDK，用户音源不提供：user_api 回落到 kw，与原版默认一致。
+     * all 聚合对齐原版 core/hotSearch.ts + store/hotSearch/action.ts：并发取全部内置源，
+     * 按词频合并、同频按字典序、降序取 sources*10（5*10=50）条，单源仍取前 20 条。
      * 首次进入由 SearchScreen 的 selectedSource effect 触发，切源时再次触发，失败静默为空由界面回退。
      */
     fun refreshHot(source: String) {
-        val s = if (source == "all" || source.startsWith("user_api")) "kw" else source
+        val seq = ++hotSeq
         viewModelScope.launch {
-            runCatching { LxApp.app.musicRepository.getHotSearch(s) }
-                .onSuccess { hotWords = it.take(12) }
+            val words: List<String> = if (source == "all") {
+                // 并发取 5 个内置源，单源失败按空列表降级（对齐原版 Promise.all + catch）
+                val perSource: List<List<String>> = coroutineScope {
+                    listOf("kw", "kg", "tx", "wy", "mg").map { s ->
+                        async<List<String>> {
+                            runCatching { LxApp.app.musicRepository.getHotSearch(s) }
+                                .getOrDefault(emptyList<String>())
+                        }
+                    }.awaitAll()
+                }
+                // 词频合并：trim 后统计出现次数；同频按字典序（对齐上游两次 sort）
+                val freq = LinkedHashMap<String, Int>()
+                perSource.forEach { list ->
+                    list.forEach { raw ->
+                        val word = raw.trim()
+                        if (word.isNotEmpty()) freq[word] = (freq[word] ?: 0) + 1
+                    }
+                }
+                freq.entries
+                    .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
+                    .take(HOT_ALL_LIMIT)
+                    .map { it.key }
+            } else {
+                val s = if (source.startsWith("user_api")) "kw" else source
+                runCatching { LxApp.app.musicRepository.getHotSearch(s) }
+                    .getOrDefault(emptyList())
+                    .take(HOT_SOURCE_LIMIT)
+            }
+            if (seq == hotSeq) hotWords = words
         }
+    }
+
+    companion object {
+        /** 聚合热搜条数上限：对齐原版 sources.length * 10（5 源 = 50） */
+        const val HOT_ALL_LIMIT = 50
+        /** 单源热搜条数上限：对齐原版 slice(0, 20) */
+        const val HOT_SOURCE_LIMIT = 20
     }
 
     /** 搜索联想词（对齐原版搜索框输入下拉；空列表时界面不展示） */
@@ -105,14 +147,18 @@ class SearchViewModel : ViewModel() {
 
     private var tipJob: kotlinx.coroutines.Job? = null
     private var tipSeq: Int = 0
-    private var tipSource: String = "kw"
+    /**
+     * 联想词固定音源。对齐原版 store/search/state.ts 的 `temp_source: 'kw'`（类型被注释为字面量 'kw'）
+     * 及 tipListInfo.source: 'kw'：只有 kw 源提供 tipSearch 模块，联想与搜索 chip 音源解耦。
+     * 此前移植版把 tipSource 设为当前 chip 源，选 kg/tx/wy/mg 时 bridge 取不到 tipSearch → 联想恒空。
+     */
+    private val tipSource: String = "kw"
 
     /**
      * 输入变化时拉取联想词（防抖 250ms，对齐原版 debounceTipSearch 200ms）。
-     * 文案不变或为空时直接清空；切源时由 [setTipSource] 触发重取，保证下拉与当前音源一致。
+     * 文案不变或为空时直接清空；联想固定走 kw 源，[source] 参数保留仅为兼容调用点，不再影响联想源。
      */
     fun suggest(text: String, source: String, immediate: Boolean = false) {
-        tipSource = if (source == "all") tipSource else source
         tipJob?.cancel()
         // 代次号在取消之后立即递增：被取消的旧协程即使已越过挂起点也无法回写
         val seq = ++tipSeq
@@ -127,9 +173,13 @@ class SearchViewModel : ViewModel() {
         }
     }
 
-    /** 音源切换后按新音源重新拉取联想 */
+    /**
+     * 音源切换后重取联想（保留调用点兼容）。
+     * 联想源恒为 kw，与上游 temp_source 解耦语义一致；此处仅在输入框有字时由 SearchScreen 触发重取，
+     * 不再改动 tipSource。保留空实现避免改动 UI 调用签名。
+     */
     fun setTipSource(source: String) {
-        if (source != "all") tipSource = source
+        // no-op：tipSource 固定 kw；SearchScreen 切源时会另行调用 suggest() 按当前文本重取
     }
 
     /** 联想词被点击/搜索确认后收起下拉 */

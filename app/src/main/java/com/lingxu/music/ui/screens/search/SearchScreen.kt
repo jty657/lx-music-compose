@@ -19,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -322,13 +323,18 @@ fun SearchScreen(initialKeyword: String = "", viewModel: SearchViewModel = viewM
                 Column(Modifier.graphicsLayer { alpha = guideAlpha }) {
                     Text("热搜", fontSize = MiuixTheme.textStyles.title1.fontSize)
                     Spacer(Modifier.height(8.dp))
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(viewModel.hotWords) { word ->
+                    // 对齐原版 BlankView 的 flexWrap 换行：聚合后最多 50 词（原仅 12），
+                    // 单行 LazyRow 横向滚动难以纵览，改 FlowRow 自动换行、纵占更省。
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        viewModel.hotWords.forEach { word ->
                             FilterChip(
                                 label = word,
                                 selected = false,
-                                // 热搜词淡入，与音源 chip 同款动效语言
-                                modifier = animateListItem(),
+                                // FlowRow 非 LazyList，无 LazyItemScope 列表项动画；
+                                // 热搜整体淡入（外层 guideAlpha）已保留，与全站入场观感一致。
                                 onClick = {
                                     textFieldState.setTextAndPlaceCursorAtEnd(word)
                                     viewModel.clearSuggestions()
