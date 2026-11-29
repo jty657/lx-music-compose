@@ -110,6 +110,8 @@ import top.yukonga.miuix.kmp.icon.extended.Favorites
 import top.yukonga.miuix.kmp.icon.extended.FavoritesFill
 import top.yukonga.miuix.kmp.icon.extended.Forward
 import top.yukonga.miuix.kmp.icon.extended.Layers
+import top.yukonga.miuix.kmp.icon.extended.Notes
+import top.yukonga.miuix.kmp.icon.extended.NotesFill
 import top.yukonga.miuix.kmp.icon.extended.Pause
 import top.yukonga.miuix.kmp.icon.extended.Play
 import top.yukonga.miuix.kmp.icon.extended.Share
@@ -148,6 +150,10 @@ fun PlayerScreen(viewModel: PlayerViewModel = viewModel()) {
         enabled = bgEnabled,
     )
     val favoriteIds by LxApp.app.favoritesRepository.favoriteIds.collectAsState(initial = emptySet())
+    // 桌面歌词开关状态（对齐原版播放页 MoreBtn/DesktopLyricBtn）：读既有偏好，
+    // 驱动次控制行快捷按钮的两态图标与主色高亮；零新增偏好键。
+    val desktopLyricEnabled by LxApp.app.settings.desktopLyricEnabled.collectAsState(initial = false)
+    val overlayCtx = LocalContext.current
     val reduceMotion = LocalReduceMotion.current
     // 封面主色到背景的过渡：切歌时平滑换色，减弱动效时一帧到位。
     // 仅驱动背景渐变，不触碰任何播放/移植逻辑。
@@ -484,10 +490,10 @@ fun PlayerScreen(viewModel: PlayerViewModel = viewModel()) {
 
                     Spacer(Modifier.height(10.dp))
 
-                    // 次控制：收藏 / 添加到歌单 / 队列 / 分享 / 定时 / 设置
+                    // 次控制：收藏 / 添加到歌单 / 队列 / 分享 / 定时 / 桌面歌词 / 设置
                     // 图标按钮热区已扩到 48dp（图标居中），故把间距从 28dp 收至 8dp，
                     // 保持与扩大前相近的视觉密度，避免按钮散开。
-                    // 新增定时快捷入口后共 6 键：窄屏 / 大字号下裸横排会超出屏宽裁掉末尾按钮，
+                    // 新增定时 / 桌面歌词快捷入口后共 7 键：窄屏 / 大字号下裸横排会超出屏宽裁掉末尾按钮，
                     // 与播放模式行、设置页定时行一致改为横向可滚动；正常宽度下不产生滚动，观感不变。
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -534,6 +540,34 @@ fun PlayerScreen(viewModel: PlayerViewModel = viewModel()) {
                             onClick = { showTimeoutShortcut = true },
                             tint = if (timeoutActive) MiuixTheme.colorScheme.primary else null,
                         )
+                        // 桌面歌词快捷开关（对齐原版播放页 MoreBtn/DesktopLyricBtn 的
+                        // lyric-on / lyric-off 两态）：开态用 NotesFill + 主色高亮，关态用 Notes
+                        // 默认色；读屏播报当前状态。与设置弹窗同源——开启前检查悬浮窗权限，
+                        // 未授权时拉起系统授权页，避免写入 true 却看不到悬浮窗。
+                        val deskLyricDesc = if (desktopLyricEnabled) {
+                            "桌面歌词已开启，点击关闭"
+                        } else "桌面歌词已关闭，点击开启"
+                        PlayerIconButton(
+                            if (desktopLyricEnabled) MiuixIcons.NotesFill else MiuixIcons.Notes,
+                            26.dp,
+                            deskLyricDesc,
+                            tint = if (desktopLyricEnabled) MiuixTheme.colorScheme.primary else null,
+                        ) {
+                            if (desktopLyricEnabled) {
+                                viewModel.setDesktopLyricEnabled(false)
+                            } else if (com.lingxu.music.core.system.DesktopLyric.canShow(overlayCtx)) {
+                                viewModel.setDesktopLyricEnabled(true)
+                            } else {
+                                runCatching {
+                                    overlayCtx.startActivity(
+                                        android.content.Intent(
+                                            android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                            android.net.Uri.parse("package:${overlayCtx.packageName}"),
+                                        ),
+                                    )
+                                }
+                            }
+                        }
                         PlayerIconButton(MiuixIcons.Settings, 26.dp, "播放设置") { showMore = true }
                     }
 
