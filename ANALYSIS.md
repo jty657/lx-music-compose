@@ -6,7 +6,40 @@
 
 ---
 
-## 本轮执行状态（第六十三轮 · 补齐音频卸载开关，对齐上游 v1.9.2/v1.9.3）
+## 本轮执行状态（第六十四轮 · 对齐原版搜索相关性排序与清空回引导页）
+
+> 对照上游 `lyswhut/lx-music-mobile` v1.9.3 的搜索页行为做低风险功能补齐。
+> 共修改 2 个源码文件（`SearchViewModel` / `SearchScreen`），`scripts/selfcheck.py` 退出码 0；
+> 相似度算法已用 Python 复刻原版 `similar()` 逐例比对，9 组用例全部等价。
+> 按项目约定构建由 GitHub Actions 云端执行。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议。
+
+**功能差异对比（本轮聚焦搜索页）**
+
+| 上游 `lx-music-mobile` v1.9.3 | 移植版改动前 | 本轮处理 |
+|---|---|---|
+| `store/search/music/action.ts` `handleSortList`：`all` 聚合结果按 `similar(keyword, 歌名+歌手)` 降序，最相关排在前面 | `results = list.distinctBy { it.id }`，仅按 kw/kg/tx/wy/mg 源顺序拼接，搜「周杰伦」时同名热歌不一定在首屏 | 已补：移植编辑距离 `similarity()`（1 - 距离/较长串长，与 JS 版逐例等价），`sortBySimilarity()` 仅对 `all` 源、首屏与翻页新页排序，单源保持 SDK 原序 |
+| `SearchInput.tsx` `handleClearText` → `onSubmit('')` → 回到 BlankView（热搜/历史空态） | 文本清空只 `clearSuggestions()`，`results`/`hasSearched` 保留，仍停留在旧结果列表 | 已补：`resetForBlank()` 重置搜索态并 `requestSeq++` 作废在途请求、显式复位 `loading`，复用引导页既有淡入动效 |
+
+**本轮改动**
+
+1. `SearchViewModel.kt`：新增 `resetForBlank()`（清空即回引导页）、`similarity()`（编辑距离相似度，纯内存）、`sortBySimilarity()`（仅 all 源排序）；`search()` 首屏与 `loadMore()` 翻页成功回调接入排序。
+2. `SearchScreen.kt`：文本变空的 `snapshotFlow` 分支由 `clearSuggestions()` 改为 `resetForBlank()`。
+
+**动效 / 性能 / 可访问性影响**
+- 排序为一次性 O(n·m) 内存计算（歌名/歌手短串），无网络请求、无逐帧动画、不触发布局重排；单源搜索与翻页已加载项不重排。
+- 清空回引导页复用既有 `animateFloatAsState` 淡入（减弱动效 0ms），与全站语言一致。
+- `resetForBlank` 用代号作废在途请求并显式复位 `loading`，避免清空后旧结果回填或卡在加载态。
+- 未新增依赖、未改锁文件、未触碰 QuickJS 与音源协议；未改 `GlassSurface` / `GlassDialog` 采样边界。
+
+**假设与待确认**
+- 相似度算法严格照搬原版（编辑距离 / 较长串长度），中文按 UTF-16 字符逐字比较，与原版 JS `charAt` 行为一致；`Float` 单精度对排序无实质影响。
+- 原版对每页单独排序后追加（不重排已加载页），本轮沿用该语义；若期望「全局严格有序」需重排整个列表，改动更大，本轮不做。
+- 单源搜索不排序，与原版 `setList`（不调用 `handleSortList`）一致。
+- 本地无 Android SDK platform 37，按 `AGENTS.md` 约定不做本地编译；云端构建结果以推送后的 Actions 为准。
+
+---
+
+## 上一轮执行状态（第六十三轮 · 补齐音频卸载开关，对齐上游 v1.9.2/v1.9.3）
 
 > 对照上游 `lyswhut/lx-music-mobile` v1.9.3 设置项 `player.isEnableAudioOffload` 做低风险功能补齐。
 > 共修改 5 个源码文件（SettingsRepository / SettingViewModel / SettingScreen / LxApp / PlayerRepository），

@@ -123,8 +123,13 @@ fun SearchScreen(initialKeyword: String = "", viewModel: SearchViewModel = viewM
     androidx.compose.runtime.LaunchedEffect(Unit) {
         snapshotFlow { textFieldState.text.toString() }
             .collect { text ->
-                if (text.isBlank()) viewModel.clearSuggestions()
-                else if (!viewModel.loading) viewModel.suggest(text, selectedSource)
+                if (text.isBlank()) {
+                    // 对齐原版：清空输入框即回到引导页（丢弃旧结果），而非停留在上次搜索结果。
+                    // resetForBlank 内含 clearSuggestions，无需重复调用。
+                    viewModel.resetForBlank()
+                } else if (!viewModel.loading) {
+                    viewModel.suggest(text, selectedSource)
+                }
             }
     }
     // 音源切换后：热搜按新音源刷新（对齐原版切源重取热搜），联想词也按新音源重取，

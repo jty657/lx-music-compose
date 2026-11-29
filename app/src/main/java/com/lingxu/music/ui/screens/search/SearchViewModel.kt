@@ -138,6 +138,74 @@ class SearchViewModel : ViewModel() {
         suggestions = emptyList()
     }
 
+    /**
+     * 输入框清空后回到搜索引导页（对齐原版 SearchInput.handleClearText → onSubmit('') →
+     * Search/index.tsx 的 loadList('')：清空即丢弃旧结果、回到热搜/历史空态）。
+     *
+     * 此前移植版文本变空只清联想词，results / hasSearched 仍保留，用户会停留在上一次的
+     * 结果列表（即便输入框已空），与原版行为不一致。这里重置搜索态并让在途请求作废：
+     * requestSeq++ 使正在进行的 search/loadMore 回调因代号过期而被丢弃，避免旧结果回填。
+     */
+    fun resetForBlank() {
+        requestSeq++
+        tipJob?.cancel()
+        suggestions = emptyList()
+        results = emptyList()
+        songLists = emptyList()
+        hasSearched = false
+        errorMessage = null
+        hasMore = false
+        page = 1
+        // 在途 search/loadMore 因代号过期不会再执行其 `if (seq == requestSeq) loading = false`，
+        // 这里必须显式复位，否则清空后会卡在 loading=true，引导页/加载态都不正常。
+        loading = false
+    }
+
+    /**
+     * 编辑距离相似度（对齐原版 utils/common.ts 的 similar()：1 - 编辑距离 / 较长串长度）。
+     * 仅用于「all」聚合搜索结果的相关性排序，纯内存计算、不触碰网络/SDK/播放链路。
+     */
+    private fun similarity(a: String, b: String): Float {
+        if (a.isEmpty() || b.isEmpty()) return 0f
+        // 原版保证 a 为较短串；Kotlin 这里用局部变量交换，语义一致。
+        val short: String
+        val long: String
+        if (a.length <= b.length) {
+            short = a
+            long = b
+        } else {
+            short = b
+            long = a
+        }
+        val al = short.length
+        val bl = long.length
+        // dp 滚动数组：mp[j] 表示处理到当前短串字符时，到长串第 j 位的最小编辑距离。
+        val mp = IntArray(bl + 1) { it }
+        for (i in 1..al) {
+            val ai = short[i - 1]
+            var lt = mp[0]
+            mp[0] = mp[0] + 1
+            for (j in 1..bl) {
+                val cost = if (ai == long[j - 1]) 0 else 1
+                val tmp = minOf(mp[j] + 1, mp[j - 1] + 1, lt + cost)
+                lt = mp[j]
+                mp[j] = tmp
+            }
+        }
+        // 与 JS 版一致返回 1 - 距离/较长串长度；bl 一定 > 0（上面已排除空串）。
+        return 1f - mp[bl].toFloat() / bl
+    }
+
+    /**
+     * 对齐原版 store/search/music/action.ts 的 handleSortList：聚合（all）搜索按
+     * `similarity(keyword, "歌名 歌手")` 降序排列，最相关的结果排在最前。
+     * 仅对 all 源生效；单源搜索保持 SDK 返回顺序，与原版 setList（不排序）一致。
+     */
+    private fun sortBySimilarity(list: List<MusicInfo>, keyword: String, source: String): List<MusicInfo> {
+        if (source != "all" || keyword.isBlank() || list.size < 2) return list
+        return list.sortedByDescending { similarity(keyword, "${it.name} ${it.singer}") }
+    }
+
     fun search(text: String, source: String) {
         val seq = ++requestSeq
         lastQuery = text
@@ -160,7 +228,8 @@ class SearchViewModel : ViewModel() {
                     LxApp.app.musicRepository.search(text, page, source)
                 }.onSuccess { list ->
                     if (seq != requestSeq) return@onSuccess
-                    results = list.distinctBy { it.id }
+                    // 对齐原版 handleSortList：all 聚合结果按关键词相关性降序，单源保持 SDK 原序。
+                    results = sortBySimilarity(list, text, source).distinctBy { it.id }
                     songLists = emptyList()
                     hasMore = list.isNotEmpty()
                 }.onFailure { e ->
@@ -251,7 +320,8 @@ class SearchViewModel : ViewModel() {
                     LxApp.app.musicRepository.search(lastQuery, nextPage, lastSource)
                 }.onSuccess { list ->
                     if (seq != requestSeq) return@onSuccess
-                    results = (results + list).distinctBy { it.id }
+                    // 与原版一致：只对新一页按相关性排序后追加，不重排已加载的页。
+                    results = (results + sortBySimilarity(list, lastQuery, lastSource)).distinctBy { it.id }
                     hasMore = list.isNotEmpty()
                     page = nextPage
                 }.onFailure { e ->
