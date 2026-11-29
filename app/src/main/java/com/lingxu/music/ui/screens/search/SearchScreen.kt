@@ -203,6 +203,8 @@ fun SearchScreen(initialKeyword: String = "", viewModel: SearchViewModel = viewM
                 FilterChip(
                     label = SourceConst.displayName(source),
                     selected = selectedSource == source,
+                    // 与全站歌曲列表同一套淡入：音源就绪后 chip 逐个淡入，减弱动效时静帧
+                    modifier = animateListItem(),
                     onClick = {
                         if (selectedSource == source) return@FilterChip
                         // 对齐原版 handleSourceChange：切源后若已有搜索词，立即按新源重搜，
@@ -322,6 +324,8 @@ fun SearchScreen(initialKeyword: String = "", viewModel: SearchViewModel = viewM
                             FilterChip(
                                 label = word,
                                 selected = false,
+                                // 热搜词淡入，与音源 chip 同款动效语言
+                                modifier = animateListItem(),
                                 onClick = {
                                     textFieldState.setTextAndPlaceCursorAtEnd(word)
                                     viewModel.clearSuggestions()

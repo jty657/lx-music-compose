@@ -198,7 +198,8 @@ fun SongActionMenu(
                 MenuRow(MiuixIcons.Share, "分享") {
                     finishAsync("已打开分享") {
                         val type = app.settings.shareType.first()
-                        app.shareRepository.share(music, type)
+                        val nameFormat = app.settings.shareNameFormat.first()
+                        app.shareRepository.share(music, type, nameFormat)
                     }
                 }
                 MenuDivider()

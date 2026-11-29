@@ -130,6 +130,8 @@ fun SongListScreen(
                 FilterChip(
                     label = name,
                     selected = sortIndex == idx,
+                    // 排序 chip 淡入，与全站列表动效一致（减弱动效时静帧）
+                    modifier = animateListItem(),
                     onClick = { sortIndex = idx },
                 )
             }
@@ -144,6 +146,7 @@ fun SongListScreen(
                     FilterChip(
                         label = "全部",
                         selected = selectedTag == null,
+                        modifier = animateListItem(),
                         onClick = { selectedTag = null },
                     )
                 }
@@ -151,6 +154,7 @@ fun SongListScreen(
                     FilterChip(
                         label = tag.name,
                         selected = selectedTag == tag.id,
+                        modifier = animateListItem(),
                         onClick = { selectedTag = tag.id },
                     )
                 }

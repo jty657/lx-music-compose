@@ -14,8 +14,14 @@ import com.lingxu.music.core.model.SourceConst
  */
 class ShareRepository(private val context: Context) {
 
-    fun share(musicInfo: MusicInfo, type: String) {
-        val text = "${musicInfo.name} - ${musicInfo.singer}\n${songPageUrl(musicInfo)}".trimEnd()
+    /**
+     * 分享曲目。
+     * @param nameFormat 歌名拼装模板（原版 download.fileName），含「歌名」「歌手」占位符，
+     *   例如「歌名 - 歌手」。传 null 或空时回退到默认的「歌名 - 歌手」。
+     */
+    fun share(musicInfo: MusicInfo, type: String, nameFormat: String? = null) {
+        val musicTitle = formatMusicName(nameFormat, musicInfo.name, musicInfo.singer)
+        val text = "$musicTitle\n${songPageUrl(musicInfo)}".trimEnd()
         if (type == "clipboard") {
             val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
             if (manager == null) {
@@ -40,6 +46,16 @@ class ShareRepository(private val context: Context) {
         if (result.isFailure) {
             Toast.makeText(context, "分享失败：没有可用的分享目标", Toast.LENGTH_SHORT).show()
         }
+    }
+
+    /**
+     * 按模板拼装分享文案里的曲目名，对齐原版 `formatMusicName`：
+     * `format.replace('歌手', singer).replace('歌名', name)`。
+     * 只做字面替换，不做正则，用户可在模板里写任意分隔符。
+     */
+    private fun formatMusicName(format: String?, name: String, singer: String): String {
+        val template = format?.takeIf { it.isNotBlank() } ?: "歌名 - 歌手"
+        return template.replace("歌手", singer).replace("歌名", name)
     }
 
     /** 各平台歌曲详情页（用于 link 分享 / 列表菜单「歌曲详情」） */

@@ -46,6 +46,8 @@ class SettingViewModel : ViewModel() {
     val lang: StateFlow<String> = state(settings.lang, "system")
     val fontScale: StateFlow<Float> = state(settings.fontScale, 1f)
     val shareType: StateFlow<String> = state(settings.shareType, "system")
+    // 原版 download.fileName：分享名称格式三档，默认「歌名 - 歌手」
+    val shareNameFormat: StateFlow<String> = state(settings.shareNameFormat, "歌名 - 歌手")
     val autoHidePlayBar: StateFlow<Boolean> = state(settings.autoHidePlayBar, true)
     val allowProgressBarSeek: StateFlow<Boolean> = state(settings.allowProgressBarSeek, true)
     val sourceNameType: StateFlow<String> = state(settings.sourceNameType, "real")
@@ -198,6 +200,13 @@ class SettingViewModel : ViewModel() {
     fun setFontScale(value: Float) = launch { settings.setFontScale(value.coerceIn(0.8f, 1.6f)) }
 
     fun cycleShareType() = launch { settings.setShareType(next(shareType.value, listOf("system", "clipboard"))) }
+
+    /** 分享名称格式（原版 download.fileName）：歌名 - 歌手 → 歌手 - 歌名 → 歌名，循环 */
+    fun cycleShareNameFormat() = launch {
+        settings.setShareNameFormat(
+            next(shareNameFormat.value, listOf("歌名 - 歌手", "歌手 - 歌名", "歌名")),
+        )
+    }
 
     fun setAutoHidePlayBar(value: Boolean) = launch { settings.setAutoHidePlayBar(value) }
     fun setAllowProgressBarSeek(value: Boolean) = launch { settings.setAllowProgressBarSeek(value) }

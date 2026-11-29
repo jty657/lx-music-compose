@@ -32,6 +32,10 @@ class SettingsRepository(private val context: Context) {
         val KEY_LANG = stringPreferencesKey("common.langId")
         val KEY_FONT_SCALE = floatPreferencesKey("common.fontScale")
         val KEY_SHARE_TYPE = stringPreferencesKey("common.shareType")
+        // 原版 download.fileName：分享/复制曲目时歌名的拼装模板，三档
+        // 「歌名 - 歌手」/「歌手 - 歌名」/「歌名」。默认「歌名 - 歌手」与移植版历史文案一致，
+        // 老用户零突变；原版键名虽叫 download，实际用于 shareMusic 文案（tools.ts:337）。
+        val KEY_SHARE_NAME_FORMAT = stringPreferencesKey("download.fileName")
         val KEY_AUTO_HIDE_PLAY_BAR = booleanPreferencesKey("common.autoHidePlayBar")
         // 原版 common.allowProgressBarSeek：底部迷你条进度条是否可拖动跳转，默认 true
         val KEY_ALLOW_PROGRESS_BAR_SEEK = booleanPreferencesKey("common.allowProgressBarSeek")
@@ -128,6 +132,8 @@ class SettingsRepository(private val context: Context) {
         val KEY_ENABLE_USER_API_LOG = booleanPreferencesKey("userApi.log")
         const val LANG_SYSTEM = "system"
         const val SHARE_SYSTEM = "system"
+        /** 分享名称格式默认值（对齐原版 download.fileName 的 defaultSetting） */
+        const val SHARE_NAME_FORMAT_NAME_SINGER = "歌名 - 歌手"
         const val SOURCE_NAME_REAL = "real"
         const val SOURCE_NAME_ALIAS = "alias"
         const val ALIGN_LEFT = "left"
@@ -150,6 +156,8 @@ class SettingsRepository(private val context: Context) {
     val lang: Flow<String> = context.dataStore.data.map { it[KEY_LANG] ?: LANG_SYSTEM }
     val fontScale: Flow<Float> = context.dataStore.data.map { it[KEY_FONT_SCALE] ?: 1f }
     val shareType: Flow<String> = context.dataStore.data.map { it[KEY_SHARE_TYPE] ?: SHARE_SYSTEM }
+    /** 分享名称格式（原版 download.fileName），默认「歌名 - 歌手」 */
+    val shareNameFormat: Flow<String> = context.dataStore.data.map { it[KEY_SHARE_NAME_FORMAT] ?: SHARE_NAME_FORMAT_NAME_SINGER }
     val autoHidePlayBar: Flow<Boolean> = context.dataStore.data.map { it[KEY_AUTO_HIDE_PLAY_BAR] ?: true }
     // 默认 true 与原版 defaultSetting 一致：迷你条进度条可拖动跳转
     val allowProgressBarSeek: Flow<Boolean> = context.dataStore.data.map { it[KEY_ALLOW_PROGRESS_BAR_SEEK] ?: true }
@@ -294,6 +302,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setAutoHidePlayBar(value: Boolean) = context.dataStore.edit { it[KEY_AUTO_HIDE_PLAY_BAR] = value }
     suspend fun setAllowProgressBarSeek(value: Boolean) = context.dataStore.edit { it[KEY_ALLOW_PROGRESS_BAR_SEEK] = value }
     suspend fun setSourceNameType(value: String) = context.dataStore.edit { it[KEY_SOURCE_NAME_TYPE] = value }
+    suspend fun setShareNameFormat(value: String) = context.dataStore.edit { it[KEY_SHARE_NAME_FORMAT] = value }
     suspend fun setShowBackBtn(value: Boolean) = context.dataStore.edit { it[KEY_SHOW_BACK_BTN] = value }
     suspend fun setShowExitBtn(value: Boolean) = context.dataStore.edit { it[KEY_SHOW_EXIT_BTN] = value }
 

@@ -482,7 +482,8 @@ fun PlayerScreen(viewModel: PlayerViewModel = viewModel()) {
                             state.current?.let { music ->
                                 scope.launch {
                                     val type = LxApp.app.settings.shareType.first()
-                                    LxApp.app.shareRepository.share(music, type)
+                                    val nameFormat = LxApp.app.settings.shareNameFormat.first()
+                                    LxApp.app.shareRepository.share(music, type, nameFormat)
                                 }
                             }
                         }

@@ -6,6 +6,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lingxu.music.core.model.MusicInfo
@@ -57,7 +59,9 @@ fun QualityBadge(music: MusicInfo, modifier: Modifier = Modifier) {
                 color = color.copy(alpha = if (dark) 0.16f else 0.12f),
                 shape = RoundedCornerShape(4.dp),
             )
-            .padding(horizontal = 4.dp, vertical = 1.dp),
+            .padding(horizontal = 4.dp, vertical = 1.dp)
+            // 读屏补语境：只念「无损」用户不知道是音质档位
+            .semantics { contentDescription = "音质：$label" },
         fontSize = 9.sp,
         color = color,
         lineHeight = 12.sp,

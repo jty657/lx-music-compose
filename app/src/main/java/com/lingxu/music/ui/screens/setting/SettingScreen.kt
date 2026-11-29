@@ -34,6 +34,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -111,6 +114,8 @@ fun SettingScreen(
     val lang by viewModel.lang.collectAsState(initial = "system")
     val fontScale by viewModel.fontScale.collectAsState(initial = 1f)
     val shareType by viewModel.shareType.collectAsState(initial = "system")
+    // 原版 download.fileName：分享文案里的歌名拼装格式，默认「歌名 - 歌手」
+    val shareNameFormat by viewModel.shareNameFormat.collectAsState(initial = "歌名 - 歌手")
     val autoHidePlayBar by viewModel.autoHidePlayBar.collectAsState(initial = true)
     val allowProgressBarSeek by viewModel.allowProgressBarSeek.collectAsState(initial = true)
     val sourceNameType by viewModel.sourceNameType.collectAsState(initial = "real")
@@ -381,6 +386,17 @@ fun SettingScreen(
                 else -> "系统分享"
             },
             onClick = { viewModel.cycleShareType() },
+        )
+        // 对齐原版 download.fileName：分享/复制曲目时歌名的拼装格式，点击在三档间循环。
+        // 用「歌名@歌手」的示例让用户一眼看懂每档的实际效果。
+        ArrowPreference(
+            title = "分享名称格式",
+            summary = when (shareNameFormat) {
+                "歌手 - 歌名" -> "歌手 - 歌名（周杰伦 - 晴天）"
+                "歌名" -> "仅歌名（晴天）"
+                else -> "歌名 - 歌手（晴天 - 周杰伦）"
+            },
+            onClick = { viewModel.cycleShareNameFormat() },
         )
         // 对齐原版「歌曲来源名称」：切换内置音源显示原名（酷我音乐）或别名（小蜗音乐）。
         // 与主题/语言同一交互语言（点击循环），切换后全站音源名经 Compose State 即时刷新。
@@ -1152,6 +1168,8 @@ fun SettingScreen(
                         "暂无规则",
                         fontSize = MiuixTheme.textStyles.body2.fontSize,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        // 空态出现时礼貌播报一次，与全站 EmptyHint 的读屏语言一致
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
                 } else {
                     rules.forEach { rule ->
@@ -1416,6 +1434,7 @@ fun SettingScreen(
                             "暂无日志。使用音源或搜索后可在此查看输出。",
                             fontSize = MiuixTheme.textStyles.body2.fontSize,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                         )
                     } else {
                         Text(
