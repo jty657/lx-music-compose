@@ -1,6 +1,27 @@
 # 更新日志
 
-## 第六十六轮：对齐原版分享名称格式 + chip 行动效/读屏打磨（本次）
+## 第六十七轮：播放页补齐定时退出快捷入口 + 定时状态可视化（本次）
+
+> 对照上游 lx-music-mobile v1.9.3 播放页 Header 的 `TimeoutExitBtn` 做低风险功能对齐。
+> 仅修改 `PlayerScreen.kt` 一个源码文件，`scripts/selfcheck.py` 退出码 0；本地 `compileDebugKotlin` 与 `assembleDebug`（25M APK）均 `BUILD SUCCESSFUL`。
+> 零新增依赖、未改锁文件、不改偏好键/路由/状态管理/播放内核/音源协议与采样边界。
+
+### 功能（原版入口缺失）
+- **播放页定时退出快捷入口**：原版播放页 Header 常驻定时按钮并实时显示剩余时间，移植版此前定时只藏在「播放设置」弹窗最底部、播放页零状态反馈。本轮在次控制行新增 `Timer` 图标按钮：定时进行中（`timeoutExitRemaining >= 0`）主色高亮 + 读屏播报剩余分钟；点击弹出 `TimeoutShortcutDialog`（6 档 15/30/45/60/90/120 + 自定义 1~1440 内联校验 + 取消 + 剩余时间礼貌读屏），全部复用既有 `viewModel.setTimeoutExit`，不新增偏好键。
+
+### UI / 动效 / 可访问性
+- 次控制行由 5 键增至 6 键，改横向可滚动防窄屏/大字号裁切，正常宽度不滚动、观感不变（与播放模式行、设置页定时行同款处理）。
+- `PlayerIconButton` 新增可选 `tint` 参数（默认 null，既有尾随 lambda 调用零影响）；激活态主色走 `animateColorAsState`（160ms，减弱动效静帧），只动 color/transform，不触发布局重排。
+- 定时弹窗 `GlassDialog` 不用 backdrop（遵守采样边界）；状态文案 `liveRegion=Polite` 与全站空态/加载态一致。
+
+### 假设与待确认
+- 原版定时按钮在顶栏，移植版无独立顶栏，故置于次控制行末——语义等价（播放页一键可达），位置为贴合现有布局的取舍。
+- 按钮读屏用向上取整分钟，弹窗内用精确 mm:ss（与原版 `formatTime` 一致）。
+- 本地工具链齐全，编译/打包均成功；推送后 GitHub Actions 云端构建为最终权威。
+
+---
+
+## 第六十六轮：对齐原版分享名称格式 + chip 行动效/读屏打磨
 
 > 对照上游 lx-music-mobile v1.9.3 做低风险功能对齐与 UI/动效打磨。
 > 共修改 9 个源码文件，`scripts/selfcheck.py` 退出码 0，分享格式 5 组用例 Python 复刻验证全通过。

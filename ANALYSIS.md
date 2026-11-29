@@ -6,7 +6,39 @@
 
 ---
 
-## 本轮执行状态（第六十六轮 · 对齐原版分享名称格式 + chip 行动效/读屏打磨）
+## 本轮执行状态（第六十七轮 · 播放页补齐定时退出快捷入口 + 定时状态可视化）
+
+> 对照上游 `lyswhut/lx-music-mobile` v1.9.3 播放页 Header 的 `TimeoutExitBtn` 做低风险功能对齐。
+> 仅修改 1 个源码文件（`PlayerScreen.kt`），`scripts/selfcheck.py` 退出码 0；
+> 本地 `compileDebugKotlin` / `assembleDebug` 均 `BUILD SUCCESSFUL`。零新增依赖、未改锁文件、不改偏好键/路由/状态管理/播放内核/音源协议与采样边界。
+
+**功能差异对比（本轮聚焦定时退出入口）**
+
+| 上游 `lx-music-mobile` v1.9.3 | 移植版改动前 | 本轮处理 |
+|---|---|---|
+| 播放页 Header 常驻 `TimeoutExitBtn`，`useTimeInfo()` 实时显示「定时已开启，剩余 mm:ss」，激活时按钮高亮；点击弹 `TimeoutExitEditModal`（6 档 + 任意分钟 + 取消） | 播放页无任何定时入口与状态反馈，定时只在「播放设置」弹窗最底部（15/30/60 + 关闭）；状态零可见 | 已补：次控制行新增 `MiuixIcons.Timer` 按钮，`timeoutExitRemaining >= 0` 时主色高亮 + 剩余分钟读屏；`TimeoutShortcutDialog` 提供 6 档（15/30/45/60/90/120）+ 自定义（1~1440）+ 取消 + 剩余时间礼貌读屏，复用 `viewModel.setTimeoutExit` |
+
+**本轮改动**
+
+1. `PlayerScreen.kt`：import `Timer` 图标与 `liveRegion` 语义。
+2. `PlayerScreen.kt`：次控制行改 `horizontalScroll`（6 键窄屏防裁切），插入定时快捷按钮（激活态主色 tint + 剩余时间读屏）。
+3. `PlayerScreen.kt`：`PlayerIconButton` 新增可选 `tint` 参数（默认 null，既有尾随 lambda 调用零影响；`animateColorAsState` + 减弱动效静帧）。
+4. `PlayerScreen.kt`：新增 `TimeoutShortcutDialog`（6 档 + 自定义分钟内联校验 + 取消 + 状态读屏）。
+
+**动效 / 性能 / 可访问性影响**
+- 激活态颜色走 `animateColorAsState`（`MotionFastMs` 160ms，减弱动效 0ms），按压缩放沿用 `Motion.press()`；只动 color/transform/opacity，不触发布局重排。
+- 定时弹窗复用 `GlassDialog`（不用 backdrop，遵守采样边界）；状态文案 `liveRegion=Polite` 与全站空态/加载态一致。
+- 无新增协程/IO/网络请求；`setTimeoutExit(0)` 走既有取消分支（`timeoutExitRemaining` 置 -1），语义已核对。
+
+**假设与待确认**
+- 原版定时按钮在 Header 顶栏，移植版无独立顶栏（返回靠系统手势），故放在次控制行末、设置键之前——语义等价（播放页一键可达），位置为贴合现有布局的取舍。
+- 按钮读屏用「剩余 N 分钟」（向上取整，`(sec+59)/60`），弹窗内用精确 `mm:ss`（与原版 `formatTime` 一致）；分钟级近似仅为读屏摘要，不影响精确展示。
+- 自定义分钟范围 1~1440 与设置页、原版 `TimeoutExitEditModal`（`MAX_MIN=1440`）一致；底层溢出钳制保留。
+- 本地工具链齐全（Java 20 + Android SDK platform 37），`compileDebugKotlin` 与 `assembleDebug` 均成功；推送后 GitHub Actions 云端构建仍为最终权威。
+
+---
+
+## 上一轮执行状态（第六十六轮 · 对齐原版分享名称格式 + chip 行动效/读屏打磨）
 
 > 对照上游 `lyswhut/lx-music-mobile` v1.9.3 做低风险功能对齐 + UI/动效打磨。
 > 共修改 9 个源码文件，`scripts/selfcheck.py` 退出码 0，分享格式 5 组用例 Python 复刻验证全通过。
