@@ -1,6 +1,23 @@
 # 更新日志
 
-## 第六十八轮：UI/动效/a11y 打磨（读屏语义 + 歌单加载态 + 热区记号）（本次）
+## 第六十九轮：播放模式切换反馈 + 动效/圆角记号统一（本次）
+
+> 对照上游 lx-music-mobile v1.9.2 播放页 `PlayModeBtn` 做低风险功能对齐，并顺手收敛游离记号。
+> 共修改 6 个源码文件（+46/-19），`scripts/selfcheck.py` 退出码 0；本地 `compileDebugKotlin` 与 `assembleDebug`（25M APK）均 `BUILD SUCCESSFUL`；GitHub Actions「Build APK」Run `46271775163`（head_sha `39553f3`）`conclusion=success`。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议与采样边界。
+
+### 功能（播放模式切换反馈）
+- **切换模式告知当前模式名**：原版 `PlayModeBtn.toggleNextPlayMode()` 切换后 `toast(t(modeName))`，移植版此前只换图标/底色、无文字反馈。本轮把同页 `wrappedTip:Boolean` 泛化为 `hintText:String?`，复用带 `liveRegion=Polite` 的轻提示区，切换模式时显示「已切换：{模式名}」、1.6s 淡出；原「已回到列表开头」反馈保留。零新增组件/协程/偏好键/依赖。
+
+### UI / 动效 / 记号
+- **动效 token**：`Motion` 新增 `MotionIconFadeMs=180`，替换 AppRoot 迷你条、播放页主键/次键、搜索页收藏键共 4 处硬编码 180ms Crossfade（等值、零视觉变化），减弱动效静帧降级保持。
+- **圆角 token**：`Dimens` 新增 `CornerXS=4dp`，QualityBadge 圆角改用它（等值）。24bit 金色为刻意语义色（区别于「无损」的主题色）保留不变。
+
+### 假设与待确认
+- 自动清空已播放列表、自动主题、常驻状态栏高度等上游项本轮评估后未采纳：移植版 ExoPlayer 每次 playQueue 已天然重新洗牌（前者近伪功能），其余需主题定时任务/insets/导航结构改动，不符合低风险原则，记入待确认项。
+
+---
+
+## 第六十八轮：UI/动效/a11y 打磨（读屏语义 + 歌单加载态 + 热区记号）
 
 > 功能已与上游高度对齐（67 轮），本轮聚焦 UI 美观与可访问性低风险打磨。
 > 修改 7 个源码文件（+59/-11），`scripts/selfcheck.py` 退出码 0；GitHub Actions「Build APK」Run `46266100792`（head_sha `712838a`）`conclusion=success`。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议与采样边界。

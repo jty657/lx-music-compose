@@ -6,7 +6,26 @@
 
 ---
 
-## 本轮执行状态（第六十八轮 · UI/动效/a11y 打磨：读屏语义 + 歌单加载态 + 热区记号）
+## 本轮执行状态（第六十九轮 · 播放模式切换反馈 + 动效/圆角记号统一）
+
+> 对照上游 lx-music-mobile v1.9.2 播放页 `PlayModeBtn` 做低风险功能对齐，并收敛游离记号。
+> 共修改 6 个源码文件（+46/-19），`scripts/selfcheck.py` 退出码 0；本地 `compileDebugKotlin`/`assembleDebug` 均 `BUILD SUCCESSFUL`；GitHub Actions「Build APK」Run `46271775163`（head_sha `39553f3`）`conclusion=success`。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议与采样边界。
+
+**功能差异对比（本轮结论：剩余均为高风险或伪功能）**
+
+| 上游有/移植版无 | 位置 | 本轮处理 |
+|---|---|---|
+| 播放模式切换 toast 当前模式名 | `PlayDetail/.../MoreBtn/PlayModeBtn.tsx:toggleNextPlayMode` | ✅ 本轮：复用 `hintText` 轻提示显示「已切换：{模式名}」 |
+| 自动清空已播放列表 `isAutoCleanPlayedList` | `Player/IsAutoCleanPlayedList.tsx`、`core/player/player.ts:279/293` | 跳过：原版为随机模式点同列表歌曲时清 playedList；移植版 ExoPlayer 每次 playQueue 已天然重洗，加开关近伪功能，1:1 需动内核 shuffleOrder |
+| 自动主题 / 常驻状态栏高度 / 首页滚动 / 抽屉位置 / 系统文件选择器 | `Theme/IsAutoTheme`、`Basic/*` | 跳过：需主题定时任务/insets/导航结构改动，或 Compose 单页导航下语义不适用 |
+| 云同步 / 评论 / 逐字歌词 / 蓝牙歌词 / 简繁歌词 / 音源更新检测 / 换源并发 | `Sync`/`Comment`/`IsS2t` 等 | 跳过：需协议/解析库/持久化或内核并发，高风险 |
+
+**本轮改动要点**
+
+- **功能（PlayerScreen.kt）**：`wrappedTip:Boolean` → `hintText:String?`，统一承载「已回到列表开头」（下一首回绕）与「已切换：{PlayMode.label(mode)}」（模式切换）两种用户主动反馈，复用同一块 `AnimatedVisibility` + `liveRegion=Polite`；`lastHint` 保留退出动画期间文案，避免文字先消失再淡出。1.6s 自动淡出，减弱动效时静帧降级。
+- **动效/视觉记号**：新增 `MotionIconFadeMs=180`、`Dimens.CornerXS=4dp`，替换 4 处图标 Crossfade 与 QualityBadge 圆角（等值、零视觉变化）。
+
+## 上一轮执行状态（第六十八轮 · UI/动效/a11y 打磨：读屏语义 + 歌单加载态 + 热区记号）
 
 > 在功能已与上游 lx-music-mobile v1.9.3 高度对齐（67 轮迭代）的前提下，本轮按任务"优化美化 UI 界面与动效"要求，做低风险 UI/a11y/加载态打磨。
 > 共修改 7 个源码文件（+59/-11），`scripts/selfcheck.py` 退出码 0；GitHub Actions「Build APK」Run `46266100792`（head_sha `712838a`）`conclusion=success`。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议与采样边界。
