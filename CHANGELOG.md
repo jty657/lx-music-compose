@@ -1,6 +1,29 @@
 # 更新日志
 
-## 第七十二轮：收藏页列表内搜索 + 封面交叉淡化（本次）
+## 第七十三轮：清除链接缓存功能对齐 + 菜单禁用态动效打磨（本次）
+
+> 对照上游 lx-music-mobile v1.9.0「歌曲菜单 → 清除链接缓存」（`utils/data.ts:348 clearMusicUrlByMusic` / `:344 hasMusicUrlByMusic`）做低风险功能对齐，并做一处 UI/动效打磨。
+> 共修改 3 个源码文件（+48/-10），`scripts/selfcheck.py` 退出码 0（改动前后各一次）；
+> 缓存逻辑 Python 复刻 4 组断言全通过；本地无 Android SDK platform 37，按约定由云端构建，GitHub Actions「Build APK」Run `46294781759`（head_sha `c97181b`）`conclusion=success`（含静态自检、Build release APK 全步骤成功，产物 16.2MB）。
+> 零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。
+
+### 功能（清除链接缓存实际生效）
+- **问题**：上游 v1.9.0 新增「歌曲菜单清理 URL 缓存」（当某首歌拿到错误链接时手动清除、下次重新取链）。移植版菜单按钮虽在，但 `PlayerRepository.clearMusicUrl` 只清队列里的 `meta.filePath`，未清真正被 `getOnlineMusicUrl`（`MusicRepository.kt:243-248`）优先命中的 `MetaCache.urlCache`——清完下次解析仍命中旧链，功能等于无效。`MetaCache.invalidateUrl` 原已存在却无人调用。
+- **修复**：`clearMusicUrl(musicId, source)` 补 source 参数，先判 `inQueue || inCache` 决定是否可清，调用 `MetaCache.invalidateUrl(source, musicId)` 清掉 `source|id|` 前缀下各音质档 URL，再清 filePath/current，返回是否清到（与原版一致：无缓存时按钮置灰）。
+- **置灰对齐**：新增 `MetaCache.hasUrl(source,id)`（对齐原版 `hasMusicUrlByMusic`，只认未过期项、口径与 `getUrl` 的 TTL 淘汰一致），菜单 `hasCachedUrl` 从只看 filePath 改为 `filePath || hasUrl`——队列无此曲但 urlCache 有命中时不再错误置灰。用 `snapshot().entries` 避免 `get()` 对 LRU 顺序的副作用。
+
+### UI / 动效（菜单禁用态）
+- `MenuRow` 禁用态 summary 此前恒用 `onSurfaceVariantSummary`（不置灰），正文已淡、副标题仍亮，视觉层级倒挂；本轮 summary 改用与正文一致的 `contentColor`。
+- 可用/禁用态内容色改用 `animateColorAsState` + `tween(if (reduceMotion) 0 else MotionFastMs)` 平滑切换，消除「清除缓存后按钮变灰」的硬切；减弱动效静帧降级。只动 Color（合成层）、不触发布局，热区/按压缩放/读屏语义不变。
+
+### 假设与待确认
+- 移植版 URL 缓存为内存 LRU（10 分钟 TTL），冷启动后重新取链，与原版落盘缓存的已知差异（非本轮引入）；如要完全对齐需新增持久化与损坏隔离，属高风险。
+- `clearMusicUrl` 只清 URL 缓存与 filePath、不清歌词，对齐原版 `clearMusicUrlByMusic`（仅清 musicUrl）。原版四档 quality 与移植版动态档位不同，但按 `source|id|` 前缀清全部档位语义等价。
+- 本地无 Java/Android SDK platform 37，按 `AGENTS.md` 约定不做本地编译；云端构建结果以本轮 Run `46294781759`（success）为准。
+
+---
+
+## 第七十二轮：收藏页列表内搜索 + 封面交叉淡化
 
 > 对照上游 lx-music-mobile v1.9.4「我喜欢」列表 `ListSearchBar` 做低风险功能对齐，并做一处动效打磨。
 > 共修改 2 个源码文件（+41/-14），`scripts/selfcheck.py` 退出码 0；

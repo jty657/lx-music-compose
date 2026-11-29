@@ -6,7 +6,42 @@
 
 ---
 
-## 本轮执行状态（第七十二轮 · 收藏页列表内搜索 + 封面交叉淡化）
+## 本轮执行状态（第七十三轮 · 清除链接缓存功能对齐 + 菜单禁用态动效打磨）
+
+> 对照上游 lx-music-mobile v1.9.0「歌曲菜单 → 清除链接缓存」（`utils/data.ts:348 clearMusicUrlByMusic` / `:344 hasMusicUrlByMusic`）做低风险功能对齐，并按任务「优化美化 UI 与动效」要求做一处菜单禁用态打磨。
+> 共修改 3 个源码文件（`MetaCache.kt` +15/-0、`PlayerRepository.kt` +10/-3、`SongActionMenu.kt` +23/-7，合计 +48/-10）。
+> `scripts/selfcheck.py` 改动前后各跑一次、退出码均为 0；缓存逻辑 Python 复刻 4 组断言（修复前后/源隔离/TTL 边界）全通过；
+> 本地无 Android SDK platform 37，按 `AGENTS.md` 约定不做本地编译，GitHub Actions「Build APK」Run `46294781759`（head_sha `c97181b`）`conclusion=success`（含静态自检、Build release APK、Upload artifact 全步骤成功，产物 lingxu-music-apk 16.2MB）。
+> 零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。
+
+**功能差异对比（本轮聚焦「清除链接缓存」实际生效）**
+
+| 上游 `lx-music-mobile` v1.9.0 | 移植版改动前 | 本轮处理 |
+|---|---|---|
+| `utils/data.ts:348 clearMusicUrlByMusic` 清四档 `musicUrl` 存储；`:344 hasMusicUrlByMusic` 按是否有 URL 判断按钮可用 | `PlayerRepository.clearMusicUrl` 只清 `meta.filePath`，未清 `MetaCache.urlCache`；菜单置灰只看 filePath | ✅ 补 source 参数 + 调 `MetaCache.invalidateUrl`；新增 `hasUrl` 纳入置灰判断 |
+| 取链 `getData(musicUrl_quality)` 命中即返回 | `getOnlineMusicUrl`（`MusicRepository.kt:243-248`）先命中 `MetaCache.getUrl`（10 分钟 TTL LRU），清 filePath 后仍命中旧链 | ✅ 清掉 urlCache 后下次解析重新取链，修复「清了等于没清」 |
+
+**改动要点**
+
+1. `MetaCache`：新增 `hasUrl(source,id)`——按 `source|id|` 前缀扫描 urlCache，只认未过期项（与 `getUrl` 的 TTL 淘汰口径一致），用 `snapshot().entries` 避免 `get()` 的 LRU 访问副作用。
+2. `PlayerRepository.clearMusicUrl(musicId, source)`：先判 `inQueue || inCache` 决定是否可清，调 `MetaCache.invalidateUrl(source, musicId)` 清各音质档 URL，再清 filePath/current；返回是否真的清到东西。
+3. `SongActionMenu`：`hasCachedUrl` = `队列 filePath 非空 || MetaCache.hasUrl(source,id)`，调用处传 `music.source`；`MenuRow` 内容色（含 summary）改 `animateColorAsState` + `MotionFastMs` 平滑切换，summary 统一走 `contentColor` 消除禁用态视觉层级倒挂。
+
+**动效 / 性能 / 可访问性影响**
+
+- 无逐帧动画：颜色切换只动 `Color`（合成层），160ms（`MotionFastMs`），`LocalReduceMotion` 下 `tween(0)` 静帧降级；不触发布局、不改热区/按压缩放/读屏语义。
+- `hasUrl` 为 O(n) 内存扫描（n ≤ 200 LRU 上限），仅菜单打开时组合计算一次（Flow 只保留布尔值、distinctUntilChanged），滚动/播放进度变化不触发，开销可忽略。
+- 清缓存经既有 `finishAsync` 两阶段提示（先关菜单 150ms 再弹提示），读屏可感知「已清除…下次播放将重新取链」；置灰项 summary 置灰后读屏语义不变。
+
+**假设与待确认**
+
+- 移植版 URL 缓存为内存 LRU（10 分钟 TTL）、冷启动后重新取链，与原版落盘缓存的已知差异，非本轮引入；完全对齐需持久化+损坏隔离，属高风险，暂不做。
+- `clearMusicUrl` 只清 URL 缓存与 filePath、不清歌词（对齐原版仅清 musicUrl）。原版四档 quality 与移植版动态档位不同，但按 `source|id|` 前缀清全部档位语义等价。
+- 本地无 Java/Android SDK platform 37，按 `AGENTS.md` 约定不做本地编译；云端构建结果以本轮 Run `46294781759`（success）为准。
+
+---
+
+## 上一轮执行状态（第七十二轮 · 收藏页列表内搜索 + 封面交叉淡化）
 
 > 对照上游 lx-music-mobile v1.9.4「我喜欢」列表的 `ListSearchBar`（输入即按歌名/歌手过滤）做低风险功能对齐，并按任务「优化美化 UI 与动效」要求做一处封面动效打磨。
 > 共修改 2 个源码文件（`FavoriteScreen.kt` +28/-2、`TrackCover.kt` +13/-12，合计 +41/-14）。

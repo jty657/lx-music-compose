@@ -6,7 +6,11 @@
 
 ---
 
-## 本轮执行状态（第七十二轮 · 收藏页列表内搜索 + 封面交叉淡化）
+## 本轮执行状态（第七十三轮 · 清除链接缓存功能对齐 + 菜单禁用态动效打磨）
+
+对照 `lyswhut/lx-music-mobile` v1.9.0 的「歌曲菜单 → 清除链接缓存」（`utils/data.ts:348 clearMusicUrlByMusic` / `:344 hasMusicUrlByMusic`）做低风险功能对齐，并做一处 UI/动效打磨，共修改 3 个源码文件（+48/-10）：① **功能修复**：移植版此前「清除链接缓存」只清队列里的 `meta.filePath`，未清真正被取链优先命中的 `MetaCache.urlCache`（10 分钟 TTL LRU），导致清完下次播放仍复用旧链、功能实际无效。本轮给 `clearMusicUrl` 补 source 参数并调用已有但无人使用的 `MetaCache.invalidateUrl` 清掉各音质档 URL 缓存；菜单置灰判断纳入新增的 `MetaCache.hasUrl(source,id)`（对齐原版 hasMusicUrlByMusic，队列无此曲但缓存有命中时不再错误置灰）。② **UI/动效**：`MenuRow` 禁用态 summary 此前恒用亮色、正文已淡副标题仍亮（视觉层级倒挂），本轮改用统一的 `contentColor`，并用 `animateColorAsState` + `MotionFastMs` 平滑可用/禁用切换，减弱动效 tween(0) 静帧降级。只动 color（合成层）、不触发布局，零 IO、零新增协程/依赖。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。`scripts/selfcheck.py` 退出码 0（改动前后各一次）；缓存逻辑 Python 复刻 4 组断言（修复前后/源隔离/TTL 边界）全通过；本地无 Android SDK platform 37，按约定由 GitHub Actions 云端构建，Run `46294781759`（head_sha `c97181b`）`conclusion=success`（含静态自检与 Build release APK 全部步骤成功，产物 lingxu-music-apk 16.2MB）。已 commit 并推送 master，远端 SHA 校验一致。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
+
+## 上一轮执行状态（第七十二轮 · 收藏页列表内搜索 + 封面交叉淡化）
 
 对照 `lyswhut/lx-music-mobile` v1.9.4 的「我喜欢」列表 `ListSearchBar`（输入即按歌名/歌手过滤）做低风险功能对齐，并按任务要求做一处动效打磨，共修改 2 个源码文件（+41/-14）：① **功能**：`FavoriteScreen` 收藏页新增列表内搜索框，复用全站歌单详情/我的列表/榜单详情三处同款 `TextFieldState` + `shown` 内存过滤模式（名称/歌手忽略大小写），「播放全部」跟随过滤结果、空态区分「还没有收藏」/「没有匹配的歌曲」，零 IO、零新增协程/依赖。② **动效**：`TrackCover` 占位音符改为常驻并与图片做纯 alpha 交叉淡化（`1-alpha`），消除图片就绪瞬间闪现的一帧「空封面」；`targetValue` 不再并入 `reduceMotion`，避免空图时误置 0。只动 transform/alpha、不触发布局，减弱动效 tween(0) 静帧降级。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。`scripts/selfcheck.py` 退出码 0；本地无 Android SDK platform 37，按约定由 GitHub Actions 云端构建，Run `46287747557`（head_sha `2a9d922`）`conclusion=success`。已 commit 并推送 master，远端 SHA 校验一致。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
 
