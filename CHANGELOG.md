@@ -1,5 +1,23 @@
 # 更新日志
 
+## 第七十一轮：播放页补齐桌面歌词快捷开关（本次）
+
+> 对照上游 lx-music-mobile v1.9.4 播放页 MoreBtn 的 `DesktopLyricBtn`（lyric-on/off 两态）做低风险功能对齐。
+> 仅修改 `ui/screens/player/PlayerScreen.kt` 一个源码文件（+36/-2），`scripts/selfcheck.py` 退出码 0；
+> 本地无 Android SDK platform 37，按约定由云端构建，GitHub Actions「Build APK」Run `46282935209`（head_sha `18f524c`）`conclusion=success`。
+> 零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议与采样边界。
+
+### 功能（原版缺失项）
+- **播放页桌面歌词快捷开关**：原版 MoreBtn 行常驻桌面歌词开关一键切换 lyric-on/off，移植版此前只在「播放设置」弹窗的开/关胶囊里、路径偏深。本轮在次控制行（收藏/队列同行）补一个常驻图标按钮，开态 `MiuixIcons.NotesFill` + 主色高亮、关态 `MiuixIcons.Notes` 默认色，读屏播报当前状态；开启前检查悬浮窗权限，未授权拉起系统授权页，与设置弹窗同源。复用既有偏好键 `desktopLyricEnabled` 与 `ViewModel.setDesktopLyricEnabled`，零新增偏好/依赖。
+
+### UI / 动效 / 可访问性
+- 按钮沿用全站 `PlayerIconButton`：48dp 热区、`Motion.press()` 按压缩放、`LocalReduceMotion` 静帧降级、`animateColorAsState` 高亮平滑切换，`contentDescription` 随开关状态切换。
+- 次控制行由 6 键增至 7 键，沿用既有横向可滚动容器，窄屏/大字号不裁切按钮。
+
+### 版本核对与待确认
+- 上游 v1.9.4 唯一代码变更为设置迁移版本 2.1→2.2（RN 迁移机制，对 DataStore 不适用）；v1.9.3 歌词时间标签修复已于第 58 轮对齐。
+- 简繁转换（需 opencc 重依赖）、蓝牙歌词（涉 Media3 内核回调）、自动清理已播放列表（近伪功能）、同步（涉网络账号）、评论（需 API/登录）经评估为中高风险，按默认策略跳过，待真机/编译条件具备时单独评估。
+
 ## 第七十轮：我的列表长按菜单补齐「调整位置」（本次）
 
 > 对照上游 lx-music-mobile v1.9.3 歌单歌曲长按菜单 `changePosition` + `MusicPositionModal` 做低风险功能对齐。

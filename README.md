@@ -6,7 +6,11 @@
 
 ---
 
-## 本轮执行状态（第七十轮 · 我的列表长按菜单补齐「调整位置」）
+## 本轮执行状态（第七十一轮 · 播放页补齐桌面歌词快捷开关）
+
+对照 `lyswhut/lx-music-mobile` v1.9.4 播放页 MoreBtn 常驻的 `DesktopLyricBtn`（lyric-on/lyric-off 两态）做低风险功能对齐：移植版此前该开关只在「播放设置」弹窗内，需多步进入，播放页主界面无一键入口。本轮只需修改 1 个源码文件（`PlayerScreen.kt`，+36/-2）：次控制行（收藏/队列同行）新增一个常驻图标按钮——开态用 `MiuixIcons.NotesFill` + 主色高亮、关态用 `MiuixIcons.Notes` 默认色，`contentDescription` 随状态播报「已开启/已关闭，点击切换」；开启前检查悬浮窗权限，未授权时拉起系统授权页，与设置弹窗同源。复用既有偏好键 `desktopLyricEnabled` 与 `ViewModel.setDesktopLyricEnabled`，零新增偏好键/依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界；按钮沿用全站 48dp 热区、按压缩放、减弱动效静帧降级。版本核对：原版 v1.9.4 仅将设置迁移版本 2.1→2.2（React Native 迁移机制，对 DataStore 不适用），v1.9.3 歌词时间标签修复已于第 58 轮对齐，其余差异（简繁转换/蓝牙歌词/自动清理播放列表/同步/评论）经评估为中高风险，按默认策略跳过并记录待确认。`scripts/selfcheck.py` 退出码 0；本地无 Android SDK platform 37，按约定由 GitHub Actions 云端构建，Run `46282935209`（head_sha `18f524c`）`conclusion=success`。已 commit 并推送 master，远端 SHA 校验一致。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
+
+## 上一轮执行状态（第七十轮 · 我的列表长按菜单补齐「调整位置」）
 
 对照 `lyswhut/lx-music-mobile` v1.9.3 歌单歌曲长按菜单的 `changePosition` + `MusicPositionModal`（输入 1 起序号 → `updateListMusicPosition`）做低风险功能对齐：移植版仓库 `MyListsRepository.moveMusic()` 早已实现却无 UI 入口，本轮补齐整条链路，共修改 2 个源码文件、+96/-0。① **菜单入口**：`SongActionMenu` 新增可选回调 `onChangePosition`（默认 null），只在本页传入时显示「调整位置」行，复用 `MenuRow` 的 48dp 热区/按压缩放/读屏语义/减弱动效静帧，其余 6 个调用点零变化；点按后先关菜单（150ms）再回调，避免两层遮罩叠加闪烁。② **输入弹窗**：当前序号预填、1~N 内联校验 + 错误礼貌读屏、数字键盘、取消/确定；`ViewModel.moveMusic` 落盘后刷新列表并轻提示。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。`scripts/selfcheck.py` 退出码 0；本地无 Android SDK platform 37，按约定由 GitHub Actions 云端构建，Run `46277033733`（head_sha `509232d`）`conclusion=success`。已 commit 并推送 master，远端 SHA 校验一致。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
 

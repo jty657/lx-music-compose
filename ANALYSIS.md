@@ -6,7 +6,24 @@
 
 ---
 
-## 本轮执行状态（第七十轮 · 我的列表长按菜单补齐「调整位置」）
+## 本轮执行状态（第七十一轮 · 播放页补齐桌面歌词快捷开关）
+
+> 对照上游 lx-music-mobile v1.9.4 播放页 MoreBtn 常驻的 `DesktopLyricBtn`（lyric-on / lyric-off 两态）做低风险功能对齐，仅修改 `ui/screens/player/PlayerScreen.kt` 一个源码文件（+36/-2）。
+>
+> **功能差异**：原版播放页 MoreBtn 行常驻桌面歌词开关，一键切换 lyric-on/lyric-off；移植版此前该开关只在「播放设置」弹窗的「桌面歌词」开/关胶囊中（`PlayerMoreSettings`），需点设置图标 → 滚动到歌词区 → 点胶囊，路径偏深。本轮把高频开关提到播放页次控制行（收藏/添加到歌单/队列/分享/定时/桌面歌词/设置，共 7 键，横向可滚动），一键直达。
+>
+> **改动要点**：① 主体新增 `desktopLyricEnabled` 状态收集与 `overlayCtx`，零新增偏好键；② 次控制行在定时与设置之间插入 `PlayerIconButton`：开态 `MiuixIcons.NotesFill` + `MiuixTheme.colorScheme.primary` 高亮、关态 `MiuixIcons.Notes` 默认色，`contentDescription` 随状态播报；③ 点击逻辑与设置弹窗同源——关闭直接写 false，开启前 `DesktopLyric.canShow(ctx)` 检查悬浮窗权限，未授权拉起 `ACTION_MANAGE_OVERLAY_PERMISSION`。复用 `viewModel.setDesktopLyricEnabled`（写偏好 + 有权限立即建/拆悬浮窗），按钮沿用全站 48dp 热区、`Motion.press()` 按压缩放、`LocalReduceMotion` 静帧降级与 `animateColorAsState` 高亮平滑切换。
+>
+> **版本核对**：上游已发布 v1.9.4（2026-11-29），唯一代码变更是 `defaultSetting.version` 2.1→2.2（触发 RN 设置迁移，修复音频卸载被启动重置；移植版 DataStore 无此迁移机制，不适用）。v1.9.3 的「歌词时间标签解析错误」修复已于第 58 轮对齐（`LrcParser.TIME_TAG` 已支持 3 段 + 小数标签）。其余未对齐项（简繁转换 isS2t 需 opencc 重依赖、蓝牙歌词 isShowBluetoothLyric 涉 Media3 内核回调、自动清理已播放列表近伪功能、同步涉及网络账号、评论需 API/登录）经评估为中高风险，按「小步、低风险、可回滚」默认策略跳过，记入待确认。
+>
+> **边界与质量**：不改路由/状态管理/播放内核/音源协议/采样边界，零新增依赖、未改锁文件。`scripts/selfcheck.py` 退出码 0；本地无 Android SDK platform 37，按约定由 GitHub Actions 云端构建，Run `46282935209`（head_sha `18f524c`）`conclusion=success`。已 commit 并推送 master，远端 SHA 校验一致。
+
+**假设与待确认**
+- 快捷按钮图标沿用 Miuix 内置 `Notes`/`NotesFill`（库内无原版 lyric-on/off 专用图标），两态语义与收藏键 `Favorites`/`FavoritesFill` 一致，属保守低风险映射；如需完全复刻原版图标需引入自定义矢量资源，本轮不做。
+- 未授权时点击「开启」直接拉起系统悬浮窗授权页（与设置弹窗同源），授权返回后需用户再点一次开关，不自动开启，避免越权建窗。
+- 简繁转换/蓝牙歌词/同步/评论等中高风险功能差异本轮按默认策略跳过，待具备真机/编译验证条件时单独评估。
+
+## 上一轮执行状态（第七十轮 · 我的列表长按菜单补齐「调整位置」）
 
 > 对照上游 lx-music-mobile v1.9.3 列表歌曲长按菜单的 `changePosition` + `MusicPositionModal` 做低风险功能对齐。
 > 仅修改 `ui/components/SongActionMenu.kt` 与 `ui/screens/mylist/MyListsScreen.kt` 两个源码文件（+96/-0），
