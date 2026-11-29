@@ -100,6 +100,7 @@ import com.lingxu.music.ui.theme.Dimens
 import com.lingxu.music.ui.theme.LxTheme
 import com.lingxu.music.ui.theme.LocalReduceMotion
 import com.lingxu.music.ui.theme.Motion
+import com.lingxu.music.ui.theme.MotionIconFadeMs
 import com.lingxu.music.ui.theme.isInDarkTheme
 import com.lingxu.music.ui.theme.motionMs
 import com.lingxu.music.ui.theme.rememberReduceMotion
@@ -698,7 +699,7 @@ private fun MiniBarAction(
             targetState = icon,
             // 减弱动效下图标瞬时切换：Crossfade 是纯装饰性淡入淡出，
             // 与同函数按压缩放、播放页封面/文字入场的静帧降级保持一致。
-            animationSpec = tween(durationMillis = if (reduceMotion) 0 else 180),
+            animationSpec = tween(durationMillis = if (reduceMotion) 0 else MotionIconFadeMs),
             label = "miniBarIcon",
         ) { shownIcon ->
             Icon(shownIcon, contentDescription = description, modifier = Modifier.size(iconSize))

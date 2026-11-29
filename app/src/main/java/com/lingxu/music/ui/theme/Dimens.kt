@@ -18,6 +18,9 @@ object Dimens {
     /** 卡片/列表面板圆角 */
     val CardCorner: Dp = 20.dp
 
+    /** 极小圆角：音质角标等微型标签 4dp */
+    val CornerXS: Dp = 4.dp
+
     /** 小圆角：封面 8dp、进度条 1dp 等 */
     val CornerS: Dp = 8.dp
     val CornerM: Dp = 12.dp

@@ -94,6 +94,7 @@ import com.lingxu.music.ui.theme.LocalReduceMotion
 import com.lingxu.music.ui.theme.isInDarkTheme
 import com.lingxu.music.ui.theme.Motion
 import com.lingxu.music.ui.theme.MotionFastMs
+import com.lingxu.music.ui.theme.MotionIconFadeMs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -165,18 +166,21 @@ fun PlayerScreen(viewModel: PlayerViewModel = viewModel()) {
     // 且播放页对「定时已开启」没有任何可见反馈。这里补一个顶栏级快捷入口：图标在激活时
     // 主色高亮 + 剩余时间读屏，点击直接弹出定时编辑框。复用 viewModel.setTimeoutExit 既有链路。
     var showTimeoutShortcut by remember { mutableStateOf(false) }
-    // 手动切到下一首且发生回绕时的轻提示（对齐原版 toast「已回到列表开头」的语义）。
-    // 仅在用户主动点「下一首」时出现，自动切歌不打扰。
-    var wrappedTip by remember { mutableStateOf(false) }
-    LaunchedEffect(wrappedTip) {
-        if (wrappedTip) {
+    // 播放页瞬时轻提示（对齐原版 toast 语义）：统一承载两种用户主动操作的反馈——
+    // ① 队尾点「下一首」回绕 → "已回到列表开头"；② 切换播放模式 → 当前模式名
+    // （原版 PlayModeBtn 的 toggleNextPlayMode 会 toast(t(modeName))，移植版此前只换图标无文字反馈）。
+    // 用可空字符串代替原布尔值，复用同一块带 liveRegion 的展示区，不新增组件/协程/偏好键。
+    // 仅在用户主动操作时出现，自动切歌不打扰。
+    var hintText by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(hintText) {
+        if (hintText != null) {
             kotlinx.coroutines.delay(1600)
-            wrappedTip = false
+            hintText = null
         }
     }
     // 下一首统一入口：回绕时给一次轻提示
     val goNext: () -> Unit = {
-        if (viewModel.next()) wrappedTip = true
+        if (viewModel.next()) hintText = "已回到列表开头"
     }
     // 播放模式行横向滚动状态：只用于「右侧是否还有内容」的渐隐提示
     val modeScrollState = rememberScrollState()
@@ -316,10 +320,12 @@ fun PlayerScreen(viewModel: PlayerViewModel = viewModel()) {
 
             Spacer(Modifier.height(12.dp))
 
-            // 回绕轻提示：队尾点「下一首」回到第一首时，在原位淡入一行小字，
-            // 1.6s 后自动淡出（只动 alpha/位移，不挤动下方歌词）。
+            // 瞬时轻提示：在原位淡入一行小字，1.6s 后自动淡出（只动 alpha/位移，不挤动下方歌词）。
+            // 退出动画期间 hintText 已清空，用 lastHint 保留最后文案，避免文字先消失再淡出。
+            val lastHint = remember { mutableStateOf("") }
+            LaunchedEffect(hintText) { hintText?.let { lastHint.value = it } }
             androidx.compose.animation.AnimatedVisibility(
-                visible = wrappedTip,
+                visible = hintText != null,
                 enter = androidx.compose.animation.fadeIn(
                     animationSpec = tween(if (reduceMotion) 0 else 180),
                 ) + androidx.compose.animation.slideInVertically(
@@ -331,15 +337,15 @@ fun PlayerScreen(viewModel: PlayerViewModel = viewModel()) {
                 ),
             ) {
                 Text(
-                    "已回到列表开头",
+                    lastHint.value,
                     fontSize = MiuixTheme.textStyles.body2.fontSize,
                     color = MiuixTheme.colorScheme.primary,
                     modifier = Modifier
                         .padding(bottom = 4.dp)
                         // 补 liveRegion：这是短暂出现的状态反馈，读屏用户需被主动告知，
-                        // 否则只能靠自己扫读才发现「已回到列表开头」。与全站空态/加载态一致。
+                        // 否则只能靠自己扫读才发现提示。与全站空态/加载态一致。
                         .semantics {
-                            contentDescription = "已回到列表开头"
+                            contentDescription = lastHint.value
                             liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite
                         },
                 )
@@ -592,7 +598,12 @@ fun PlayerScreen(viewModel: PlayerViewModel = viewModel()) {
                                             interactionSource = modeInteraction,
                                             indication = null,
                                             role = Role.Tab,
-                                            onClick = { viewModel.setMode(mode) },
+                                            // 对齐原版 PlayModeBtn：切换模式后 toast 当前模式名。
+                                            // 复用同页 hintText 轻提示（带读屏），零新增依赖。
+                                            onClick = {
+                                                viewModel.setMode(mode)
+                                                hintText = "已切换：${PlayMode.label(mode)}"
+                                            },
                                         )
                                         // 与 FilterChip 对齐：读屏可播报「已选中/未选中」，避免只靠颜色区分选中态
                                         .semantics { this.selected = selected }
@@ -1249,7 +1260,7 @@ private fun PlayerIconButton(
         Crossfade(
             targetState = icon,
             // 减弱动效下瞬时切换（静帧降级）；图标淡变是纯装饰，不需要保留
-            animationSpec = tween(durationMillis = if (reduceMotion) 0 else 180),
+            animationSpec = tween(durationMillis = if (reduceMotion) 0 else MotionIconFadeMs),
             label = "playerIcon",
         ) { shownIcon ->
             Icon(
@@ -1312,7 +1323,7 @@ private fun PlayerMainButton(playing: Boolean, onClick: () -> Unit) {
         Crossfade(
             targetState = playing,
             // 减弱动效下瞬时切换（静帧降级），与主键缩放/底色的降级一致
-            animationSpec = tween(durationMillis = if (reduceMotion) 0 else 180),
+            animationSpec = tween(durationMillis = if (reduceMotion) 0 else MotionIconFadeMs),
             label = "mainBtnIcon",
         ) { isPlaying ->
             Icon(

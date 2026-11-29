@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lingxu.music.core.model.MusicInfo
 import com.lingxu.music.core.model.QualityConst
+import com.lingxu.music.ui.theme.Dimens
 import com.lingxu.music.ui.theme.isInDarkTheme
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -57,7 +58,8 @@ fun QualityBadge(music: MusicInfo, modifier: Modifier = Modifier) {
             // 小圆角淡底 + 彩色字：比纯彩色文字更容易在浅色歌名旁被识别为「标签」
             .background(
                 color = color.copy(alpha = if (dark) 0.16f else 0.12f),
-                shape = RoundedCornerShape(4.dp),
+                // 用统一极小圆角记号（值同为 4.dp，视觉零变化），避免角标圆角游离于 token 体系外。
+                shape = RoundedCornerShape(Dimens.CornerXS),
             )
             .padding(horizontal = 4.dp, vertical = 1.dp)
             // 读屏补语境：只念「无损」用户不知道是音质档位

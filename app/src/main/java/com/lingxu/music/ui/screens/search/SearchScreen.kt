@@ -75,6 +75,7 @@ import com.lingxu.music.ui.theme.Dimens
 import com.lingxu.music.ui.theme.LocalReduceMotion
 import com.lingxu.music.ui.theme.Motion
 import com.lingxu.music.ui.theme.MotionBaseMs
+import com.lingxu.music.ui.theme.MotionIconFadeMs
 import com.lingxu.music.ui.theme.animateListItem
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Card
@@ -697,7 +698,7 @@ private fun FavoriteToggleIcon(isFavorite: Boolean, onClick: () -> Unit) {
     ) {
         Crossfade(
             targetState = isFavorite,
-            animationSpec = tween(durationMillis = if (reduceMotion) 0 else 180),
+            animationSpec = tween(durationMillis = if (reduceMotion) 0 else MotionIconFadeMs),
             label = "favoriteToggleIcon",
         ) { fav ->
             Icon(
