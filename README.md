@@ -8,7 +8,7 @@
 
 ## 本轮执行状态（第六十六轮 · 对齐原版分享名称格式 + chip 行动效/读屏打磨）
 
-对照 `lyswhut/lx-music-mobile` v1.9.3 做低风险功能对齐与 UI/动效打磨。① **分享名称格式**（原版 `download.fileName`，三档「歌名 - 歌手 / 歌手 - 歌名 / 歌名」）：移植版此前把分享/复制文案硬编码为「歌名 - 歌手」，用户无法自定义；本轮补齐偏好键 + Flow/setter + 设置页循环入口 + `ShareRepository.formatMusicName()`（字面替换，与原版 `formatMusicName` 等价），播放页与歌曲菜单两处分享调用点读取该格式，默认「歌名 - 歌手」老用户零突变。② **chip 行动效**：搜索页音源/热搜、歌单页排序/标签共 4 处 chip `LazyRow` 补 `animateListItem()` 淡入（复用全站 token，减弱动效静帧）。③ **读屏打磨**：设置页两处空态补 `liveRegion=Polite`，音质角标补「音质：无损」语境。共修改 9 个源码文件，`scripts/selfcheck.py` 退出码 0；分享格式三档 + 回退共 5 组用例 Python 复刻验证全通过。按约定本地无 Android SDK platform 37，构建由 GitHub Actions 云端执行。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议与采样边界。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
+对照 `lyswhut/lx-music-mobile` v1.9.3 做低风险功能对齐与 UI/动效打磨。① **分享名称格式**（原版 `download.fileName`，三档「歌名 - 歌手 / 歌手 - 歌名 / 歌名」）：移植版此前把分享/复制文案硬编码为「歌名 - 歌手」，用户无法自定义；本轮补齐偏好键 + Flow/setter + 设置页循环入口 + `ShareRepository.formatMusicName()`（字面替换，与原版 `formatMusicName` 等价），播放页与歌曲菜单两处分享调用点读取该格式，默认「歌名 - 歌手」老用户零突变。② **chip 行动效**：搜索页音源/热搜、歌单页排序/标签共 4 处 chip `LazyRow` 补 `animateListItem()` 淡入（复用全站 token，减弱动效静帧）。③ **读屏打磨**：设置页两处空态补 `liveRegion=Polite`，音质角标补「音质：无损」语境。共修改 9 个源码文件，`scripts/selfcheck.py` 退出码 0；分享格式三档 + 回退共 5 组用例 Python 复刻验证全通过。按约定本地无 Android SDK platform 37，构建由 GitHub Actions 云端执行（Run `46219196917`，`conclusion=success`）。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议与采样边界。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 上一轮执行状态（第六十五轮 · 播放页补齐「添加到歌单」快捷入口）
 

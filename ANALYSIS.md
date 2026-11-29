@@ -38,7 +38,7 @@
 - 上游键名虽为 `download.fileName`，实际只用于 `shareMusic` 文案拼装（`tools.ts:337`），移植版按此语义对齐，不做真实文件下载命名（移植版无下载功能，不适用）。
 - 三档文案与示例沿用上游 `defaultSetting` 的字面值；原版 system 分享会 `replace(/\s/g,'')` 去空格、clipboard 保留，移植版两处均保留空格（历史行为），未在本次改动，记录待确认。
 - 默认值 `歌名 - 歌手` 对齐上游且保持老用户零突变；用户旧数据无该键时回退到该默认。
-- 本地无 Android SDK platform 37，按 `AGENTS.md` 约定不做本地编译；云端构建结果以推送后的 Actions 为准。
+- 本地无 Android SDK platform 37，按 `AGENTS.md` 约定不做本地编译；GitHub Actions「Build APK」Run `46219196917` 已成功（`conclusion=success`，head_sha `622c50e`）。
 
 ---
 

@@ -16,7 +16,7 @@
 ### 假设与待确认
 - 原版键名 `download.fileName` 实际只用于分享文案拼装，移植版按此语义对齐，不做文件下载命名（无下载功能，不适用）。
 - 原版 system 分享去空格、clipboard 保留的差异未处理，移植版两处均保留空格（历史行为）。
-- 本地无 Android SDK platform 37，按约定不本地编译，构建结果以 GitHub Actions 为准。
+- 本地无 Android SDK platform 37，按约定不本地编译；GitHub Actions「Build APK」Run `46219196917` 已成功（`conclusion=success`，head_sha `622c50e`）。
 
 ---
 
