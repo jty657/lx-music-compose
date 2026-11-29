@@ -190,6 +190,9 @@ fun PlayerScreen(viewModel: PlayerViewModel = viewModel()) {
     }
     // 播放模式行横向滚动状态：只用于「右侧是否还有内容」的渐隐提示
     val modeScrollState = rememberScrollState()
+    // 次控制行横向滚动状态：新增定时 / 桌面歌词后共 7 键，窄屏 / 大字号下会溢出，
+    // 同样只用于「右侧是否还有内容」的渐隐提示（与播放模式行一致）。
+    val actionScrollState = rememberScrollState()
 
     // 拖动进度条时，用本地值展示，避免被 500ms 的位置更新覆盖导致回弹
     var dragValue by remember { mutableStateOf<Float?>(null) }
@@ -495,10 +498,11 @@ fun PlayerScreen(viewModel: PlayerViewModel = viewModel()) {
                     // 保持与扩大前相近的视觉密度，避免按钮散开。
                     // 新增定时 / 桌面歌词快捷入口后共 7 键：窄屏 / 大字号下裸横排会超出屏宽裁掉末尾按钮，
                     // 与播放模式行、设置页定时行一致改为横向可滚动；正常宽度下不产生滚动，观感不变。
+                    Box(Modifier.fillMaxWidth()) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        modifier = Modifier.horizontalScroll(actionScrollState),
                     ) {
                         PlayerIconButton(
                             if (state.current?.id in favoriteIds) MiuixIcons.FavoritesFill else MiuixIcons.Favorites,
@@ -569,6 +573,30 @@ fun PlayerScreen(viewModel: PlayerViewModel = viewModel()) {
                             }
                         }
                         PlayerIconButton(MiuixIcons.Settings, 26.dp, "播放设置") { showMore = true }
+                    }
+                    // 右侧渐隐：7 键在窄屏 / 大字号下会溢出，暗示「右边还有」。
+                    // 与播放模式行同款：只在还能向右滚动时出现，滚到底淡出，避免常驻遮挡末尾的「播放设置」键。
+                    val actionCanScrollForward by remember {
+                        derivedStateOf { actionScrollState.canScrollForward }
+                    }
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = actionCanScrollForward,
+                        modifier = Modifier.align(Alignment.CenterEnd),
+                        enter = fadeIn(tween(if (reduceMotion) 0 else MotionFastMs)),
+                        exit = fadeOut(tween(if (reduceMotion) 0 else MotionFastMs)),
+                    ) {
+                        Box(
+                            Modifier
+                                .width(36.dp)
+                                .height(48.dp)
+                                .background(
+                                    Brush.horizontalGradient(
+                                        0f to androidx.compose.ui.graphics.Color.Transparent,
+                                        1f to MiuixTheme.colorScheme.surface,
+                                    ),
+                                ),
+                        )
+                    }
                     }
 
                     Spacer(Modifier.height(8.dp))
