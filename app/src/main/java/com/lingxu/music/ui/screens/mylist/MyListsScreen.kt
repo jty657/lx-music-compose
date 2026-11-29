@@ -108,6 +108,10 @@ fun MyListsScreen(viewModel: MyListsViewModel = viewModel()) {
     // 长按歌曲弹出的操作菜单目标（null = 未打开）
     var actionTarget by remember { mutableStateOf<MusicInfo?>(null) }
     var musics by remember { mutableStateOf<List<MusicInfo>>(emptyList()) }
+    // 调整位置：目标歌曲与输入的目标序号（对齐原版 MusicPositionModal）。
+    // 只有点长按菜单「调整位置」才赋值；仓库 moveMusic 早已实现，此前无 UI 入口。
+    var positionTarget by remember { mutableStateOf<MusicInfo?>(null) }
+    var positionText by remember { mutableStateOf("") }
 
     // 歌曲内搜索
     val searchState = remember { androidx.compose.foundation.text.input.TextFieldState() }
@@ -498,6 +502,11 @@ fun MyListsScreen(viewModel: MyListsViewModel = viewModel()) {
             music = music,
             onPlay = { viewModel.play(musics, music) },
             onDismiss = { actionTarget = null },
+            onChangePosition = {
+                // 菜单在 SongActionMenu 内部已延迟关闭，这里只设置目标并打开输入框
+                positionTarget = music
+                positionText = (musics.indexOfFirst { it.id == music.id } + 1).toString()
+            },
         )
     }
 
@@ -647,6 +656,65 @@ fun MyListsScreen(viewModel: MyListsViewModel = viewModel()) {
                         // 热区补到约 48dp（可达性下限），字号与视觉不变
                         .padding(vertical = 14.dp),
                 )
+            }
+        }
+    }
+
+    // 调整位置输入框（对齐原版 MusicPositionModal）：输入 1 起的序号，校验后写入。
+    positionTarget?.let { target ->
+        val num = positionText.toIntOrNull()
+        val inRange = num != null && num in 1..musics.size
+        GlassDialog(onDismissRequest = { positionTarget = null; positionText = ""; actionTarget = null }) {
+            Column(Modifier.padding(horizontal = 4.dp)) {
+                Text("调整位置", fontSize = MiuixTheme.textStyles.title1.fontSize)
+                Spacer(Modifier.size(8.dp))
+                Text(
+                    "「${target.name}」当前第 ${musics.indexOfFirst { it.id == target.id } + 1} 首，共 ${musics.size} 首",
+                    fontSize = MiuixTheme.textStyles.footnote1.fontSize,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.size(12.dp))
+                OutlinedTextField(
+                    value = positionText,
+                    onValueChange = { positionText = it },
+                    placeholder = { Text("目标序号（1 ~ ${musics.size}）") },
+                    singleLine = true,
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                        keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
+                    ),
+                )
+                if (positionText.isNotEmpty() && !inRange) {
+                    Spacer(Modifier.size(4.dp))
+                    Text(
+                        "请输入 1 ~ ${musics.size} 之间的序号",
+                        fontSize = MiuixTheme.textStyles.footnote1.fontSize,
+                        color = MiuixTheme.colorScheme.error,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
+                Spacer(Modifier.size(16.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    Button(onClick = { positionTarget = null; positionText = ""; actionTarget = null }) { Text("取消") }
+                    Spacer(Modifier.size(8.dp))
+                    Button(
+                        enabled = inRange,
+                        onClick = {
+                            val listId = openList
+                            val targetNum = num
+                            if (listId != null && targetNum != null && targetNum in 1..musics.size) {
+                                viewModel.moveMusic(listId, target.id, targetNum - 1) { refreshed ->
+                                    musics = refreshed
+                                    toast = "已将「${target.name}」移到第 $targetNum 首"
+                                }
+                                positionTarget = null
+                                positionText = ""
+                                actionTarget = null
+                            }
+                        },
+                    ) { Text("确定") }
+                }
             }
         }
     }
@@ -855,6 +923,18 @@ class MyListsViewModel : ViewModel() {
     /** 覆盖写入整个列表（排序/去重后使用） */
     fun setMusics(listId: String, musics: List<MusicInfo>) {
         viewModelScope.launch { runCatching { LxApp.app.myListsRepository.saveMusics(listId, musics) } }
+    }
+
+    /**
+     * 调整单曲在列表中的位置（对齐原版 updateListMusicPosition）。
+     * [position] 为 0 起目标下标；仓库 moveMusic 内部已做边界钳制与落盘。
+     * 完成后回调刷新 UI 列表，让顺序与磁盘一致。
+     */
+    fun moveMusic(listId: String, musicId: String, position: Int, onDone: (List<MusicInfo>) -> Unit) {
+        viewModelScope.launch {
+            val ok = runCatching { LxApp.app.myListsRepository.moveMusic(listId, musicId, position) }.isSuccess
+            if (ok) runCatching { LxApp.app.myListsRepository.getMusics(listId) }.onSuccess(onDone)
+        }
     }
 
     /** 导入单个歌单（新建一个本地列表并写入歌曲） */

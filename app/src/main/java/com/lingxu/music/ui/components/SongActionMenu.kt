@@ -40,6 +40,7 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.AddFolder
 import top.yukonga.miuix.kmp.icon.extended.Blocklist
 import top.yukonga.miuix.kmp.icon.extended.Copy
+import top.yukonga.miuix.kmp.icon.extended.Layers
 import top.yukonga.miuix.kmp.icon.extended.Link
 import top.yukonga.miuix.kmp.icon.extended.Play
 import top.yukonga.miuix.kmp.icon.extended.Playlist
@@ -71,12 +72,15 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * @param music 目标歌曲
  * @param onPlay 点「播放」时回调（各页面自己知道当前的上下文队列，交给页面播放才不会丢队列）
  * @param onDismiss 关闭菜单
+ * @param onChangePosition 点「调整位置」时回调（仅本地歌单页传入，对齐原版 changePosition）。
+ *   为 null 时不显示该菜单行，故搜索/榜单/歌单/播放队列等调用点零变化。
  */
 @Composable
 fun SongActionMenu(
     music: MusicInfo,
     onPlay: () -> Unit,
     onDismiss: () -> Unit,
+    onChangePosition: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -193,6 +197,18 @@ fun SongActionMenu(
                 }
                 MenuRow(MiuixIcons.AddFolder, "添加到我的列表") {
                     pickingList = true
+                }
+                // 调整歌曲在列表中的位置（对齐原版 MusicList/ListMenu 的 changePosition）。
+                // 只有「我的列表」页传入回调；其它页面为 null，此行不显示，零视觉变化。
+                if (onChangePosition != null) {
+                    MenuRow(MiuixIcons.Layers, "调整位置") {
+                        // 先关菜单（播退出动画），稍后让页面弹出位置输入框，避免两层遮罩叠加闪烁
+                        menuVisible = false
+                        scope.launch {
+                            kotlinx.coroutines.delay(150)
+                            onChangePosition()
+                        }
+                    }
                 }
                 // 本地歌曲的「分享」没有平台链接，仍可用（只分享歌名-歌手），与原版一致
                 MenuRow(MiuixIcons.Share, "分享") {
