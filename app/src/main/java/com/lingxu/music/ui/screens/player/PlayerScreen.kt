@@ -65,6 +65,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -112,6 +113,7 @@ import top.yukonga.miuix.kmp.icon.extended.Pause
 import top.yukonga.miuix.kmp.icon.extended.Play
 import top.yukonga.miuix.kmp.icon.extended.Share
 import top.yukonga.miuix.kmp.icon.extended.Settings
+import top.yukonga.miuix.kmp.icon.extended.Timer
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private val CoverCorner = 22.dp
@@ -158,6 +160,11 @@ fun PlayerScreen(viewModel: PlayerViewModel = viewModel()) {
     // 上游播放页标题栏提供把当前曲目加入本地歌单的快捷入口，移植版此前只有收藏/队列/分享，
     // 想加入歌单得离开播放页长按歌曲。这里就近补一个入口，复用 myListsRepository 既有方法。
     var showAddToList by remember { mutableStateOf(false) }
+    // 播放页定时退出快捷弹窗（对齐原版播放页 Header 的 TimeoutExitBtn）：
+    // 原版把定时入口放在播放页顶栏一键可达，移植版此前只能进「播放设置」弹窗滑到最底部，
+    // 且播放页对「定时已开启」没有任何可见反馈。这里补一个顶栏级快捷入口：图标在激活时
+    // 主色高亮 + 剩余时间读屏，点击直接弹出定时编辑框。复用 viewModel.setTimeoutExit 既有链路。
+    var showTimeoutShortcut by remember { mutableStateOf(false) }
     // 手动切到下一首且发生回绕时的轻提示（对齐原版 toast「已回到列表开头」的语义）。
     // 仅在用户主动点「下一首」时出现，自动切歌不打扰。
     var wrappedTip by remember { mutableStateOf(false) }
@@ -454,12 +461,15 @@ fun PlayerScreen(viewModel: PlayerViewModel = viewModel()) {
 
                     Spacer(Modifier.height(10.dp))
 
-                    // 次控制：收藏 / 添加到歌单 / 队列 / 分享 / 设置
+                    // 次控制：收藏 / 添加到歌单 / 队列 / 分享 / 定时 / 设置
                     // 图标按钮热区已扩到 48dp（图标居中），故把间距从 28dp 收至 8dp，
                     // 保持与扩大前相近的视觉密度，避免按钮散开。
+                    // 新增定时快捷入口后共 6 键：窄屏 / 大字号下裸横排会超出屏宽裁掉末尾按钮，
+                    // 与播放模式行、设置页定时行一致改为横向可滚动；正常宽度下不产生滚动，观感不变。
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
                     ) {
                         PlayerIconButton(
                             if (state.current?.id in favoriteIds) MiuixIcons.FavoritesFill else MiuixIcons.Favorites,
@@ -487,6 +497,20 @@ fun PlayerScreen(viewModel: PlayerViewModel = viewModel()) {
                                 }
                             }
                         }
+                        // 定时退出快捷入口（对齐原版播放页 Header 的 TimeoutExitBtn）：
+                        // timeoutExitRemaining >= 0 表示定时进行中——图标主色高亮、读屏播报剩余分钟，
+                        // 与原版 timeInfo.active 时按钮高亮的行为一致；未开启时静默默认色。
+                        val timeoutActive = state.timeoutExitRemaining >= 0
+                        val timeoutDesc = if (timeoutActive) {
+                            "定时退出进行中，剩余 ${(state.timeoutExitRemaining + 59) / 60} 分钟，点击调整"
+                        } else "定时退出，点击设置"
+                        PlayerIconButton(
+                            MiuixIcons.Timer,
+                            26.dp,
+                            timeoutDesc,
+                            onClick = { showTimeoutShortcut = true },
+                            tint = if (timeoutActive) MiuixTheme.colorScheme.primary else null,
+                        )
                         PlayerIconButton(MiuixIcons.Settings, 26.dp, "播放设置") { showMore = true }
                     }
 
@@ -603,6 +627,103 @@ fun PlayerScreen(viewModel: PlayerViewModel = viewModel()) {
         val addTarget = state.current
         if (showAddToList && addTarget != null) {
             AddToListDialog(music = addTarget, onDismiss = { showAddToList = false })
+        }
+
+        // 定时退出快捷弹窗（对齐原版播放页 Header 的 TimeoutExitBtn → TimeoutExitEditModal）
+        if (showTimeoutShortcut) {
+            TimeoutShortcutDialog(
+                remainingSeconds = state.timeoutExitRemaining,
+                onTimeout = { minutes -> viewModel.setTimeoutExit(minutes) },
+                onDismiss = { showTimeoutShortcut = false },
+            )
+        }
+    }
+}
+
+/**
+ * 播放页「定时退出」快捷弹窗（对齐原版播放页 Header 的 TimeoutExitBtn → TimeoutExitEditModal）。
+ *
+ * 原版在播放页顶栏提供一键定时入口并实时显示「定时已开启，剩余 mm:ss」；移植版此前定时
+ * 只藏在「播放设置」弹窗最底部，播放页对定时状态零反馈。本弹窗复用既有 viewModel.setTimeoutExit
+ * （底层已支持任意分钟并做溢出钳制），提供 6 档快捷 + 自定义分钟（1~1440）+ 取消定时：
+ * - 档位与自定义范围与设置页 / 原版 TimeoutExitEditModal 一致；
+ * - 自定义输入内联校验，非法时「开始定时」不响应；
+ * - 状态文案（剩余时间 / 等待播完）礼貌读屏播报。
+ * 不改偏好键、路由、状态结构、播放内核与音源协议；GlassDialog 不用 backdrop（遵守采样边界）。
+ */
+@Composable
+private fun TimeoutShortcutDialog(
+    remainingSeconds: Int,
+    onTimeout: (Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var customMinutes by remember { mutableStateOf("") }
+    val active = remainingSeconds >= 0
+    val timeText = if (active) {
+        val h = remainingSeconds / 3600
+        val m = (remainingSeconds % 3600) / 60
+        val s = remainingSeconds % 60
+        if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%02d:%02d".format(m, s)
+    } else ""
+    val customMin = customMinutes.trim().toIntOrNull()
+    val customInvalid = customMinutes.isNotEmpty() && (customMin == null || customMin !in 1..1440)
+
+    GlassDialog(onDismissRequest = onDismiss) {
+        Column(Modifier.padding(horizontal = 4.dp)) {
+            Text("定时退出", fontSize = MiuixTheme.textStyles.title1.fontSize)
+            Spacer(Modifier.size(6.dp))
+            // 状态行：开启时显示剩余时间，礼貌读屏播报（对齐原版 Status 组件）。
+            Text(
+                if (active) "定时中，剩余 $timeText" else "当前未设置定时",
+                fontSize = MiuixTheme.textStyles.body2.fontSize,
+                color = if (active) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                modifier = Modifier.semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
+            )
+            Spacer(Modifier.size(10.dp))
+            Text("快捷时长", fontSize = MiuixTheme.textStyles.body2.fontSize)
+            // 6 档横滑：窄屏 / 大字号下不裁切末尾按钮，正常宽度不滚动、观感不变。
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+            ) {
+                listOf(15, 30, 45, 60, 90, 120).forEach { min ->
+                    Button(onClick = { onTimeout(min); onDismiss() }) { Text("${min}分") }
+                }
+            }
+            Spacer(Modifier.size(10.dp))
+            // 对齐原版 TimeoutExitEditModal 的任意分钟输入（1~1440），内联校验。
+            androidx.compose.material3.OutlinedTextField(
+                value = customMinutes,
+                onValueChange = { customMinutes = it },
+                label = { Text("自定义分钟（1-1440）") },
+                singleLine = true,
+                isError = customInvalid,
+                supportingText = { if (customInvalid) Text("请输入 1-1440 之间的分钟数") },
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                    keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.size(4.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextActionButton(
+                    text = "开始定时",
+                    onClick = {
+                        val min = customMinutes.trim().toIntOrNull()
+                        if (min != null && min in 1..1440) {
+                            onTimeout(min)
+                            onDismiss()
+                        }
+                    },
+                )
+            }
+            if (active) {
+                Spacer(Modifier.size(8.dp))
+                TextActionButton(
+                    text = "取消定时",
+                    onClick = { onTimeout(0); onDismiss() },
+                )
+            }
         }
     }
 }
@@ -1062,6 +1183,10 @@ private fun PlayerIconButton(
     icon: ImageVector,
     size: Dp,
     contentDescription: String,
+    // 可选着色：定时快捷按钮激活时用主色高亮表达「定时进行中」。默认 null 走 Miuix 图标默认色，
+    // 对全部既有调用零影响；用 animateColorAsState 让激活/关闭的颜色切换平滑（减弱动效静帧）。
+    tint: androidx.compose.ui.graphics.Color? = null,
+    // onClick 必须保持在最后：既有调用普遍用尾随 lambda，尾随 lambda 只能对应最后一个参数。
     onClick: () -> Unit,
 ) {
     // Miuix 的 Icon 没有按压态，这里自己做：按下缩到 0.88，松手弹回，给按钮明确的触感。
@@ -1074,6 +1199,14 @@ private fun PlayerIconButton(
         animationSpec = Motion.press(),
         label = "btnScale",
     )
+    // 着色：未指定 tint 时保持 Miuix 图标默认样式；指定时平滑过渡（减弱动效静帧）。
+    val resolvedTint = tint?.let { target ->
+        animateColorAsState(
+            targetValue = target,
+            animationSpec = tween(durationMillis = if (reduceMotion) 0 else MotionFastMs),
+            label = "btnTint",
+        ).value
+    }
     // 热区至少 48dp（Material 无障碍最小目标）；主播放键本身 64dp 则保持原尺寸。
     // 用 Box 承载点击与缩放动画，Icon 只用 size 控制视觉大小，二者解耦。
     val hitSize = if (size >= 48.dp) size else 48.dp
@@ -1102,7 +1235,13 @@ private fun PlayerIconButton(
             animationSpec = tween(durationMillis = if (reduceMotion) 0 else 180),
             label = "playerIcon",
         ) { shownIcon ->
-            Icon(shownIcon, contentDescription = contentDescription, modifier = Modifier.size(size))
+            Icon(
+                shownIcon,
+                contentDescription = contentDescription,
+                modifier = Modifier.size(size),
+                // 未指定时 Color.Unspecified → Icon 走 LocalContentColor 默认行为，零影响。
+                tint = resolvedTint ?: androidx.compose.ui.graphics.Color.Unspecified,
+            )
         }
     }
 }
