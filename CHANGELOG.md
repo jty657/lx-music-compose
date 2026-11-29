@@ -1,6 +1,27 @@
 # 更新日志
 
-## 第六十九轮：播放模式切换反馈 + 动效/圆角记号统一（本次）
+## 第七十轮：我的列表长按菜单补齐「调整位置」（本次）
+
+> 对照上游 lx-music-mobile v1.9.3 歌单歌曲长按菜单 `changePosition` + `MusicPositionModal` 做低风险功能对齐。
+> 仅修改 `ui/components/SongActionMenu.kt` 与 `ui/screens/mylist/MyListsScreen.kt` 两个源码文件（+96/-0），
+> `scripts/selfcheck.py` 退出码 0；本地无 Android SDK platform 37，按约定由云端构建，
+> GitHub Actions「Build APK」Run `46277033733`（head_sha `509232d`）`conclusion=success`。
+> 零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议与采样边界。
+
+### 功能（原版缺失项）
+- **长按菜单「调整位置」**：原版 `MusicList/ListMenu.tsx` 的 `changePosition` + `MusicPositionModal`（输入 1 起序号 → `updateListMusicPosition(listId, num-1, ids)`）移植版此前无入口，而仓库 `MyListsRepository.moveMusic()` 已实现且零调用。本轮补齐 UI 链路：`SongActionMenu` 新增可选 `onChangePosition` 回调（默认 null，其余 6 个调用点零变化），仅本页传入时显示该菜单行；`MyListsScreen` 新增位置输入弹窗（预填当前序号、1~N 校验 + 错误读屏、数字键盘、两阶段关菜单避免遮罩叠加），`ViewModel.moveMusic` 落盘后回读刷新并轻提示。
+
+### UI / 动效 / 可访问性
+- 菜单行用现有 `MiuixIcons.Layers` + `MenuRow`，获得全站一致的 48dp 热区、按压缩放、`Role.Button` 读屏与减弱动效静帧。
+- 错误文案 `liveRegion=Polite`；输入框 `singleLine` + 数字键盘；确定按钮 `enabled=inRange` 防无效提交。
+- 无新增逐帧动画、无布局抖动；弹窗进出场复用 `GlassDialog` 既有动画与静帧降级。
+
+### 假设与待确认
+- 只接单曲长按入口，多选批量改位置未纳入（需改共享菜单数据传递，留后续）；校验比原版更严格（拒绝 0/负数/超界）；版本号保持不变。
+
+---
+
+## 第六十九轮：播放模式切换反馈 + 动效/圆角记号统一
 
 > 对照上游 lx-music-mobile v1.9.2 播放页 `PlayModeBtn` 做低风险功能对齐，并顺手收敛游离记号。
 > 共修改 6 个源码文件（+46/-19），`scripts/selfcheck.py` 退出码 0；本地 `compileDebugKotlin` 与 `assembleDebug`（25M APK）均 `BUILD SUCCESSFUL`；GitHub Actions「Build APK」Run `46271775163`（head_sha `39553f3`）`conclusion=success`。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议与采样边界。

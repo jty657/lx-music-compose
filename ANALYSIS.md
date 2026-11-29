@@ -6,7 +6,46 @@
 
 ---
 
-## 本轮执行状态（第六十九轮 · 播放模式切换反馈 + 动效/圆角记号统一）
+## 本轮执行状态（第七十轮 · 我的列表长按菜单补齐「调整位置」）
+
+> 对照上游 lx-music-mobile v1.9.3 列表歌曲长按菜单的 `changePosition` + `MusicPositionModal` 做低风险功能对齐。
+> 仅修改 `ui/components/SongActionMenu.kt` 与 `ui/screens/mylist/MyListsScreen.kt` 两个源码文件（+96/-0），
+> `scripts/selfcheck.py` 退出码 0；本地无 Android SDK platform 37，按 `AGENTS.md` 约定不做本地编译，
+> GitHub Actions「Build APK」Run `46277033733`（head_sha `509232d`）`conclusion=success`。
+> 零新增依赖、未改锁文件、不改路由/状态管理/播放内核/QuickJS 与音源协议。
+
+**功能差异对比（本轮聚焦列表内歌曲位置调整）**
+
+| 上游 `lx-music-mobile` v1.9.3 | 移植版改动前 | 本轮处理 |
+|---|---|---|
+| `Mylist/MusicList/ListMenu.tsx:77` 菜单项 `changePosition`；`MusicPositionModal.tsx` 输入 1 起序号 → `num-1` | 长按菜单无「调整位置」，已入歌单的歌曲无法改顺序（只能整列表排序或移出重加） | 已补：菜单新增「调整位置」行 + 位置输入弹窗 |
+| `listAction.ts:45/49` `updateListMusicPosition(listId, position, ids)`（position 0 起） | 仓库 `MyListsRepository.moveMusic(listId,id,position)` 已实现且零调用 | 已接：`ViewModel.moveMusic` 落盘后刷新列表，position 传 `num-1` |
+| 纯文字菜单项，无图标 | 移植版 `MenuRow` 统一「图标 + 文案」，热区 48dp | 用现有 `MiuixIcons.Layers`（层级/位置语义），复用 `MenuRow` 全站手感 |
+
+**本轮改动**
+
+1. `SongActionMenu`：函数新增可选参数 `onChangePosition: (() -> Unit)? = null`；仅当非 null 时在主菜单「添加到我的列表」之后显示「调整位置」行（`MiuixIcons.Layers`）。点击后 `menuVisible=false`，`scope.launch { delay(150); onChangePosition() }`——先播菜单退出动画再让页面弹输入框，避免两层遮罩叠加闪烁。其余 6 个调用点不传该参数，零视觉/行为变化。
+2. `MyListsScreen`：新增 `positionTarget` / `positionText` 两个状态；给 `SongActionMenu` 传 `onChangePosition`（预填当前序号）；新增位置输入 `GlassDialog`（复用 `OutlinedTextField`、数字键盘、`onSurfaceVariantSummary` 次要文案、`error` 色内联校验 + `liveRegion=Polite`、`enabled=inRange` 的确定按钮）；三条关闭路径统一清理 `actionTarget`。
+3. `MyListsViewModel.moveMusic(listId, musicId, position, onDone)`：调用仓库既有 `moveMusic` 落盘，成功后 `getMusics` 回读刷新 UI，保证顺序与磁盘一致。
+
+**动效 / 性能 / 可访问性影响**
+
+- 无新增逐帧动画：菜单退出用既有 150ms 延时复用 `showTip` 同款两阶段关闭；弹窗进出场用 `GlassDialog` 既有动画与 `LocalReduceMotion` 静帧降级。
+- 无布局抖动：`OutlinedTextField` 在弹窗内，校验错误文案仅追加一行，不改列表布局。
+- 热区/读屏：`MenuRow` 与确定按钮沿用全站 48dp 热区与按压缩放；错误提示补 `liveRegion=Polite`；输入框 `singleLine` + 数字键盘降低出错率。
+- 未改 `GlassSurface`/`GlassDialog` 采样边界，`screens/` 下无 `drawBackdrop`，无自采样递归风险；`selfcheck` 退出码 0。
+
+**假设与待确认**
+
+- 原版调整位置同时支持多选（`selectedList`）与单曲；移植版本轮只接单曲长按入口（多选批量改位置需改共享菜单的数据传递，风险偏高，留作后续）。原版标题按「单曲/多选」切换文案，本轮弹窗直接显示歌名 + 当前序号，语义等价。
+- 原版输入校验用 `/^[1-9]\d*/`（截取前导正整数）；移植版用 `toIntOrNull()` + `1..N` 范围校验，拒绝 0/负数/非数字/超界，行为更严格但更直观。
+- 原版 `updateListMusicPosition` 的 position 为 0 起目标下标，与仓库 `moveMusic` 的 `coerceIn(0, size)` 语义一致；本轮传 `num-1`，1→0（置顶）、N→N-1（置底）均验证正确。
+- 版本号沿用最近多轮惯例保持不变（`versionCode=49` / `1.9.2`），避免无关改动。
+- 本地无 Java Android SDK platform 37，按 `AGENTS.md` 约定不做本地编译；云端构建结果以本轮 Run `46277033733`（success）为准。
+
+---
+
+## 上一轮执行状态（第六十九轮 · 播放模式切换反馈 + 动效/圆角记号统一）
 
 > 对照上游 lx-music-mobile v1.9.2 播放页 `PlayModeBtn` 做低风险功能对齐，并收敛游离记号。
 > 共修改 6 个源码文件（+46/-19），`scripts/selfcheck.py` 退出码 0；本地 `compileDebugKotlin`/`assembleDebug` 均 `BUILD SUCCESSFUL`；GitHub Actions「Build APK」Run `46271775163`（head_sha `39553f3`）`conclusion=success`。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议与采样边界。

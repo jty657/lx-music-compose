@@ -6,7 +6,11 @@
 
 ---
 
-## 本轮执行状态（第六十九轮 · 播放模式切换反馈 + 动效/圆角记号统一）
+## 本轮执行状态（第七十轮 · 我的列表长按菜单补齐「调整位置」）
+
+对照 `lyswhut/lx-music-mobile` v1.9.3 歌单歌曲长按菜单的 `changePosition` + `MusicPositionModal`（输入 1 起序号 → `updateListMusicPosition`）做低风险功能对齐：移植版仓库 `MyListsRepository.moveMusic()` 早已实现却无 UI 入口，本轮补齐整条链路，共修改 2 个源码文件、+96/-0。① **菜单入口**：`SongActionMenu` 新增可选回调 `onChangePosition`（默认 null），只在本页传入时显示「调整位置」行，复用 `MenuRow` 的 48dp 热区/按压缩放/读屏语义/减弱动效静帧，其余 6 个调用点零变化；点按后先关菜单（150ms）再回调，避免两层遮罩叠加闪烁。② **输入弹窗**：当前序号预填、1~N 内联校验 + 错误礼貌读屏、数字键盘、取消/确定；`ViewModel.moveMusic` 落盘后刷新列表并轻提示。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。`scripts/selfcheck.py` 退出码 0；本地无 Android SDK platform 37，按约定由 GitHub Actions 云端构建，Run `46277033733`（head_sha `509232d`）`conclusion=success`。已 commit 并推送 master，远端 SHA 校验一致。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
+
+## 上一轮执行状态（第六十九轮 · 播放模式切换反馈 + 动效/圆角记号统一）
 
 对照 `lyswhut/lx-music-mobile` v1.9.2 播放页 `PlayModeBtn`（`toggleNextPlayMode` 切换后 `toast(t(modeName))`）做低风险功能对齐，并顺手收敛游离的动效/圆角记号。共修改 6 个源码文件、+46/-19：① **功能反馈**：移植版此前切换播放模式只换图标/底色、无文字反馈，本轮把同页 `wrappedTip:Boolean` 泛化为 `hintText:String?`，复用带 `liveRegion` 的轻提示区，切换模式时显示「已切换：{模式名}」、1.6s 淡出（保留原「已回到列表开头」反馈），零新增组件/协程/偏好键/依赖。② **记号统一**：`Motion` 新增 `MotionIconFadeMs=180` 替换 4 处硬编码图标淡变、`Dimens` 新增 `CornerXS=4dp` 替换 QualityBadge 圆角（均等值、零视觉变化，24bit 金色为刻意语义色保留）。不改路由/状态管理/播放内核/音源协议/采样边界，零新增依赖、未改锁文件。`scripts/selfcheck.py` 退出码 0；本地 `compileDebugKotlin` 与 `assembleDebug`（25M APK）均 `BUILD SUCCESSFUL`；GitHub Actions「Build APK」Run `46271775163`（head_sha `39553f3`）`conclusion=success`。已 commit 并推送 master，远端 SHA 校验一致。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
 
