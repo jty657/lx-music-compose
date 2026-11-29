@@ -6,7 +6,11 @@
 
 ---
 
-## 本轮执行状态（第七十一轮 · 播放页补齐桌面歌词快捷开关）
+## 本轮执行状态（第七十二轮 · 收藏页列表内搜索 + 封面交叉淡化）
+
+对照 `lyswhut/lx-music-mobile` v1.9.4 的「我喜欢」列表 `ListSearchBar`（输入即按歌名/歌手过滤）做低风险功能对齐，并按任务要求做一处动效打磨，共修改 2 个源码文件（+41/-14）：① **功能**：`FavoriteScreen` 收藏页新增列表内搜索框，复用全站歌单详情/我的列表/榜单详情三处同款 `TextFieldState` + `shown` 内存过滤模式（名称/歌手忽略大小写），「播放全部」跟随过滤结果、空态区分「还没有收藏」/「没有匹配的歌曲」，零 IO、零新增协程/依赖。② **动效**：`TrackCover` 占位音符改为常驻并与图片做纯 alpha 交叉淡化（`1-alpha`），消除图片就绪瞬间闪现的一帧「空封面」；`targetValue` 不再并入 `reduceMotion`，避免空图时误置 0。只动 transform/alpha、不触发布局，减弱动效 tween(0) 静帧降级。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。`scripts/selfcheck.py` 退出码 0；本地无 Android SDK platform 37，按约定由 GitHub Actions 云端构建，Run `46287747557`（head_sha `2a9d922`）`conclusion=success`。已 commit 并推送 master，远端 SHA 校验一致。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
+
+## 上一轮执行状态（第七十一轮 · 播放页补齐桌面歌词快捷开关）
 
 对照 `lyswhut/lx-music-mobile` v1.9.4 播放页 MoreBtn 常驻的 `DesktopLyricBtn`（lyric-on/lyric-off 两态）做低风险功能对齐：移植版此前该开关只在「播放设置」弹窗内，需多步进入，播放页主界面无一键入口。本轮只需修改 1 个源码文件（`PlayerScreen.kt`，+36/-2）：次控制行（收藏/队列同行）新增一个常驻图标按钮——开态用 `MiuixIcons.NotesFill` + 主色高亮、关态用 `MiuixIcons.Notes` 默认色，`contentDescription` 随状态播报「已开启/已关闭，点击切换」；开启前检查悬浮窗权限，未授权时拉起系统授权页，与设置弹窗同源。复用既有偏好键 `desktopLyricEnabled` 与 `ViewModel.setDesktopLyricEnabled`，零新增偏好键/依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界；按钮沿用全站 48dp 热区、按压缩放、减弱动效静帧降级。版本核对：原版 v1.9.4 仅将设置迁移版本 2.1→2.2（React Native 迁移机制，对 DataStore 不适用），v1.9.3 歌词时间标签修复已于第 58 轮对齐，其余差异（简繁转换/蓝牙歌词/自动清理播放列表/同步/评论）经评估为中高风险，按默认策略跳过并记录待确认。`scripts/selfcheck.py` 退出码 0；本地无 Android SDK platform 37，按约定由 GitHub Actions 云端构建，Run `46282935209`（head_sha `18f524c`）`conclusion=success`。已 commit 并推送 master，远端 SHA 校验一致。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
 

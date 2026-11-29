@@ -6,7 +6,42 @@
 
 ---
 
-## 本轮执行状态（第七十一轮 · 播放页补齐桌面歌词快捷开关）
+## 本轮执行状态（第七十二轮 · 收藏页列表内搜索 + 封面交叉淡化）
+
+> 对照上游 lx-music-mobile v1.9.4「我喜欢」列表的 `ListSearchBar`（输入即按歌名/歌手过滤）做低风险功能对齐，并按任务「优化美化 UI 与动效」要求做一处封面动效打磨。
+> 共修改 2 个源码文件（`FavoriteScreen.kt` +28/-2、`TrackCover.kt` +13/-12，合计 +41/-14）。
+> `scripts/selfcheck.py` 退出码 0；本地无 Android SDK platform 37，按 `AGENTS.md` 约定不做本地编译，
+> GitHub Actions「Build APK」Run `46287747557`（head_sha `2a9d922`）`conclusion=success`。
+> 零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。
+
+**功能差异对比（本轮聚焦收藏页列表内过滤）**
+
+| 上游 `lx-music-mobile` v1.9.4 | 移植版改动前 | 本轮处理 |
+|---|---|---|
+| `Mylist/MusicList/ListSearchBar.tsx:17-36` 输入即 `onSearch(trim)`；`ListMusicSearch.tsx:38-52` 按歌名/歌手/专辑过滤 | 收藏页（`FavoriteScreen`）无任何列表内搜索，收藏多了只能肉眼定位 | 已补：页首搜索框 + 内存过滤（歌名/歌手，忽略大小写），与移植版另三处列表搜索同款 |
+| `listAction.ts:76-113 searchListMusic`（含正则模糊 + similarity 相似度） | 无对应实现 | 部分对齐：本轮只做 `contains(ignoreCase)`，与移植版歌单/榜单/我的列表一致；相似度模糊属增强项，记入待确认 |
+| 搜索态下「播放全部」作用于结果集 | `playAll(favorites)` 始终播放整库，与用户所见不符 | 已改：`playAll(shown)` 跟随过滤结果 |
+
+**改动要点**
+
+1. `FavoriteScreen`：新增 `searchState` / `keyword` / `shown`（`remember(favorites, keyword)`）；收藏非空时插入 `TextField(label="在我喜欢的歌曲内搜索")`；`shown.isEmpty()` 时显示「没有匹配的歌曲」空态（库空仍显示「还没有收藏的歌曲」并提前 return）；`playAll` 与 `items` 均改用 `shown`。
+2. `TrackCover`：占位音符 `♪` 从 `else` 分支移出、常驻于 Box 底层，`Modifier.graphicsLayer { alpha = 1f - alpha }` 与图片做交叉淡化；`alpha.targetValue` 由 `image != null || reduceMotion` 改为仅 `image != null`——修正此前 reduceMotion 且图片未就绪时占位被误置 0 的边界。
+
+**动效 / 性能 / 可访问性影响**
+
+- 无新增逐帧动画：封面交叉淡化只动 `graphicsLayer.alpha`（合成层，不触发 measure/layout），时长 180ms 与既有淡入一致；减弱动效 `tween(0)` 静帧降级。
+- 搜索过滤为纯内存 `List.filter`，收藏量级（数十~数百首）开销可忽略；`remember(favorites, keyword)` 仅在两者变化时重算，滚动/播放进度变化不触发。
+- 搜索框 `useLabelAsPlaceholder` 与全站一致；空态经 `EmptyHint` 已有 `liveRegion=Polite`，读屏可感知「没有匹配的歌曲」。
+
+**假设与待确认**
+
+- 过滤字段取歌名/歌手，与移植版歌单详情/我的列表/榜单详情三处列表内搜索严格一致；未引入原版的专辑名匹配与 similarity 模糊（避免额外实现复杂度），如需 1:1 可后续单独扩展。
+- 收藏页搜索为本地过滤，不改 `FavoritesRepository`（其仅 load/toggle/remove/clear），不触碰持久化。
+- 本地无 Java Android SDK platform 37，按 `AGENTS.md` 约定不做本地编译；云端构建结果以本轮 Run `46287747557`（success）为准。
+
+---
+
+## 上一轮执行状态（第七十一轮 · 播放页补齐桌面歌词快捷开关）
 
 > 对照上游 lx-music-mobile v1.9.4 播放页 MoreBtn 常驻的 `DesktopLyricBtn`（lyric-on / lyric-off 两态）做低风险功能对齐，仅修改 `ui/screens/player/PlayerScreen.kt` 一个源码文件（+36/-2）。
 >

@@ -1,6 +1,28 @@
 # 更新日志
 
-## 第七十一轮：播放页补齐桌面歌词快捷开关（本次）
+## 第七十二轮：收藏页列表内搜索 + 封面交叉淡化（本次）
+
+> 对照上游 lx-music-mobile v1.9.4「我喜欢」列表 `ListSearchBar` 做低风险功能对齐，并做一处动效打磨。
+> 共修改 2 个源码文件（+41/-14），`scripts/selfcheck.py` 退出码 0；
+> 本地无 Android SDK platform 37，按约定由云端构建，GitHub Actions「Build APK」Run `46287747557`（head_sha `2a9d922`）`conclusion=success`。
+> 零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。
+
+### 功能（收藏页列表内搜索）
+- **收藏页搜索框**：原版「我喜欢」列表有 `ListSearchBar`（输入即过滤歌名/歌手），移植版收藏页此前无任何列表内过滤，收藏多了只能肉眼找。本轮在收藏非空时于页首补搜索框，复用歌单详情/我的列表/榜单详情三处完全同款实现（`TextFieldState` 全限定 + `keyword` + `remember(favorites, keyword)` 过滤），按歌名/歌手忽略大小写匹配。
+- **播放全部跟随过滤**：搜索态下「播放全部」改为播放过滤后的可见列表（原为整库），与用户所见一致；空态区分为「还没有收藏的歌曲」（库空）与「没有匹配的歌曲」（搜索无结果）。
+
+### UI / 动效（封面交叉淡化）
+- **消除空封面闪帧**：`TrackCover` 此前图片就绪瞬间把占位音符 `♪` 整体移除，而图片 alpha 仍在 0→1 淡入，中间闪一帧「空封面」。本轮占位音符常驻并按 `1-alpha` 淡出，与图片做纯 alpha 交叉淡化；只动 `graphicsLayer` 的 alpha，不触发布局。
+- **修正减弱动效边界**：`alpha.targetValue` 不再把 `reduceMotion` 并入「已显示」，否则图片尚未就绪时占位音符 alpha 会被误置 0 出现空封面；现仅在 `image != null` 时为 1，`reduceMotion` 只决定 `tween(0)` 静帧降级。
+
+### 假设与待确认
+- 过滤字段取歌名/歌手，与移植版其它三处列表内搜索一致；原版 `searchListMusic` 还含专辑名与相似度模糊匹配，本轮未引入（避免额外复杂度），如需对齐可后续单独扩展。
+- 收藏页搜索为纯本地内存过滤（收藏数据本就在内存 StateFlow），不触发网络/IO；长按菜单、加入列表、移除等既有交互不受影响。
+- 本地无 Java Android SDK platform 37，按项目约定不做本地编译；云端构建结果以本轮 Run `46287747557`（success）为准。
+
+---
+
+## 第七十一轮：播放页补齐桌面歌词快捷开关
 
 > 对照上游 lx-music-mobile v1.9.4 播放页 MoreBtn 的 `DesktopLyricBtn`（lyric-on/off 两态）做低风险功能对齐。
 > 仅修改 `ui/screens/player/PlayerScreen.kt` 一个源码文件（+36/-2），`scripts/selfcheck.py` 退出码 0；
