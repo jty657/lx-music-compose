@@ -20,6 +20,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -177,6 +180,8 @@ fun SongListDetailScreen(
                 tip,
                 fontSize = MiuixTheme.textStyles.body2.fontSize,
                 color = if (collected) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                // 收藏结果是异步轻提示，补 liveRegion 让读屏主动播报（与全站空态/状态反馈一致）。
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
 

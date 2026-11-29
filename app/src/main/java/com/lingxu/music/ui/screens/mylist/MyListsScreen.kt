@@ -35,7 +35,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -659,7 +662,12 @@ fun MyListsScreen(viewModel: MyListsViewModel = viewModel()) {
             Column(Modifier.padding(horizontal = 4.dp)) {
                 Text("正在同步", fontSize = MiuixTheme.textStyles.title1.fontSize)
                 Spacer(Modifier.size(12.dp))
-                Text("已拉取 $syncCount 首…")
+                // 同步进度数字随拉取持续增长，补 liveRegion 让读屏周期性播报最新进度，
+                // 否则视障用户只能看到静态「正在同步」，无法感知已拉取多少首。
+                Text(
+                    "已拉取 $syncCount 首…",
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
                 Spacer(Modifier.size(16.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     Button(onClick = {

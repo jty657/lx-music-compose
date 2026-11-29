@@ -263,7 +263,10 @@ fun SourceScreen(viewModel: SourceViewModel = viewModel()) {
                         // 长列表中扫视定位更快；切换时由 GlassSurface 的 tint 过渡平滑淡变。
                         val inUse = currentSource == api.id
                         GlassSurface(
-                            modifier = Modifier.fillMaxWidth(),
+                            // 与上方内置音源卡一致的读屏语义：Role.Button + selected 选中态。
+                            // 此前自定义卡缺这两项，TalkBack 用户既听不出「可点击」，也听不出
+                            // 哪一路自定义音源正在使用（选中态此前只有文字「✓ 使用中」）。
+                            modifier = Modifier.fillMaxWidth().semantics { selected = inUse },
                             tint = if (inUse) MiuixTheme.colorScheme.primary.copy(alpha = 0.10f) else null,
                             onClick = { viewModel.switchSource(api.id) },
                             onLongClick = {
@@ -272,6 +275,7 @@ fun SourceScreen(viewModel: SourceViewModel = viewModel()) {
                             // 这里的长按是「管理音源」（导出/删除）而非歌曲操作，读屏必须如实播报，
                             // 否则 TalkBack 用户会听到错误的「长按，打开歌曲操作」。
                             onLongClickLabel = "管理音源",
+                            role = Role.Button,
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(8.dp)) {
                                 Column(Modifier.weight(1f)) {

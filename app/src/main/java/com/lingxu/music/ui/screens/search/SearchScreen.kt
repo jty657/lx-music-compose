@@ -47,8 +47,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -754,7 +756,10 @@ private fun ListEndHint() {
         "到底啦~",
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 16.dp),
+            .padding(vertical = 16.dp)
+            // 分页到底的收尾提示是异步出现的反馈，补 liveRegion 让读屏主动播报，
+            // 与全站空态/状态反馈一致（纯静态文案，不引入额外动画）。
+            .semantics { liveRegion = LiveRegionMode.Polite },
         fontSize = MiuixTheme.textStyles.footnote1.fontSize,
         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         textAlign = androidx.compose.ui.text.style.TextAlign.Center,

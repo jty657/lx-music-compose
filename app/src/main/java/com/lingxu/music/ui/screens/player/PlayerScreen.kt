@@ -336,7 +336,12 @@ fun PlayerScreen(viewModel: PlayerViewModel = viewModel()) {
                     color = MiuixTheme.colorScheme.primary,
                     modifier = Modifier
                         .padding(bottom = 4.dp)
-                        .semantics { contentDescription = "已回到列表开头" },
+                        // 补 liveRegion：这是短暂出现的状态反馈，读屏用户需被主动告知，
+                        // 否则只能靠自己扫读才发现「已回到列表开头」。与全站空态/加载态一致。
+                        .semantics {
+                            contentDescription = "已回到列表开头"
+                            liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite
+                        },
                 )
             }
 
@@ -381,7 +386,12 @@ fun PlayerScreen(viewModel: PlayerViewModel = viewModel()) {
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     modifier = Modifier
                         .padding(bottom = 4.dp)
-                        .semantics { contentDescription = "缓冲中" },
+                        // 缓冲状态是异步出现/消失的反馈，补 liveRegion 让读屏主动播报，
+                        // 与「已回到列表开头」提示采用同一礼貌播报语言。
+                        .semantics {
+                            contentDescription = "缓冲中"
+                            liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite
+                        },
                 )
             }
 
@@ -396,7 +406,14 @@ fun PlayerScreen(viewModel: PlayerViewModel = viewModel()) {
                         fontSize = MiuixTheme.textStyles.body2.fontSize,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
+                        // 播放错误是异步出现的关键反馈，补 liveRegion 让读屏主动播报，
+                        // 避免视障用户面对「进度不动」却听不到原因。
+                        modifier = Modifier
+                            .weight(1f)
+                            .semantics {
+                                contentDescription = err
+                                liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite
+                            },
                     )
                     // 统一走 TextActionButton：48dp 命中区 + 按压缩放 + Role.Button + 静帧降级
                     TextActionButton(
