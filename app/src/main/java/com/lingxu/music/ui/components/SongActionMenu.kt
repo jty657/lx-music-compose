@@ -1,5 +1,7 @@
 package com.lingxu.music.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,6 +30,8 @@ import com.lingxu.music.core.db.Playlist
 import com.lingxu.music.core.model.MusicInfo
 import com.lingxu.music.core.model.SourceConst
 import com.lingxu.music.ui.theme.Dimens
+import com.lingxu.music.ui.theme.LocalReduceMotion
+import com.lingxu.music.ui.theme.MotionFastMs
 import com.lingxu.music.ui.theme.isInDarkTheme
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -98,9 +102,13 @@ fun SongActionMenu(
     // 是否已缓存播放链接：决定「清除链接缓存」是否可用。
     // 订阅队列并在每次变化时重算（链接解析完成后菜单会立刻变为可用），
     // 但只保留布尔值，不会因播放进度变化反复重组。
-    val hasCachedUrl by remember(music.id) {
-        app.playerRepository.state.map { st -> st.queue.any { it.id == music.id && !it.meta.filePath.isNullOrBlank() } }
-            .distinctUntilChanged()
+    // 对齐原版 hasMusicUrlByMusic：除队列里已解析的 filePath，还须查真实 urlCache——
+    // 否则「队列里没这首歌但 urlCache 有命中」时按钮被错误置灰，清不了旧链。
+    val hasCachedUrl by remember(music.id, music.source) {
+        app.playerRepository.state.map { st ->
+            st.queue.any { it.id == music.id && !it.meta.filePath.isNullOrBlank() } ||
+                com.lingxu.music.core.repository.MetaCache.hasUrl(music.source, music.id)
+        }.distinctUntilChanged()
     }.collectAsState(initial = false)
     // 缓存的封面在磁盘 OkHttp 缓存里，与「链接缓存」是两件事；
     // 原版的「清除缓存」也只清链接，这里保持一致。
@@ -227,7 +235,7 @@ fun SongActionMenu(
                         enabled = hasCachedUrl,
                     ) {
                         finishAsync("已清除播放链接缓存，下次播放将重新取链") {
-                            if (!app.playerRepository.clearMusicUrl(music.id)) {
+                            if (!app.playerRepository.clearMusicUrl(music.id, music.source)) {
                                 throw IllegalStateException("没有可清除的链接缓存")
                             }
                         }
@@ -326,8 +334,16 @@ private fun MenuRow(
     enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
-    val contentColor = if (enabled) MiuixTheme.colorScheme.onSurface
-    else MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.5f)
+    // 可用/禁用态颜色平滑过渡：清除链接缓存后按钮从可用变灰时不再硬切。
+    // 同时统一 summary 也走 contentColor——此前 summary 恒用 onSurfaceVariantSummary（不置灰），
+    // 禁用态下正文已淡、副标题却仍亮，视觉层级倒挂。
+    val reduceMotion = LocalReduceMotion.current
+    val contentColor by animateColorAsState(
+        targetValue = if (enabled) MiuixTheme.colorScheme.onSurface
+        else MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.5f),
+        animationSpec = tween(if (reduceMotion) 0 else MotionFastMs),
+        label = "menuRowContent",
+    )
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -350,7 +366,7 @@ private fun MenuRow(
             Text(
                 summary,
                 fontSize = MiuixTheme.textStyles.footnote1.fontSize,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                color = contentColor,
             )
         }
     }

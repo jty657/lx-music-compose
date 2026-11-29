@@ -775,14 +775,21 @@ class PlayerRepository(private val context: Context) {
      *
      * 链接会过期（平台签名有时效），原版在菜单里给用户手动清缓存的出口，
      * 这样下次播放会重新取链。这里做同样的处理：
+     * - 清 MetaCache 中各音质档位的 URL 缓存——这才是 [MusicRepository.getMusicUrl] 优先命中的地方；
+     *   此前只清 meta.filePath 不够：下次解析仍会命中 urlCache 复用旧链，等于没清（对齐原版
+     *   clearMusicUrlByMusic 清 storage 里全部 quality 的 musicUrl）。
      * - 清理队列中同 id 条目的 meta.filePath（不重建播放列表，不打断播放）；
      * - 若清的正是当前曲目，同步 state.current，避免 UI 仍显示旧链接。
      * 返回是否真的清到了东西——没有链接时菜单项置灰，与原版一致。
+     * @param source 歌曲来源，用于精确定位 urlCache 键（source|id|quality）。
      */
-    fun clearMusicUrl(musicId: String): Boolean {
+    fun clearMusicUrl(musicId: String, source: String): Boolean {
+        val inQueue = _state.value.queue.any { it.id == musicId && !it.meta.filePath.isNullOrBlank() }
+        val inCache = MetaCache.hasUrl(source, musicId)
+        if (!inQueue && !inCache) return false
+        // 关键修复：清掉真正会被下次取链命中的内存 URL 缓存，否则清完仍复用旧链
+        MetaCache.invalidateUrl(source, musicId)
         val state = _state.value
-        val hasUrl = state.queue.any { it.id == musicId && !it.meta.filePath.isNullOrBlank() }
-        if (!hasUrl) return false
         val next = state.queue.map { info ->
             if (info.id == musicId && !info.meta.filePath.isNullOrBlank()) {
                 info.copy(meta = info.meta.copy(filePath = null))

@@ -64,6 +64,21 @@ object MetaCache {
         urlCache.put(urlKey(source, id, quality), UrlEntry(url, System.currentTimeMillis()))
     }
 
+    /**
+     * 该曲是否有任意音质档的播放地址缓存（对齐原版 `hasMusicUrlByMusic`）。
+     * 供列表菜单「清除链接缓存」判断是否可用——必须查真实 URL 缓存，
+     * 不能只看队列里的 `meta.filePath`：后者可能为空但 urlCache 仍有命中项，
+     * 否则会出现「菜单显示无缓存、下次播放却复用旧链」的错判。
+     * 只认未过期项：命中时 [getUrl] 同样会因 TTL 淘汰过期项，判定口径需一致。
+     */
+    fun hasUrl(source: String, id: String): Boolean {
+        val prefix = "$source|$id|"
+        val now = System.currentTimeMillis()
+        return urlCache.snapshot().entries
+            .filter { it.key.startsWith(prefix) }
+            .any { now - it.value.at <= URL_TTL_MS }
+    }
+
     /** 单曲缓存失效（菜单「清除链接缓存」用）：同时清掉各音质档位的地址与该曲歌词 */
     fun invalidate(source: String, id: String) {
         urlCache.snapshot().keys
