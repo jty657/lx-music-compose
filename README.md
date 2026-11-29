@@ -6,7 +6,13 @@
 
 ---
 
-## 本轮执行状态（第六十七轮 · 播放页补齐定时退出快捷入口 + 定时状态可视化）
+## 本轮执行状态（第六十八轮 · UI/动效/a11y 打磨：读屏语义 + 歌单加载态 + 热区记号）
+
+在功能已与上游高度对齐（67 轮迭代）的前提下，本轮按任务要求聚焦 UI 美观与可访问性低风险打磨，共修改 7 个源码文件、+59/-11：① **读屏语义**：音源页自定义音源卡补 `Role.Button` + `selected`（与内置卡一致）；播放页「已回到列表开头」「缓冲中」与播放错误、歌单详情收藏提示、我的列表同步进度、搜索「到底啦」共 6 处异步状态补 `liveRegion=Polite`。② **加载态**：歌单广场首次加载（列表空且 loading）此前是整块空白，补 `LoadingHint`（与榜单/歌单详情一致）。③ **记号统一**：播放队列 5 处硬编码 `48.dp` 热区改 `Dimens.TouchTarget`（值等价，视觉零变化）。全部改动只涉及 semantics 与等值记号，无新增动画/协程/IO、不触发布局、不改路由/状态管理/播放内核/音源协议/采样边界，零新增依赖、未改锁文件。`scripts/selfcheck.py` 退出码 0；GitHub Actions「Build APK」Run `46266100792`（head_sha `712838a`）`conclusion=success`。已 commit 并推送 master，远端 SHA 校验一致。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
+
+---
+
+## 上一轮执行状态（第六十七轮 · 播放页补齐定时退出快捷入口 + 定时状态可视化）
 
 对照 `lyswhut/lx-music-mobile` v1.9.3 播放页 Header 的 `TimeoutExitBtn`（定时退出一键入口 + 实时倒计时状态）做低风险功能对齐：移植版此前定时功能只藏在「播放设置」弹窗最底部，播放页对「定时已开启」零可见反馈。① **快捷入口**：播放页次控制行新增 `Timer` 图标按钮，图标在定时进行中（`timeoutExitRemaining >= 0`）主色高亮、读屏播报剩余分钟；次控制行改横向可滚动防窄屏裁切。② **定时弹窗**：点击直达 `TimeoutShortcutDialog`，含 6 档快捷时长 + 自定义分钟（1~1440，内联校验）+ 取消定时 + 剩余时间礼貌读屏，复用既有 `viewModel.setTimeoutExit`（底层已支持任意分钟并做溢出钳制）。仅修改 `PlayerScreen.kt` 一个源码文件，`scripts/selfcheck.py` 退出码 0；本地 `compileDebugKotlin` 与 `assembleDebug`（25M APK）均 `BUILD SUCCESSFUL`。GitHub Actions「Build APK」Run `46224563988`（head_sha `e00e527`）`conclusion=success`。零新增依赖、未改锁文件、不改偏好键/路由/状态管理/播放内核/音源协议与采样边界。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
 

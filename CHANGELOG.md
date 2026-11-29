@@ -1,6 +1,25 @@
 # 更新日志
 
-## 第六十七轮：播放页补齐定时退出快捷入口 + 定时状态可视化（本次）
+## 第六十八轮：UI/动效/a11y 打磨（读屏语义 + 歌单加载态 + 热区记号）（本次）
+
+> 功能已与上游高度对齐（67 轮），本轮聚焦 UI 美观与可访问性低风险打磨。
+> 修改 7 个源码文件（+59/-11），`scripts/selfcheck.py` 退出码 0；GitHub Actions「Build APK」Run `46266100792`（head_sha `712838a`）`conclusion=success`。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议与采样边界。
+
+### 可访问性（读屏语义）
+- 音源页自定义音源卡补 `Role.Button` + `selected` 选中态，与内置音源卡一致（此前 TalkBack 听不出可点击与哪一项在用）。
+- 播放页「已回到列表开头」「缓冲中…」「播放错误」补 `liveRegion=Polite`（错误另补 `contentDescription`）。
+- 歌单详情收藏提示、我的列表同步进度、搜索「到底啦~」补 `liveRegion=Polite`（含必要 import）。
+- 6 处异步状态反馈统一礼貌播报，避免打断朗读；与全站空态/加载态语言一致。
+
+### UI / 加载态 / 记号
+- 歌单广场首次加载（列表空且 loading，此前整块空白）补 `LoadingHint("正在加载歌单…")`，与榜单详情/歌单详情一致。
+- 播放队列 5 处硬编码 `48.dp` 触控热区改 `Dimens.TouchTarget`（值同为 48.dp，视觉零变化）。
+
+### 验证
+- `scripts/selfcheck.py` 退出码 0（每批修改后 + 最终全量均通过）。
+- 云端构建 Run `46266100792` success；已 commit 并 push master，远端 SHA 与本地一致。
+
+## 第六十七轮：播放页补齐定时退出快捷入口 + 定时状态可视化（上一轮）
 
 > 对照上游 lx-music-mobile v1.9.3 播放页 Header 的 `TimeoutExitBtn` 做低风险功能对齐。
 > 仅修改 `PlayerScreen.kt` 一个源码文件，`scripts/selfcheck.py` 退出码 0；本地 `compileDebugKotlin` 与 `assembleDebug`（25M APK）均 `BUILD SUCCESSFUL`。

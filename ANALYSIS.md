@@ -6,7 +6,39 @@
 
 ---
 
-## 本轮执行状态（第六十七轮 · 播放页补齐定时退出快捷入口 + 定时状态可视化）
+## 本轮执行状态（第六十八轮 · UI/动效/a11y 打磨：读屏语义 + 歌单加载态 + 热区记号）
+
+> 在功能已与上游 lx-music-mobile v1.9.3 高度对齐（67 轮迭代）的前提下，本轮按任务"优化美化 UI 界面与动效"要求，做低风险 UI/a11y/加载态打磨。
+> 共修改 7 个源码文件（+59/-11），`scripts/selfcheck.py` 退出码 0；GitHub Actions「Build APK」Run `46266100792`（head_sha `712838a`）`conclusion=success`。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议与采样边界。
+
+**功能差异对比（本轮结论：剩余均为高风险项）**
+
+| 上游有/移植版无 | 位置 | 本轮处理 |
+|---|---|---|
+| 评论入口与评论页 | `PlayDetail/CommentBtn.tsx` | 跳过：需第三方评论 API + 完整页面（历史已记） |
+| 云同步 / 简繁歌词 / 蓝牙歌词 / 自动清空已播列表 | `Sync`/`Player/IsS2t` 等 | 跳过：需协议/转换库/播放内核改动（历史已记） |
+| 首页横滑分页 / 明暗主题分离皮肤 | `defaultSetting.ts:11/77-78` | 跳过：需重构首页容器/双配色映射 |
+
+**本轮改动**
+
+1. `SourceScreen.kt`：自定义音源卡补 `Role.Button` + `semantics{selected=inUse}`，与内置音源卡读屏语义一致。
+2. `PlayerScreen.kt`：「已回到列表开头」「缓冲中…」「播放错误」补 `liveRegion=Polite`（错误另补 contentDescription）。
+3. `SongListDetailScreen.kt` / `MyListsScreen.kt` / `SearchScreen.kt`：收藏提示 / 同步进度 /「到底啦」补 liveRegion（含必要 import）。
+4. `SongListScreen.kt`：首次加载（列表空且 loading）补 `LoadingHint("正在加载歌单…")`，消除整块空白。
+5. `PlayQueueScreen.kt`：5 处硬编码 `48.dp` 热区改 `Dimens.TouchTarget`（值等价，零视觉变化）。
+
+**动效 / 性能 / 可访问性影响**
+- 无新增动画：`liveRegion` 为纯语义属性，不产生逐帧调度；复用 `LoadingHint` 已内置减弱动效静帧降级与 opacity-only 呼吸。
+- 只加 semantics 与等值记号替换，无重排、无新增协程/IO/网络。
+- 读屏覆盖 2 类缺口：可点击/选中态（音源卡）+ 6 处异步状态反馈；统一用 `Polite` 避免打断朗读。
+
+**假设与待确认**
+- 假设：短状态反馈用 `Polite` 而非 `Assertive`，与全站空态/加载态一致；如需更醒目可单独调整错误提示。
+- 云端构建结论以 Actions Run `46266100792` 为准（本地无 SDK platform 37，按约定不本地编译）。
+
+---
+
+## 上一轮执行状态（第六十七轮 · 播放页补齐定时退出快捷入口 + 定时状态可视化）
 
 > 对照上游 `lyswhut/lx-music-mobile` v1.9.3 播放页 Header 的 `TimeoutExitBtn` 做低风险功能对齐。
 > 仅修改 1 个源码文件（`PlayerScreen.kt`），`scripts/selfcheck.py` 退出码 0；
