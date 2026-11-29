@@ -212,11 +212,12 @@ fun TrackCover(
     }
     val bitmap = rememberCoverBitmap(url, targetPx)
     val image = remember(bitmap) { bitmap?.asImageBitmap() }
-    // 减弱动效时初值即为「已显示」，避免占位音符先透明再淡入的过渡闪烁
     val reduceMotion = com.lingxu.music.ui.theme.LocalReduceMotion.current
-    // 图片就绪后淡入，避免占位色块直接硬切成图；减弱动效时瞬时到位
+    // 图片透明度：就绪后 0→1 淡入；减弱动效时 tween(0) 瞬时到位。
+    // 注意 targetValue 只看 image 是否存在——不再把 reduceMotion 并进「已显示」，
+    // 这样 image 仍为空时占位音符的 alpha=1-alpha 才不会被误置 0（否则会出现空封面）。
     val alpha by androidx.compose.animation.core.animateFloatAsState(
-        targetValue = if (image != null || reduceMotion) 1f else 0f,
+        targetValue = if (image != null) 1f else 0f,
         animationSpec = androidx.compose.animation.core.tween(if (reduceMotion) 0 else 180),
         label = "coverAlpha",
     )
@@ -227,21 +228,21 @@ fun TrackCover(
             .background(MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.12f)),
         contentAlignment = Alignment.Center,
     ) {
+        // 占位音符常驻，与图片做纯 alpha 交叉淡化：取代此前「image 一出现占位被整体移除、
+        // 而图片还在 0→1 淡入」中间闪现的一帧空封面。只动 alpha（graphicsLayer），不触发布局；
+        // 图片尚未就绪时 alpha=0 → 音符 alpha=1，加载失败也始终有占位，不会退回纯色块。
+        Text(
+            "♪",
+            fontSize = (size.value * 0.4f).coerceAtMost(48f).sp,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.5f),
+            modifier = Modifier.graphicsLayer { this.alpha = 1f - alpha },
+        )
         if (image != null) {
             Image(
                 bitmap = image,
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize().graphicsLayer { this.alpha = alpha },
                 contentScale = ContentScale.Crop,
-            )
-        } else {
-            // 封面加载中/失败时的音符占位，比纯色块更有辨识度。
-            // 字号按封面尺寸线性取 40%，但设上限 48sp：播放页封面可达 288dp，
-            // 40% 会得到 115sp 的巨型音符，与列表页的小封面比例完全脱节。
-            Text(
-                "♪",
-                fontSize = (size.value * 0.4f).coerceAtMost(48f).sp,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.5f),
             )
         }
     }

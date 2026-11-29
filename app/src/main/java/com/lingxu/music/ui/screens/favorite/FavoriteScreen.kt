@@ -54,6 +54,7 @@ import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Delete
 import top.yukonga.miuix.kmp.icon.extended.Favorites
@@ -72,6 +73,17 @@ fun FavoriteScreen(viewModel: FavoriteViewModel = viewModel()) {
     val showSource by LxApp.app.settings.isShowSource.collectAsState(initial = true)
     val showInterval by LxApp.app.settings.isShowInterval.collectAsState(initial = true)
     val showAlbumName by LxApp.app.settings.isShowAlbumName.collectAsState(initial = false)
+    // 列表内搜索（对齐原版 ListSearchBar：输入即按歌名/歌手过滤，纯本地内存过滤、零 IO）。
+    // 与歌单详情/我的列表/榜单详情三处完全同款：TextFieldState 全限定无需 import，
+    // keyword 直接读 text.toString() 触发重组；shown 只在收藏或关键字变化时重算。
+    val searchState = remember { androidx.compose.foundation.text.input.TextFieldState() }
+    val keyword = searchState.text.toString()
+    val shown = remember(favorites, keyword) {
+        if (keyword.isBlank()) favorites
+        else favorites.filter {
+            it.name.contains(keyword, ignoreCase = true) || it.singer.contains(keyword, ignoreCase = true)
+        }
+    }
 
     Column(
         Modifier
@@ -98,8 +110,22 @@ fun FavoriteScreen(viewModel: FavoriteViewModel = viewModel()) {
             return@Column
         }
 
+        // 列表内搜索框（收藏非空时才出现，与歌单/榜单/我的列表三处一致的入口位置与文案风格）
+        TextField(
+            state = searchState,
+            label = "在我喜欢的歌曲内搜索",
+            useLabelAsPlaceholder = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.size(8.dp))
+
+        if (shown.isEmpty()) {
+            EmptyHint(icon = MiuixIcons.Favorites, text = "没有匹配的歌曲")
+        }
+
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Button(onClick = { viewModel.playAll(favorites) }) { Text("播放全部") }
+            // 播放全部跟随过滤后的可见列表：搜索「周杰伦」时只播匹配项，而非整库（对齐原版搜索态语义）
+            Button(onClick = { viewModel.playAll(shown) }) { Text("播放全部") }
             Spacer(Modifier.weight(1f))
             // 长按加入列表此前无任何提示，用户无从发现（与音源页「长按音源可删除」同类）。
             // 大字号/窄屏下补单行省略，避免长提示换行挤压左侧「播放全部」按钮。
@@ -119,7 +145,7 @@ fun FavoriteScreen(viewModel: FavoriteViewModel = viewModel()) {
         val listState = rememberSavedLazyListState(if (saveScroll) "favorite" else null)
         com.lingxu.music.ui.components.ReportScrollForMiniBar(listState)
         LazyColumn(state = listState, modifier = Modifier.weight(1f)) {
-            items(favorites, key = { it.id }) { music ->
+            items(shown, key = { it.id }) { music ->
                 FavoriteCard(
                     modifier = animateListItem(),
                     music = music,
