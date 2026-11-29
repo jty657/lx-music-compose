@@ -6,7 +6,11 @@
 
 ---
 
-## 本轮执行状态（第七十三轮 · 清除链接缓存功能对齐 + 菜单禁用态动效打磨）
+## 本轮执行状态（第七十四轮 · 播放页次控制行右滑渐隐提示）
+
+在功能已与上游高度对齐（73 轮迭代）的前提下，本轮按任务「优化美化 UI 与动效」要求，聚焦一处明确的低风险可发现性改进：播放页次控制行（收藏 / 添加到歌单 / 队列 / 分享 / 定时 / 桌面歌词 / 设置共 7 键）在历史轮次逐步增至 7 键后改为横向可滚动，但始终缺少「还能往右滑」的视觉提示，窄屏 / 大字号下末尾的「播放设置」键被裁切且用户无从得知可滑动——正是分析报告 B1/D5 记录的待确认项。本轮复用同页播放模式行已验证成熟的渐隐模式（`Brush.horizontalGradient` + `AnimatedVisibility` + `derivedStateOf canScrollForward`），在次控制行右侧叠一层与背景同色的渐隐：只在仍可右滑时出现、滚到底淡出，减弱动效 `tween(0)` 静帧降级。仅修改 `PlayerScreen.kt` 一个源码文件（+29/-1），只动合成层 alpha 绘制、不触发布局，零 IO、零新增协程/偏好键/依赖，不改路由/状态管理/播放内核/音源协议/采样边界。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + SDK 37.0）`BUILD SUCCESSFUL in 2m 11s`；GitHub Actions「Build APK」Run `46299768291`（head_sha `c22ae1a`）`conclusion=success`。已 commit 并推送 master，远端 SHA 校验一致。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
+
+## 上一轮执行状态（第七十三轮 · 清除链接缓存功能对齐 + 菜单禁用态动效打磨）
 
 对照 `lyswhut/lx-music-mobile` v1.9.0 的「歌曲菜单 → 清除链接缓存」（`utils/data.ts:348 clearMusicUrlByMusic` / `:344 hasMusicUrlByMusic`）做低风险功能对齐，并做一处 UI/动效打磨，共修改 3 个源码文件（+48/-10）：① **功能修复**：移植版此前「清除链接缓存」只清队列里的 `meta.filePath`，未清真正被取链优先命中的 `MetaCache.urlCache`（10 分钟 TTL LRU），导致清完下次播放仍复用旧链、功能实际无效。本轮给 `clearMusicUrl` 补 source 参数并调用已有但无人使用的 `MetaCache.invalidateUrl` 清掉各音质档 URL 缓存；菜单置灰判断纳入新增的 `MetaCache.hasUrl(source,id)`（对齐原版 hasMusicUrlByMusic，队列无此曲但缓存有命中时不再错误置灰）。② **UI/动效**：`MenuRow` 禁用态 summary 此前恒用亮色、正文已淡副标题仍亮（视觉层级倒挂），本轮改用统一的 `contentColor`，并用 `animateColorAsState` + `MotionFastMs` 平滑可用/禁用切换，减弱动效 tween(0) 静帧降级。只动 color（合成层）、不触发布局，零 IO、零新增协程/依赖。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。`scripts/selfcheck.py` 退出码 0（改动前后各一次）；缓存逻辑 Python 复刻 4 组断言（修复前后/源隔离/TTL 边界）全通过；本地无 Android SDK platform 37，按约定由 GitHub Actions 云端构建，Run `46294781759`（head_sha `c97181b`）`conclusion=success`（含静态自检与 Build release APK 全部步骤成功，产物 lingxu-music-apk 16.2MB）。已 commit 并推送 master，远端 SHA 校验一致。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
 

@@ -6,7 +6,42 @@
 
 ---
 
-## 本轮执行状态（第七十三轮 · 清除链接缓存功能对齐 + 菜单禁用态动效打磨）
+## 本轮执行状态（第七十四轮 · 播放页次控制行右滑渐隐提示）
+
+> 功能已与上游高度对齐（73 轮迭代），本轮按任务「优化美化 UI 与动效」要求，聚焦一处低风险可发现性改进：播放页次控制行右滑渐隐提示。
+> 仅修改 `PlayerScreen.kt` 一个源码文件（+29/-1）。
+> `scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + SDK 37.0）`BUILD SUCCESSFUL in 2m 11s`（`compileReleaseKotlin` 通过，仅历史遗留 deprecation 警告）；GitHub Actions「Build APK」Run `46299768291`（head_sha `c22ae1a`）`conclusion=success`。
+> 零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。
+
+**问题定位（分析报告 B1/D5 待确认项）**
+
+| 现象 | 位置 | 风险 |
+|---|---|---|
+| 次控制行历史逐步增至 7 键（收藏/添加到歌单/队列/分享/定时/桌面歌词/设置），已改横向可滚动，但无任何「可右滑」提示 | `PlayerScreen.kt` 次控制行 Row（原 `:499` `horizontalScroll(rememberScrollState())`） | 低（纯视觉/可发现性） |
+| 窄屏 / 大字号下末尾「播放设置」键被裁切，用户无从得知可滑动 | 同上 | 低 |
+| 对照：同页播放模式行早已用 `Brush.horizontalGradient` + `AnimatedVisibility` + `derivedStateOf canScrollForward` 做了同款渐隐 | `PlayerScreen.kt:651-671` | 已验证成熟模式 |
+
+**本轮改动**
+
+1. 次控制行滚动状态从匿名 `rememberScrollState()` 提为具名 `actionScrollState`（与 `modeScrollState` 并列）。
+2. 次控制行 `Row` 外包一层 `Box(Modifier.fillMaxWidth())`，`horizontalScroll(actionScrollState)`；`Box` 内叠 `AnimatedVisibility` 右侧渐隐层（36×48dp，`Brush.horizontalGradient` 透明→`colorScheme.surface`）。
+3. 渐显/渐隐走 `fadeIn/fadeOut(tween(if (reduceMotion) 0 else MotionFastMs))`：只在 `actionScrollState.canScrollForward` 为 true（还能右滑）时出现，滚到底自动淡出，不常驻遮挡末尾设置键；减弱动效静帧降级。
+
+**动效 / 性能 / 可访问性影响**
+
+- 只改合成层 alpha 绘制（渐隐层自身），不动原按钮的布局与点击热区；不触发整行重新 measure/layout。
+- 渐隐层无 `contentDescription`、无语义，读屏不播报，纯装饰；底下的 7 个按钮读屏语义与热区（48dp）完全不变。
+- 零 IO、零新增协程/偏好键/依赖；`canScrollForward` 经 `derivedStateOf` 只在滚动位置跨阈值时重组，常规静止界面无额外重组。
+
+**假设与待确认**
+
+- 渐隐层底色取 `colorScheme.surface`，与播放模式行同款；若 `theme.dynamicBg` 开启时播放页顶部有封面主色光晕，该区域仍为 surface 底（与播放模式行渐隐一致，实测观感统一），无需额外取色。
+- 视觉风格沿用项目现有 Miuix 主题变量与 LX Music 交互习惯，未引入新规范；依赖/重构按默认策略：零新增依赖、未升级依赖、未改锁文件、未做大范围重构。
+- 功能差异中的高价值项（`player.isS2t` 简繁歌词、`isShowBluetoothLyric` 蓝牙歌词、同步/评论）经复审仍为高风险大工程（涉歌词链路/原生层/账号体系），按「小步低风险」默认策略跳过并记录。
+
+---
+
+## 上一轮执行状态（第七十三轮 · 清除链接缓存功能对齐 + 菜单禁用态动效打磨）
 
 > 对照上游 lx-music-mobile v1.9.0「歌曲菜单 → 清除链接缓存」（`utils/data.ts:348 clearMusicUrlByMusic` / `:344 hasMusicUrlByMusic`）做低风险功能对齐，并按任务「优化美化 UI 与动效」要求做一处菜单禁用态打磨。
 > 共修改 3 个源码文件（`MetaCache.kt` +15/-0、`PlayerRepository.kt` +10/-3、`SongActionMenu.kt` +23/-7，合计 +48/-10）。

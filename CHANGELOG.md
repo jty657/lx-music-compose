@@ -1,6 +1,24 @@
 # 更新日志
 
-## 第七十三轮：清除链接缓存功能对齐 + 菜单禁用态动效打磨（本次）
+## 第七十四轮：播放页次控制行右滑渐隐提示（本次）
+
+> 功能已与上游高度对齐（73 轮迭代），本轮按任务要求聚焦一处低风险 UI 可发现性改进。
+> 仅修改 1 个源码文件（`PlayerScreen.kt`，+29/-1），`scripts/selfcheck.py` 退出码 0；
+> 本地 `assembleRelease`（JDK 20 + SDK 37.0）`BUILD SUCCESSFUL in 2m 11s`；GitHub Actions「Build APK」Run `46299768291`（head_sha `c22ae1a`）`conclusion=success`。
+> 零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。
+
+### UI / 动效（次控制行可发现性）
+- **问题**：播放页次控制行历史逐步增至 7 键并改为横向可滚动，但无任何「可右滑」提示；窄屏 / 大字号下末尾「播放设置」键被裁切，用户无从得知可滑动（分析报告 B1/D5 待确认项）。
+- **修复**：滚动状态提为具名 `actionScrollState`；`Row` 外包 `Box(Modifier.fillMaxWidth())`，叠右侧渐隐层（36×48dp，`Brush.horizontalGradient` 透明→surface，`AnimatedVisibility` + `derivedStateOf canScrollForward`）——只在还能右滑时出现、滚到底淡出，不常驻遮挡末尾设置键。复用同页播放模式行同款成熟模式。
+- **降级**：`fadeIn/fadeOut(tween(if (reduceMotion) 0 else MotionFastMs))`，减弱动效静帧降级；只动合成层 alpha，不触发布局；渐隐层无语义、读屏不播报，原 7 键热区与语义不变。
+
+### 假设与待确认
+- 渐隐底色取 `colorScheme.surface`，与播放模式行渐隐一致；`theme.dynamicBg` 光晕区仍为 surface 底，无需额外取色。
+- 高功能差异项（`isS2t` 简繁歌词、蓝牙歌词、同步/评论）仍为高风险大工程，按默认策略跳过并记录。
+
+---
+
+## 第七十三轮：清除链接缓存功能对齐 + 菜单禁用态动效打磨
 
 > 对照上游 lx-music-mobile v1.9.0「歌曲菜单 → 清除链接缓存」（`utils/data.ts:348 clearMusicUrlByMusic` / `:344 hasMusicUrlByMusic`）做低风险功能对齐，并做一处 UI/动效打磨。
 > 共修改 3 个源码文件（+48/-10），`scripts/selfcheck.py` 退出码 0（改动前后各一次）；
