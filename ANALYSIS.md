@@ -6,7 +6,43 @@
 
 ---
 
-## 本轮执行状态（第六十五轮 · 播放页补齐「添加到歌单」快捷入口）
+## 本轮执行状态（第六十六轮 · 对齐原版分享名称格式 + chip 行动效/读屏打磨）
+
+> 对照上游 `lyswhut/lx-music-mobile` v1.9.3 做低风险功能对齐 + UI/动效打磨。
+> 共修改 9 个源码文件，`scripts/selfcheck.py` 退出码 0，分享格式 5 组用例 Python 复刻验证全通过。
+> 按项目约定构建由 GitHub Actions 云端执行。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议与采样边界。
+
+**功能差异对比（本轮聚焦分享名称格式）**
+
+| 上游 `lx-music-mobile` v1.9.3 | 移植版改动前 | 本轮处理 |
+|---|---|---|
+| `download.fileName`（defaultSetting `歌名 - 歌手`，三档）+ `utils/tools.ts:333` `formatMusicName(format,name,singer)`、`shareMusic` 用它拼分享文案 | `ShareRepository.share()` 硬编码 `"${name} - ${singer}"`，设置页无该键，用户无法自定义 | 已补：`SettingsRepository` 新增 `KEY_SHARE_NAME_FORMAT`("download.fileName")/Flow/setter（默认 `歌名 - 歌手`）+ `SettingViewModel` StateFlow/循环 + `SettingScreen` 三档循环入口 + `ShareRepository.formatMusicName()` 字面替换；播放页与 `SongActionMenu` 两处分享调用点读取该格式 |
+
+**本轮改动**
+
+1. `SettingsRepository.kt`：新增偏好键/Flow/setter 与默认值常量 `SHARE_NAME_FORMAT_NAME_SINGER`。
+2. `SettingViewModel.kt`：新增 `shareNameFormat` StateFlow 与 `cycleShareNameFormat()`（三档循环）。
+3. `SettingScreen.kt`：基本分区「分享方式」下新增「分享名称格式」循环项，summary 带示例。
+4. `ShareRepository.kt`：`share()` 增 `nameFormat` 参数（默认 null 回退），新增私有 `formatMusicName()` 复刻原版字面替换。
+5. `PlayerScreen.kt` / `SongActionMenu.kt`：两处分享调用点读取格式并传入。
+6. `SearchScreen.kt` / `SongListScreen.kt`：4 处 chip `LazyRow` 补 `animateListItem()` 淡入（音源/热搜/排序/标签）。
+7. `QualityBadge.kt`：音质角标补 `contentDescription="音质：$label"`；`SettingScreen.kt` 两处空态补 `liveRegion=Polite`。
+
+**动效 / 性能 / 可访问性影响**
+- chip 淡入复用 `Motion.itemFade()`/`itemPlacement()`（180ms 线性淡变 + 柔和位移），只动 transform/opacity，不触发布局重排；`LocalReduceMotion` 开启时时长归零静帧。
+- 分享格式为一次性字符串替换（短串），无网络、无逐帧动画；两处调用点已在协程中读取偏好，无新增协程或 IO。
+- 读屏语义只加 `Modifier.semantics`，不改视觉/布局；`liveRegion=Polite` 与全站 `EmptyHint`/`LoadingHint` 一致，音质角标补语境避免只念「无损」。
+- 未改 `GlassSurface`/`GlassDialog` 采样边界，`screens/` 下无 `drawBackdrop`；`selfcheck` 退出码 0。
+
+**假设与待确认**
+- 上游键名虽为 `download.fileName`，实际只用于 `shareMusic` 文案拼装（`tools.ts:337`），移植版按此语义对齐，不做真实文件下载命名（移植版无下载功能，不适用）。
+- 三档文案与示例沿用上游 `defaultSetting` 的字面值；原版 system 分享会 `replace(/\s/g,'')` 去空格、clipboard 保留，移植版两处均保留空格（历史行为），未在本次改动，记录待确认。
+- 默认值 `歌名 - 歌手` 对齐上游且保持老用户零突变；用户旧数据无该键时回退到该默认。
+- 本地无 Android SDK platform 37，按 `AGENTS.md` 约定不做本地编译；云端构建结果以推送后的 Actions 为准。
+
+---
+
+## 上一轮执行状态（第六十五轮 · 播放页补齐「添加到歌单」快捷入口）
 
 > 对照上游 `lyswhut/lx-music-mobile` v1.9.3 播放页 `MusicAddBtn` 做低风险功能补齐。
 > 仅修改 1 个源码文件（`PlayerScreen.kt`），`scripts/selfcheck.py` 退出码 0。

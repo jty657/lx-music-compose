@@ -1,6 +1,26 @@
 # 更新日志
 
-## 第六十五轮：播放页补齐「添加到歌单」快捷入口（本次）
+## 第六十六轮：对齐原版分享名称格式 + chip 行动效/读屏打磨（本次）
+
+> 对照上游 lx-music-mobile v1.9.3 做低风险功能对齐与 UI/动效打磨。
+> 共修改 9 个源码文件，`scripts/selfcheck.py` 退出码 0，分享格式 5 组用例 Python 复刻验证全通过。
+> 构建由 GitHub Actions 云端执行。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议与采样边界。
+
+### 功能对齐（分享名称格式）
+- **分享名称格式可配置**：原版 `download.fileName`（三档「歌名 - 歌手 / 歌手 - 歌名 / 歌名」）此前移植版完全缺失，分享/复制文案硬编码「歌名 - 歌手」。本轮补齐偏好键 + Flow/setter（默认 `歌名 - 歌手`，老用户零突变）+ 设置页三档循环入口 + `ShareRepository.formatMusicName()`（字面替换，与原版等价）；播放页「分享」与歌曲菜单「分享」两处读取该格式。
+
+### UI / 动效 / 可访问性
+- **chip 行动效**：搜索页音源/热搜、歌单页排序/标签共 4 处 chip `LazyRow` 补 `animateListItem()` 淡入，复用全站 180ms token，减弱动效静帧，只动 transform/opacity 不触发布局重排。
+- **读屏打磨**：设置页「暂无规则」「暂无日志」两处空态补 `liveRegion=Polite`；音质角标补「音质：无损」语境，避免读屏只念档位名。
+
+### 假设与待确认
+- 原版键名 `download.fileName` 实际只用于分享文案拼装，移植版按此语义对齐，不做文件下载命名（无下载功能，不适用）。
+- 原版 system 分享去空格、clipboard 保留的差异未处理，移植版两处均保留空格（历史行为）。
+- 本地无 Android SDK platform 37，按约定不本地编译，构建结果以 GitHub Actions 为准。
+
+---
+
+## 第六十五轮：播放页补齐「添加到歌单」快捷入口
 
 > 对照上游 lx-music-mobile v1.9.3 播放页 `MusicAddBtn` 做低风险功能补齐。
 > 仅修改 `PlayerScreen.kt` 一个源码文件，`scripts/selfcheck.py` 退出码 0；

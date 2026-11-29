@@ -6,7 +6,11 @@
 
 ---
 
-## 本轮执行状态（第六十五轮 · 播放页补齐「添加到歌单」快捷入口）
+## 本轮执行状态（第六十六轮 · 对齐原版分享名称格式 + chip 行动效/读屏打磨）
+
+对照 `lyswhut/lx-music-mobile` v1.9.3 做低风险功能对齐与 UI/动效打磨。① **分享名称格式**（原版 `download.fileName`，三档「歌名 - 歌手 / 歌手 - 歌名 / 歌名」）：移植版此前把分享/复制文案硬编码为「歌名 - 歌手」，用户无法自定义；本轮补齐偏好键 + Flow/setter + 设置页循环入口 + `ShareRepository.formatMusicName()`（字面替换，与原版 `formatMusicName` 等价），播放页与歌曲菜单两处分享调用点读取该格式，默认「歌名 - 歌手」老用户零突变。② **chip 行动效**：搜索页音源/热搜、歌单页排序/标签共 4 处 chip `LazyRow` 补 `animateListItem()` 淡入（复用全站 token，减弱动效静帧）。③ **读屏打磨**：设置页两处空态补 `liveRegion=Polite`，音质角标补「音质：无损」语境。共修改 9 个源码文件，`scripts/selfcheck.py` 退出码 0；分享格式三档 + 回退共 5 组用例 Python 复刻验证全通过。按约定本地无 Android SDK platform 37，构建由 GitHub Actions 云端执行。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议与采样边界。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
+
+## 上一轮执行状态（第六十五轮 · 播放页补齐「添加到歌单」快捷入口）
 
 对照 `lyswhut/lx-music-mobile` v1.9.3 播放页 `MusicAddBtn`（把当前播放曲目加入本地歌单）做低风险功能补齐：移植版此前播放页次控制行只有「收藏 / 播放队列 / 分享 / 播放设置」，想将正在听的歌加入歌单必须退出播放页、到列表里长按歌曲——是播放页相对原版最明显的功能缺口。本轮在次控制行补「添加到歌单」按钮（`MiuixIcons.AddFolder`，与收藏/队列同一套 48dp 热区图标键），点击弹出 `GlassDialog` 列出本地歌单，复用 `myListsRepository.load / addMusics` 与 `settings.addMusicLocation` 既有方法（与 `SongActionMenu` 的二级面板同构），点选即写入并给两阶段轻提示（避免两层遮罩叠加闪烁）。仅修改 `PlayerScreen.kt` 一个源码文件，`scripts/selfcheck.py` 退出码 0；按项目约定构建由 GitHub Actions 云端执行。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
 
