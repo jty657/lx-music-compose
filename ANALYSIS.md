@@ -34,7 +34,7 @@
 - 原版定时按钮在 Header 顶栏，移植版无独立顶栏（返回靠系统手势），故放在次控制行末、设置键之前——语义等价（播放页一键可达），位置为贴合现有布局的取舍。
 - 按钮读屏用「剩余 N 分钟」（向上取整，`(sec+59)/60`），弹窗内用精确 `mm:ss`（与原版 `formatTime` 一致）；分钟级近似仅为读屏摘要，不影响精确展示。
 - 自定义分钟范围 1~1440 与设置页、原版 `TimeoutExitEditModal`（`MAX_MIN=1440`）一致；底层溢出钳制保留。
-- 本地工具链齐全（Java 20 + Android SDK platform 37），`compileDebugKotlin` 与 `assembleDebug` 均成功；推送后 GitHub Actions 云端构建仍为最终权威。
+- 本地工具链齐全（Java 20 + Android SDK platform 37），`compileDebugKotlin` 与 `assembleDebug` 均成功；GitHub Actions「Build APK」Run `46224563988`（head_sha `e00e527`）`conclusion=success`，最终权威验证通过。
 
 ---
 
