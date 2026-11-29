@@ -6,7 +6,37 @@
 
 ---
 
-## 本轮执行状态（第六十四轮 · 对齐原版搜索相关性排序与清空回引导页）
+## 本轮执行状态（第六十五轮 · 播放页补齐「添加到歌单」快捷入口）
+
+> 对照上游 `lyswhut/lx-music-mobile` v1.9.3 播放页 `MusicAddBtn` 做低风险功能补齐。
+> 仅修改 1 个源码文件（`PlayerScreen.kt`），`scripts/selfcheck.py` 退出码 0。
+> 按项目约定构建由 GitHub Actions 云端执行。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议。
+
+**功能差异对比（本轮聚焦播放页）**
+
+| 上游 `lx-music-mobile` v1.9.3 | 移植版改动前 | 本轮处理 |
+|---|---|---|
+| `screens/PlayDetail/Header.tsx` 提供 `MusicAddBtn`（当前曲目 → `MusicAddModal` 加入本地歌单） | 播放页次控制行仅「收藏 / 队列 / 分享 / 设置」，无加入歌单入口；需退出播放页到列表长按歌曲才能添加 | 已补：次控制行新增 `MiuixIcons.AddFolder`「添加到歌单」按钮，点击弹 `GlassDialog` 列出本地歌单，复用 `myListsRepository.load / addMusics` |
+
+**本轮改动**
+
+1. `PlayerScreen.kt`：新增状态 `showAddToList`；次控制行（收藏之后）插入「添加到歌单」图标按钮；新增 `AddToListDialog()` Composable——读取歌单列表、点选写入、空歌单引导文案、两阶段结果提示。
+
+**动效 / 可访问性 / 采样边界**
+- 图标按钮复用 `PlayerIconButton`（48dp 热区、`Motion.press()` 按压缩放、`Role.Button` 读屏语义、减弱动效静帧），与同页收藏/队列/分享完全一致。
+- 歌单项复用 `TextActionButton`（同款按压/读屏/静帧降级），`GlassDialog` 不使用 backdrop，遵守采样边界，无自采样递归风险。
+- 两阶段提示：先关列表弹窗、150ms（略长于退出动画）后再弹确认，避免两层遮罩叠加闪烁（与 `SongActionMenu` 同构）。
+- 只动 transform/opacity，无逐帧动画、不触发布局重排；未新增依赖、未改锁文件、未触碰 QuickJS 与音源协议。
+
+**假设与待确认**
+- 对齐原版「选择本地歌单加入」语义；原版 `MusicAddModal` 另含「新建歌单」「移动到」等能力，本轮只做「加入已有歌单」这一最高频路径（新建歌单仍在「我的列表」页），属低风险取舍。
+- 添加位置沿用 `settings.addMusicLocation`（用户在设置里的全局选择），与 `SongActionMenu` 行为一致，不新增强制策略。
+- 冷启动无当前曲目时按钮显示但点击无副作用（与原版取到空 `musicInfo` 即 return 一致）。
+- 本地无 Java / Android SDK platform 37，按 `AGENTS.md` 约定不做本地编译，云端构建结果以推送后 Actions 为准。
+
+---
+
+## 上一轮执行状态（第六十四轮 · 对齐原版搜索相关性排序与清空回引导页）
 
 > 对照上游 `lyswhut/lx-music-mobile` v1.9.3 的搜索页行为做低风险功能补齐。
 > 共修改 2 个源码文件（`SearchViewModel` / `SearchScreen`），`scripts/selfcheck.py` 退出码 0；

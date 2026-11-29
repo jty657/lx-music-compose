@@ -74,6 +74,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.lingxu.music.LxApp
+import com.lingxu.music.core.db.Playlist
+import com.lingxu.music.core.model.MusicInfo
 import com.lingxu.music.core.player.LyricLine
 import com.lingxu.music.core.player.PlayMode
 import com.lingxu.music.ui.components.EmptyHint
@@ -100,6 +102,7 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.AddFolder
 import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.icon.extended.Favorites
 import top.yukonga.miuix.kmp.icon.extended.FavoritesFill
@@ -151,6 +154,10 @@ fun PlayerScreen(viewModel: PlayerViewModel = viewModel()) {
         label = "dynamicBgColor",
     )
     var showMore by remember { mutableStateOf(false) }
+    // 播放页「添加到歌单」弹窗（对齐原版播放页 MusicAddBtn）。
+    // 上游播放页标题栏提供把当前曲目加入本地歌单的快捷入口，移植版此前只有收藏/队列/分享，
+    // 想加入歌单得离开播放页长按歌曲。这里就近补一个入口，复用 myListsRepository 既有方法。
+    var showAddToList by remember { mutableStateOf(false) }
     // 手动切到下一首且发生回绕时的轻提示（对齐原版 toast「已回到列表开头」的语义）。
     // 仅在用户主动点「下一首」时出现，自动切歌不打扰。
     var wrappedTip by remember { mutableStateOf(false) }
@@ -447,7 +454,7 @@ fun PlayerScreen(viewModel: PlayerViewModel = viewModel()) {
 
                     Spacer(Modifier.height(10.dp))
 
-                    // 次控制：收藏 / 队列 / 分享 / 设置
+                    // 次控制：收藏 / 添加到歌单 / 队列 / 分享 / 设置
                     // 图标按钮热区已扩到 48dp（图标居中），故把间距从 28dp 收至 8dp，
                     // 保持与扩大前相近的视觉密度，避免按钮散开。
                     Row(
@@ -462,6 +469,11 @@ fun PlayerScreen(viewModel: PlayerViewModel = viewModel()) {
                             state.current?.let { music ->
                                 scope.launch { LxApp.app.favoritesRepository.toggle(music) }
                             }
+                        }
+                        // 对齐原版播放页 MusicAddBtn：把当前曲目加入本地歌单。
+                        // 无当前曲目（冷启动空态）时按钮仍显示但点击无副作用，与原版拿到空 musicInfo 即 return 一致。
+                        PlayerIconButton(MiuixIcons.AddFolder, 26.dp, "添加到歌单") {
+                            if (state.current != null) showAddToList = true
                         }
                         PlayerIconButton(MiuixIcons.Layers, 26.dp, "播放队列") {
                             if (navigator.backStack.last() != Screen.PlayQueue) navigator.push(Screen.PlayQueue)
@@ -584,6 +596,99 @@ fun PlayerScreen(viewModel: PlayerViewModel = viewModel()) {
                 onDismiss = { showMore = false },
                 onTimeout = { minutes -> viewModel.setTimeoutExit(minutes) },
             )
+        }
+
+        // 添加到歌单（对齐原版播放页 MusicAddBtn → MusicAddModal）
+        val addTarget = state.current
+        if (showAddToList && addTarget != null) {
+            AddToListDialog(music = addTarget, onDismiss = { showAddToList = false })
+        }
+    }
+}
+
+/**
+ * 「添加到歌单」弹窗（对齐原版播放页 MusicAddBtn → MusicAddModal）。
+ *
+ * 复用 SongActionMenu 的二级面板同构逻辑：读取本地歌单列表，点击即写入，
+ * 只调用既有 myListsRepository.load / addMusics 与 settings.addMusicLocation，
+ * 不新增偏好键、状态结构、路由，也不碰播放内核与音源协议。
+ *
+ * 交互细节沿用全站约定：GlassDialog（不用 backdrop，避免采样边界问题）、
+ * 48dp 热区的 TextActionButton（按压缩放 / Role.Button 读屏语义 / 减弱动效静帧）、
+ * 空歌单给引导文案。添加结果用两阶段提示——先关列表弹窗，等退出动画走完再弹确认，
+ * 避免两层遮罩叠加闪烁（与 SongActionMenu 的处理一致）。
+ */
+@Composable
+private fun AddToListDialog(music: MusicInfo, onDismiss: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var lists by remember { mutableStateOf<List<Playlist>>(emptyList()) }
+    var tip by remember { mutableStateOf<String?>(null) }
+    var listVisible by remember { mutableStateOf(true) }
+
+    LaunchedEffect(Unit) {
+        lists = runCatching { LxApp.app.myListsRepository.load() }.getOrDefault(emptyList())
+    }
+
+    /** 先关列表弹窗（播退出动画），稍后再弹提示，避免两层遮罩叠加闪烁 */
+    fun finishAsync(msg: String, block: suspend () -> Unit) {
+        listVisible = false
+        scope.launch {
+            kotlinx.coroutines.delay(150)
+            val ok = runCatching { block() }.isSuccess
+            tip = if (ok) msg else "添加失败，请稍后重试"
+        }
+    }
+
+    if (listVisible) GlassDialog(onDismissRequest = onDismiss) {
+        Column(Modifier.padding(horizontal = 4.dp)) {
+            Text("添加到歌单", fontSize = MiuixTheme.textStyles.title1.fontSize)
+            Spacer(Modifier.height(10.dp))
+            Text(
+                "${music.name} — ${music.singer}",
+                fontSize = MiuixTheme.textStyles.body2.fontSize,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(8.dp))
+            if (lists.isEmpty()) {
+                Text(
+                    "还没有本地歌单，请先在「我的列表」新建",
+                    fontSize = MiuixTheme.textStyles.body2.fontSize,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    modifier = Modifier.padding(vertical = 8.dp),
+                )
+            } else {
+                lists.forEach { list ->
+                    TextActionButton(
+                        text = "${list.name}（${list.musics.size} 首）",
+                        onClick = {
+                            finishAsync("已添加到「${list.name}」") {
+                                val location = LxApp.app.settings.addMusicLocation.first()
+                                LxApp.app.myListsRepository.addMusics(list.id, listOf(music), location)
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Spacer(Modifier.height(2.dp))
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                Button(onClick = onDismiss) { Text("关闭") }
+            }
+        }
+    }
+
+    tip?.let { msg ->
+        GlassDialog(onDismissRequest = { tip = null; onDismiss() }) {
+            Column(Modifier.padding(horizontal = 4.dp)) {
+                Text(msg, fontSize = MiuixTheme.textStyles.body1.fontSize)
+                Spacer(Modifier.height(12.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    Button(onClick = { tip = null; onDismiss() }) { Text("好") }
+                }
+            }
         }
     }
 }

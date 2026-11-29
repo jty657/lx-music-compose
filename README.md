@@ -6,7 +6,11 @@
 
 ---
 
-## 本轮执行状态（第六十四轮 · 对齐原版搜索相关性排序与清空回引导页）
+## 本轮执行状态（第六十五轮 · 播放页补齐「添加到歌单」快捷入口）
+
+对照 `lyswhut/lx-music-mobile` v1.9.3 播放页 `MusicAddBtn`（把当前播放曲目加入本地歌单）做低风险功能补齐：移植版此前播放页次控制行只有「收藏 / 播放队列 / 分享 / 播放设置」，想将正在听的歌加入歌单必须退出播放页、到列表里长按歌曲——是播放页相对原版最明显的功能缺口。本轮在次控制行补「添加到歌单」按钮（`MiuixIcons.AddFolder`，与收藏/队列同一套 48dp 热区图标键），点击弹出 `GlassDialog` 列出本地歌单，复用 `myListsRepository.load / addMusics` 与 `settings.addMusicLocation` 既有方法（与 `SongActionMenu` 的二级面板同构），点选即写入并给两阶段轻提示（避免两层遮罩叠加闪烁）。仅修改 `PlayerScreen.kt` 一个源码文件，`scripts/selfcheck.py` 退出码 0；按项目约定构建由 GitHub Actions 云端执行。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
+
+## 上一轮执行状态（第六十四轮 · 对齐原版搜索相关性排序与清空回引导页）
 
 对照 `lyswhut/lx-music-mobile` v1.9.3 搜索页行为做低风险功能补齐：① **聚合搜索相关性排序**——原版 `handleSortList` 对 `all` 聚合结果按 `similar(keyword, 歌名+歌手)` 降序排列，移植版此前仅按音源顺序拼接；本轮移植编辑距离 `similarity()`（与 JS 版逐例等价，9 组用例全部通过），`search()` 首屏与 `loadMore()` 翻页新页接入排序，单源搜索保持 SDK 原序。② **清空搜索词回到引导页**——原版清空输入框即回热搜/历史空态，移植版此前仍停留在旧结果列表；本轮新增 `resetForBlank()` 重置搜索态、作废在途请求、显式复位 `loading`，复用引导页既有淡入动效。共修改 2 个源码文件（`SearchViewModel` / `SearchScreen`），`scripts/selfcheck.py` 退出码 0；按项目约定构建由 GitHub Actions 云端执行。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
 

@@ -1,6 +1,27 @@
 # 更新日志
 
-## 第六十四轮：对齐原版搜索相关性排序与清空回引导页（本次）
+## 第六十五轮：播放页补齐「添加到歌单」快捷入口（本次）
+
+> 对照上游 lx-music-mobile v1.9.3 播放页 `MusicAddBtn` 做低风险功能补齐。
+> 仅修改 `PlayerScreen.kt` 一个源码文件，`scripts/selfcheck.py` 退出码 0；
+> 按项目约定构建由 GitHub Actions 云端执行。零新增依赖、未改锁文件、不改路由/状态管理/播放内核、不触碰 QuickJS 与音源协议。
+
+### 功能对齐（播放页）
+- **添加到歌单快捷入口**：原版播放页标题栏 `MusicAddBtn` 可把当前曲目加入本地歌单，移植版此前播放页只有收藏/队列/分享/设置，加入歌单须退出播放页长按歌曲。本轮在次控制行补「添加到歌单」按钮，点击弹 `GlassDialog` 列本地歌单，复用 `myListsRepository.load / addMusics` 与 `settings.addMusicLocation`（与 `SongActionMenu` 二级面板同构），点选即写入并给结果提示。
+
+### UI / 动效 / 可访问性
+- 按钮复用 `PlayerIconButton`（48dp 热区、`Motion.press()` 按压缩放、`Role.Button` 读屏语义、减弱动效静帧），与同页收藏/队列/分享手感一致。
+- 歌单项复用 `TextActionButton`，`GlassDialog` 不用 backdrop，遵守采样边界；两阶段提示（先关列表弹窗、150ms 后弹确认）避免两层遮罩叠加闪烁。
+- 只动 transform/opacity，无逐帧动画、不触发布局重排。
+
+### 假设与待确认
+- 对齐原版「加入已有歌单」高频路径；原版 `MusicAddModal` 的新建歌单/移动能力本轮不做（新建仍在「我的列表」页）。
+- 添加位置沿用用户全局设置，不新增强制策略；冷启动空曲目时按钮点击无副作用（与原版一致）。
+- 本地无 Java / Android SDK platform 37，按约定不做本地编译，构建结果以 GitHub Actions 为准。
+
+---
+
+## 第六十四轮：对齐原版搜索相关性排序与清空回引导页
 
 > 对照上游 lx-music-mobile v1.9.3 搜索页行为做低风险功能补齐。
 > 共修改 2 个源码文件（SearchViewModel / SearchScreen），`scripts/selfcheck.py` 退出码 0；
