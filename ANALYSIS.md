@@ -6,38 +6,39 @@
 
 ---
 
-## 本轮执行状态（第七十四轮 · 播放页次控制行右滑渐隐提示）
+## 本轮执行状态（第七十五轮 · 搜索热搜 all 聚合 + 联想词源对齐）
 
-> 功能已与上游高度对齐（73 轮迭代），本轮按任务「优化美化 UI 与动效」要求，聚焦一处低风险可发现性改进：播放页次控制行右滑渐隐提示。
-> 仅修改 `PlayerScreen.kt` 一个源码文件（+29/-1）。
-> `scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + SDK 37.0）`BUILD SUCCESSFUL in 2m 11s`（`compileReleaseKotlin` 通过，仅历史遗留 deprecation 警告）；GitHub Actions「Build APK」Run `46299768291`（head_sha `c22ae1a`）`conclusion=success`。
+> 功能已与上游高度对齐（74 轮迭代），本轮聚焦搜索页两处真实、低风险的功能差异补齐。
+> 共修改 2 个源码文件（`SearchViewModel.kt` +68/-9、`SearchScreen.kt` +14/-4）。
+> `scripts/selfcheck.py` 退出码 0；本地 `compileReleaseKotlin` + `assembleRelease`（JDK 20 + SDK 37.0）均 `BUILD SUCCESSFUL`；词频聚合算法 Python 复刻 4 组断言全过；GitHub Actions「Build APK」Run `46304935833`（head_sha `f6f28ec`）`conclusion=success`（全步骤 success）。
 > 零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。
 
-**问题定位（分析报告 B1/D5 待确认项）**
+**功能差异定位（搜索页，只读对比上游源码确认）**
 
-| 现象 | 位置 | 风险 |
-|---|---|---|
-| 次控制行历史逐步增至 7 键（收藏/添加到歌单/队列/分享/定时/桌面歌词/设置），已改横向可滚动，但无任何「可右滑」提示 | `PlayerScreen.kt` 次控制行 Row（原 `:499` `horizontalScroll(rememberScrollState())`） | 低（纯视觉/可发现性） |
-| 窄屏 / 大字号下末尾「播放设置」键被裁切，用户无从得知可滑动 | 同上 | 低 |
-| 对照：同页播放模式行早已用 `Brush.horizontalGradient` + `AnimatedVisibility` + `derivedStateOf canScrollForward` 做了同款渐隐 | `PlayerScreen.kt:651-671` | 已验证成熟模式 |
+| 现象 | 上游 | 移植版改动前 | 风险 |
+|---|---|---|---|
+| 热搜 `all` 未聚合 | `core/hotSearch.ts:5-21` 并发取 5 源；`store/hotSearch/action.ts:10-23` 词频合并、降序取 `sources.length*10=50`、单源 `slice(0,20)` | `SearchViewModel.kt:94-99` 把 all 降为 kw 单源且 `take(12)` | 低（仅 ViewModel 层） |
+| 联想词跟随 chip 音源致 4/5 源恒空 | `store/search/state.ts:4,17` `temp_source: 'kw'`（类型注释为字面量）；仅 kw 源导出 tipSearch（`utils/musicSdk/{kg,tx,wy,mg}/index.js` 已注释） | `SearchViewModel.kt:114-133` `tipSource` 设为当前 chip 源，选 kg/tx/wy/mg 时 bridge 取不到 tipSearch | 低（策略一行） |
+| 热搜布局单行裁切 | `components/HotSearch.tsx` flexWrap 换行 | `SearchScreen.kt:325-339` 单行 `LazyRow` | 低（纯 UI） |
 
 **本轮改动**
 
-1. 次控制行滚动状态从匿名 `rememberScrollState()` 提为具名 `actionScrollState`（与 `modeScrollState` 并列）。
-2. 次控制行 `Row` 外包一层 `Box(Modifier.fillMaxWidth())`，`horizontalScroll(actionScrollState)`；`Box` 内叠 `AnimatedVisibility` 右侧渐隐层（36×48dp，`Brush.horizontalGradient` 透明→`colorScheme.surface`）。
-3. 渐显/渐隐走 `fadeIn/fadeOut(tween(if (reduceMotion) 0 else MotionFastMs))`：只在 `actionScrollState.canScrollForward` 为 true（还能右滑）时出现，滚到底自动淡出，不常驻遮挡末尾设置键；减弱动效静帧降级。
+1. `refreshHot("all")`：用现有 `musicRepository.getHotSearch(s)` 并发取 kw/kg/tx/wy/mg（`coroutineScope`+`async`+`awaitAll`），`LinkedHashMap` 词频合并（trim、空词过滤），同频按字典序、降序取 50；单源取 20；`hotSeq` 版本锁防切源竞态。
+2. `tipSource` 由 `var` 改 `val = "kw"`，`suggest`/`setTipSource` 不再按 chip 源改联想源（保留调用签名兼容），修复选 kg/tx/wy/mg 时联想恒空。
+3. 热搜 UI `LazyRow` → `FlowRow` 自动换行承载 50 词；因 `FlowRow` 非 LazyList，移除仅限 `LazyItemScope` 的 `animateListItem()`，热搜块整体 `guideAlpha` 淡入保留。
 
 **动效 / 性能 / 可访问性影响**
 
-- 只改合成层 alpha 绘制（渐隐层自身），不动原按钮的布局与点击热区；不触发整行重新 measure/layout。
-- 渐隐层无 `contentDescription`、无语义，读屏不播报，纯装饰；底下的 7 个按钮读屏语义与热区（48dp）完全不变。
-- 零 IO、零新增协程/偏好键/依赖；`canScrollForward` 经 `derivedStateOf` 只在滚动位置跨阈值时重组，常规静止界面无额外重组。
+- 词频合并为纯内存 O(n)（n ≤ 5×20=100），仅首次进入/切源触发，无 IO、无网络额外开销（并发取链复用现有接口）。
+- `FlowRow` 换行只影响热搜块内部排布，不触发布局抖动；整体入场淡入与全站一致，减弱动效静帧降级。
+- `FilterChip` 的语义/热区不变；联想源固定 kw 后，4/5 音源用户输入可获得联想下拉，读屏可感知。
 
 **假设与待确认**
 
-- 渐隐层底色取 `colorScheme.surface`，与播放模式行同款；若 `theme.dynamicBg` 开启时播放页顶部有封面主色光晕，该区域仍为 surface 底（与播放模式行渐隐一致，实测观感统一），无需额外取色。
-- 视觉风格沿用项目现有 Miuix 主题变量与 LX Music 交互习惯，未引入新规范；依赖/重构按默认策略：零新增依赖、未升级依赖、未改锁文件、未做大范围重构。
-- 功能差异中的高价值项（`player.isS2t` 简繁歌词、`isShowBluetoothLyric` 蓝牙歌词、同步/评论）经复审仍为高风险大工程（涉歌词链路/原生层/账号体系），按「小步低风险」默认策略跳过并记录。
+- 上游 `setLists` 不滤空串（会渲染空白 chip），本轮加 `isNotEmpty()` 防御性过滤；真实 SDK 不返回空词，正常数据下与上游语义一致（Python 复刻 4 组断言通过）。
+- 上游联想 `temp_source` 为硬编码字面量 'kw'，本轮固定 kw 与之对齐；用户音源只提供 musicUrl、不提供热搜/联想，沿用既定架构。
+- 视觉风格沿用 Miuix 主题变量与 LX Music 交互习惯；依赖/重构按默认策略：零新增依赖、未升级依赖、未改锁文件、未做大范围重构。
+- 高价值差异项（`player.isS2t` 简繁歌词、蓝牙歌词、同步/评论）仍为高风险大工程，按「小步低风险」默认策略跳过并记录。
 
 ---
 

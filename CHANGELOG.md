@@ -1,6 +1,30 @@
 # 更新日志
 
-## 第七十四轮：播放页次控制行右滑渐隐提示（本次）
+## 第七十五轮：热搜 all 多源聚合 + 联想词源固定 kw（本次）
+
+> 功能对齐上游 lx-music-mobile 搜索页两处真实差异，低风险、可回滚。
+> 共修改 2 个源码文件（`SearchViewModel.kt` +68/-9、`SearchScreen.kt` +14/-4），`scripts/selfcheck.py` 退出码 0；
+> 本地 `compileReleaseKotlin` + `assembleRelease`（JDK 20 + SDK 37.0）均 `BUILD SUCCESSFUL`；
+> 词频合并算法 Python 复刻 4 组断言全过；GitHub Actions「Build APK」Run `46304935833`（head_sha `f6f28ec`）`conclusion=success`（全步骤 success，含静态自检、Build release APK、Rename、Upload artifact）。
+> 零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。
+
+### 功能对齐（搜索）
+- **热搜 `all` 聚合**：上游 `core/hotSearch.ts` 并发取 5 源、按词频合并降序取 `sources*10=50` 条（单源 `slice(0,20)`）；移植版此前把 `all` 降为 kw 单源且仅取 12 条，「全部」热搜明显单一偏少。本轮在 ViewModel 层用现有 `getHotSearch(s)` 并发 5 源、词频合并（同频字典序）、取 50 条；单源取 20 条。加 `hotSeq` 版本锁防切源竞态。
+- **联想词源固定 kw**：上游 `store/search/state.ts` 的 `temp_source: 'kw'`（类型被注释为字面量）、`tipListInfo.source: 'kw'`，且仅 kw 源提供 tipSearch 模块；移植版此前把联想源设为当前 chip 源，选 kg/tx/wy/mg 时 bridge 取不到 tipSearch → 联想下拉恒空。本轮把 `tipSource` 固定 kw，与搜索 chip 音源解耦。
+
+### UI / 动效
+- 热搜条目由 12 增至 50，单行 `LazyRow` 横向滚动难以纵览，改 `FlowRow` 自动换行（对齐上游 flexWrap），纵占更省；复用整体淡入 `guideAlpha`。
+- `FlowRow` 非 LazyList，移除仅限 `LazyItemScope` 的 `animateListItem()`；热搜块整体入场淡入仍保留，减弱动效静帧降级。
+- 词频合并为纯内存 O(n) 计算，仅切源/首次进入触发，无 IO、无布局抖动。
+
+### 假设与待确认
+- 上游 `setLists` 不滤空串（会显示空白 chip），本轮加 `isNotEmpty()` 防御性过滤；真实 SDK 不返回空词，正常数据下算法与上游完全一致（Python 复刻 4 组断言通过）。
+- 上游联想 `temp_source` 为硬编码字面量 'kw'，本轮固定 kw 与之语义对齐；用户音源不提供热搜/联想，沿用既定架构。
+- 高价值差异项（`isS2t` 简繁歌词、蓝牙歌词、同步/评论）仍为高风险大工程，按默认策略跳过并记录。
+
+---
+
+## 第七十四轮：播放页次控制行右滑渐隐提示
 
 > 功能已与上游高度对齐（73 轮迭代），本轮按任务要求聚焦一处低风险 UI 可发现性改进。
 > 仅修改 1 个源码文件（`PlayerScreen.kt`，+29/-1），`scripts/selfcheck.py` 退出码 0；

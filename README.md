@@ -6,7 +6,11 @@
 
 ---
 
-## 本轮执行状态（第七十四轮 · 播放页次控制行右滑渐隐提示）
+## 本轮执行状态（第七十五轮 · 搜索热搜 all 聚合 + 联想词源对齐）
+
+对照上游 `lyswhut/lx-music-mobile` 搜索页两处真实、低风险功能差异做补齐，共修改 2 个源码文件（`SearchViewModel.kt` +68/-9、`SearchScreen.kt` +14/-4）：① **热搜 `all` 聚合**：上游 `core/hotSearch.ts` 并发取 5 源、`store/hotSearch/action.ts` 按词频合并降序取 `sources*10=50` 条（单源 `slice(0,20)`），移植版此前把 all 降为 kw 单源且仅取 12 条、「全部」热搜明显单一偏少。本轮在 ViewModel 层用现有 `getHotSearch(s)` 并发 5 源、词频合并（同频字典序）、取 50 条（单源 20），加 `hotSeq` 版本锁防切源竞态。② **联想词源固定 kw**：上游 `temp_source: 'kw'`（类型被注释为字面量）、仅 kw 源提供 tipSearch 模块，移植版此前把联想源设为当前 chip 源，选 kg/tx/wy/mg 时 bridge 取不到 tipSearch → 联想下拉恒空；本轮把 `tipSource` 固定 kw，与搜索音源解耦。③ **UI**：热搜条目 12→50 后单行 `LazyRow` 难以纵览，改 `FlowRow` 自动换行（对齐上游 flexWrap），因非 LazyList 移除仅限 `LazyItemScope` 的 `animateListItem()`，整体淡入保留、减弱动效静帧降级。词频合并为纯内存 O(n) 计算、仅首次/切源触发；零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。`scripts/selfcheck.py` 退出码 0；词频聚合算法 Python 复刻 4 组断言全过；本地 `compileReleaseKotlin` + `assembleRelease`（JDK 20 + SDK 37.0）均 `BUILD SUCCESSFUL`；GitHub Actions「Build APK」Run `46304935833`（head_sha `f6f28ec`）`conclusion=success`（全步骤 success）。已 commit 并推送 master，远端 SHA 校验一致。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
+
+## 上一轮执行状态（第七十四轮 · 播放页次控制行右滑渐隐提示）
 
 在功能已与上游高度对齐（73 轮迭代）的前提下，本轮按任务「优化美化 UI 与动效」要求，聚焦一处明确的低风险可发现性改进：播放页次控制行（收藏 / 添加到歌单 / 队列 / 分享 / 定时 / 桌面歌词 / 设置共 7 键）在历史轮次逐步增至 7 键后改为横向可滚动，但始终缺少「还能往右滑」的视觉提示，窄屏 / 大字号下末尾的「播放设置」键被裁切且用户无从得知可滑动——正是分析报告 B1/D5 记录的待确认项。本轮复用同页播放模式行已验证成熟的渐隐模式（`Brush.horizontalGradient` + `AnimatedVisibility` + `derivedStateOf canScrollForward`），在次控制行右侧叠一层与背景同色的渐隐：只在仍可右滑时出现、滚到底淡出，减弱动效 `tween(0)` 静帧降级。仅修改 `PlayerScreen.kt` 一个源码文件（+29/-1），只动合成层 alpha 绘制、不触发布局，零 IO、零新增协程/偏好键/依赖，不改路由/状态管理/播放内核/音源协议/采样边界。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + SDK 37.0）`BUILD SUCCESSFUL in 2m 11s`；GitHub Actions「Build APK」Run `46299768291`（head_sha `c22ae1a`）`conclusion=success`。已 commit 并推送 master，远端 SHA 校验一致。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
 
