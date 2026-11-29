@@ -6,6 +6,7 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.TrackSelectionParameters.AudioOffloadPreferences
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
@@ -149,6 +150,34 @@ class PlayerRepository(private val context: Context) {
                 .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
                 .build(),
             enabled,
+        )
+    }
+
+    /**
+     * 音频卸载开关（设置项 player.isEnableAudioOffload，对齐上游 v1.9.2/v1.9.3）。
+     * 开启后由系统 DSP 解码以省电，默认关闭。
+     *
+     * Media3 1.8.0 通过 [AudioOffloadPreferences] 控制（TrackSelectionParameters 的一部分），
+     * 而非早期的 ExoPlayer.Builder.setAudioOffloadPreferences。这里在既有参数上 buildUpon
+     * 只覆盖 offload 一项，不影响其它轨道选择参数；关闭时用 DISABLED 显式下发，
+     * 避免依赖播放器内部默认值（上游曾因部分设备 offload bug 改回默认禁用）。
+     * 注：切换 offload 可能需要重建音频渲染器，故原版提示「关闭后完全重启应用再试」，
+     * 移植版此处即时下发，重启与否由系统决定，见报告待确认项。
+     */
+    fun setEnableAudioOffload(enabled: Boolean) {
+        val mode = if (enabled) {
+            AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_ENABLED
+        } else {
+            AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_DISABLED
+        }
+        val prefs = AudioOffloadPreferences.Builder()
+            .setAudioOffloadMode(mode)
+            .build()
+        player.setTrackSelectionParameters(
+            player.getTrackSelectionParameters()
+                .buildUpon()
+                .setAudioOffloadPreferences(prefs)
+                .build(),
         )
     }
 

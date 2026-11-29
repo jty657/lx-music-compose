@@ -115,6 +115,11 @@ class LxApp : Application() {
         appScope.launch {
             settings.isHandleAudioFocus.catch { }.collect { playerRepository.setHandleAudioFocus(it) }
         }
+        // 音频卸载开关（原版 player.isEnableAudioOffload，v1.9.2 起默认禁用）：
+        // 独立协程 + catch 兜底，DataStore 损坏首读失败不影响其它监听。
+        appScope.launch {
+            settings.enableAudioOffload.catch { }.collect { playerRepository.setEnableAudioOffload(it) }
+        }
         appScope.launch {
             settings.playbackRate.catch { }.collect { playerRepository.setPlaybackRate(it) }
         }

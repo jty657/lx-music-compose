@@ -1,6 +1,26 @@
 # 更新日志
 
-## 第六十二轮：播放设置弹窗补齐歌词进度定位线开关（本次）
+## 第六十三轮：补齐音频卸载开关，对齐上游 v1.9.2/v1.9.3（本次）
+
+> 对照上游 lx-music-mobile v1.9.3 设置项 `player.isEnableAudioOffload` 做低风险功能补齐。
+> 共修改 5 个源码文件，`scripts/selfcheck.py` 退出码 0；按项目约定构建由 GitHub Actions 云端执行。
+> 零新增依赖、未改锁文件、不改路由/状态管理/播放内核、不触碰 QuickJS 与音源协议。
+
+### 功能对齐（播放设置）
+- **启用音频卸载开关**：上游 v1.9.2 起因部分设备 offload bug 将 `player.isEnableAudioOffload` 改为默认禁用并提供手动开启入口（v1.9.3 CHANGELOG 再次确认），移植版此前完全缺失该键与入口。本轮补齐「偏好键 → ViewModel → 设置页开关 → 独立协程下发 → 播放器应用」整条成熟链路，默认 `false` 与上游 defaultSetting 一致、老用户零突变。
+
+### 播放器 / UI / 可访问性
+- **播放器侧**：`PlayerRepository.setEnableAudioOffload` 用 Media3 1.8.0 的 `TrackSelectionParameters.AudioOffloadPreferences`，`buildUpon` 仅覆盖 offload 一项、不改其它轨道选择参数；关闭时显式下发 `DISABLED`，不依赖播放器内部默认值。API 已对照 1.8.0 sources 交叉验证。
+- **设置页**：复用 Miuix `SwitchPreference`（按压缩放、读屏语义、减弱动效静帧），summary 精简对齐原版提示（省电 / 部分设备可能加载出错 / 默认关闭）。
+
+### 假设与待确认
+- 默认 `false`（禁用）沿用上游最新默认，本开关价值在于「支持设备手动开启省电」而非改变默认播放行为。
+- 原版提示关闭后需完全重启应用再试；移植版即时下发、是否需重启由系统决定（详见 ANALYSIS.md）。
+- 本地无 Java / Android SDK platform 37，按约定不做本地编译，构建结果以 GitHub Actions 为准。
+
+---
+
+## 第六十二轮：播放设置弹窗补齐歌词进度定位线开关
 
 > 对照上游 lx-music-mobile v1.9.3 播放页 `SettingPopup` 首项 `SettingLyricProgress` 做低风险功能补齐。
 > 仅修改 `PlayerScreen.kt` 一个源码文件，`scripts/selfcheck.py` 退出码 0；

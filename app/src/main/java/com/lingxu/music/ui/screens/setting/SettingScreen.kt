@@ -123,6 +123,7 @@ fun SettingScreen(
     val startupPushPlayDetail by viewModel.startupPushPlayDetail.collectAsState(initial = false)
     val isSavePlayTime by viewModel.isSavePlayTime.collectAsState(initial = false)
     val isHandleAudioFocus by viewModel.isHandleAudioFocus.collectAsState(initial = true)
+    val enableAudioOffload by viewModel.enableAudioOffload.collectAsState(initial = false)
     val isShowNotificationImage by viewModel.isShowNotificationImage.collectAsState(initial = true)
     val isClickPlayList by viewModel.isClickPlayList.collectAsState(initial = true)
     val playbackRate by viewModel.playbackRate.collectAsState(initial = 1f)
@@ -454,6 +455,12 @@ fun SettingScreen(
             summary = "来电或其它 App 播放时自动暂停",
             checked = isHandleAudioFocus,
             onCheckedChange = { viewModel.setIsHandleAudioFocus(it) },
+        )
+        SwitchPreference(
+            title = "启用音频卸载",
+            summary = "由系统 DSP 解码以省电；部分设备可能出现「音频加载出错」或无法完整播放，默认关闭（对齐原版 v1.9.2）",
+            checked = enableAudioOffload,
+            onCheckedChange = { viewModel.setEnableAudioOffload(it) },
         )
         SwitchPreference(
             title = "通知栏显示封面",

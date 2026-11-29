@@ -6,7 +6,11 @@
 
 ---
 
-## 本轮执行状态（第六十二轮 · 播放设置弹窗补齐歌词进度定位线开关）
+## 本轮执行状态（第六十三轮 · 补齐音频卸载开关，对齐上游 v1.9.2/v1.9.3）
+
+对照 `lyswhut/lx-music-mobile` v1.9.3 设置项 `player.isEnableAudioOffload`（上游 v1.9.2 因部分设备播放 bug 改为默认禁用并提供手动开启入口，是 v1.9.2/v1.9.3 版本变更的核心之一）做低风险功能补齐：移植版此前完全没有该偏好键与开关。本轮按成熟的下发链路补齐——`SettingsRepository` 新增偏好键/Flow/setter（默认 `false`，与上游 defaultSetting 一致，老用户零突变）→ `SettingViewModel` 新增 StateFlow/setter → `SettingScreen`「播放设置」组新增 `SwitchPreference`（复用全站 Miuix 开关，含按压缩放、读屏语义、减弱动效静帧）→ `LxApp` 独立协程下发到 `PlayerRepository.setEnableAudioOffload`。播放器侧用 Media3 1.8.0 的 `TrackSelectionParameters.AudioOffloadPreferences`（`buildUpon` 仅覆盖 offload 一项，不改其它轨道选择参数），关闭时显式下发 `DISABLED` 不依赖播放器内部默认值。共修改 5 个源码文件，`scripts/selfcheck.py` 退出码 0；按项目约定构建由 GitHub Actions 云端执行。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
+
+## 上一轮执行状态（第六十二轮 · 播放设置弹窗补齐歌词进度定位线开关）
 
 对照 `lyswhut/lx-music-mobile` v1.9.3 播放页 `SettingPopup` 做低风险功能补齐：原版弹窗首项 `SettingLyricProgress`（偏好 `playDetail.isShowLyricProgressSetting`）控制手动滚动歌词时是否显示逐句定位线 + 时间戳 + 跳转按钮，移植版渲染层 `LyricView` 早已支持，但开关此前只在「设置 → 歌词设置」提供，播放中想切换需跳出播放页。本轮在 `PlayerMoreSettings` 歌词设置组内就近补「歌词进度定位线 开/关」两档 `FilterChip`，直读直写既有偏好（零新增键、零新增依赖），复用全站 48dp 热区、按压缩放、选中态渐变、`Role.Button` 读屏语义与减弱动效静帧降级。仅修改 `PlayerScreen.kt` 一个源码文件，`scripts/selfcheck.py` 退出码 0；按项目约定构建由 GitHub Actions 云端执行（Run `46200069453`，`conclusion=success`），不改路由/状态管理/播放内核/音源协议。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
 

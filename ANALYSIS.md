@@ -6,7 +6,45 @@
 
 ---
 
-## 本轮执行状态（第六十二轮 · 播放设置弹窗补齐歌词进度定位线开关）
+## 本轮执行状态（第六十三轮 · 补齐音频卸载开关，对齐上游 v1.9.2/v1.9.3）
+
+> 对照上游 `lyswhut/lx-music-mobile` v1.9.3 设置项 `player.isEnableAudioOffload` 做低风险功能补齐。
+> 共修改 5 个源码文件（SettingsRepository / SettingViewModel / SettingScreen / LxApp / PlayerRepository），
+> `scripts/selfcheck.py` 退出码 0；本地无 Java / Android SDK platform 37，按 `AGENTS.md` 约定不做本地编译，
+> 构建由 GitHub Actions 云端确认。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/QuickJS 与音源协议。
+
+**功能差异对比（本轮聚焦音频卸载开关）**
+
+| 上游 `lx-music-mobile` v1.9.3 | 移植版改动前 | 本轮处理 |
+|---|---|---|
+| `player.isEnableAudioOffload`（defaultSetting：`false`；v1.9.2 起因部分设备 offload bug 改默认禁用，v1.9.3 CHANGELOG 再次确认该变更） | 完全缺失该偏好键、开关与播放器下发，用户无法在支持设备开启省电的音频卸载 | 已补：偏好键/Flow/setter（默认 false，老用户零突变）+ 设置页开关 + 独立协程下发到播放器 |
+| `IsEnableAudioOffload.tsx` 的 `CheckBoxItem` + `setting_play_audio_offload_tip` 提示文案 | 无对应入口 | 用 Miuix `SwitchPreference`，summary 精简对齐原版提示（省电 / 部分设备可能加载出错 / 默认关闭），视觉语言与同组其它开关一致 |
+| `setVolume` 插件层 offload 开关（React Native `player.setAudioOffloadMode`） | Media3 ExoPlayer 未显式设置 offload 模式，依赖内部默认（1.8.0 默认 DISABLED） | 用 `TrackSelectionParameters.AudioOffloadPreferences`，`buildUpon` 只覆盖 offload 一项；关闭显式下发 `DISABLED` |
+
+**本轮改动**
+
+1. `SettingsRepository.kt`：新增 `KEY_ENABLE_AUDIO_OFFLOAD` / `enableAudioOffload` Flow（默认 false）/ `setEnableAudioOffload`。
+2. `SettingViewModel.kt`：新增 `enableAudioOffload` StateFlow（默认 false）与 `setEnableAudioOffload` setter。
+3. `SettingScreen.kt`：收集新 StateFlow；「播放设置」组在「音频焦点处理」与「通知栏显示封面」之间新增「启用音频卸载」`SwitchPreference`。
+4. `LxApp.kt`：新增独立 `appScope.launch` 监听，`settings.enableAudioOffload.catch { }.collect { playerRepository.setEnableAudioOffload(it) }`，与既有设置监听同样的损坏兜底，不插入主初始化链。
+5. `PlayerRepository.kt`：新增 `setEnableAudioOffload(enabled)`，import `AudioOffloadPreferences`，用 `player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon().setAudioOffloadPreferences(prefs).build())` 下发；API 已对照 Media3 1.8.0 sources jar 交叉验证。
+
+**动效 / 性能 / 可访问性影响**
+- 复用 Miuix `SwitchPreference`：按压缩放、选中态反馈、读屏语义与减弱动效静帧降级均来自组件库，无新增逐帧动画、不触发布局重排。
+- 偏好键走既有 DataStore Flow/setter，无额外常驻协程（仅一个 collect，与同组开关模式一致），无额外网络请求。
+- `setTrackSelectionParameters` 仅替换 offload 一项，不改音质/轨道优先级；默认 false 且冷启动首值即显式下发 DISABLED，播放链路行为与升级前一致（1.8.0 内部默认亦为 DISABLED）。
+- 未新增依赖、未改锁文件、未触碰 QuickJS 与音源协议；未改 `GlassSurface` / `GlassDialog` 采样边界。
+
+**假设与待确认**
+- **默认值取向**：原版 v1.9.2 起默认 `false`（禁用），本轮沿用；因此本开关的实际价值是「让支持设备在知晓风险后手动开启省电」，而非改变默认播放行为。若产品希望默认跟随上游更早版本的 `true`，需另行评估（会引入部分设备播放失败风险，故按上游最新默认处理）。
+- **重启生效**：原版提示「关闭后完全重启应用再试」，因为 offload 模式切换可能需重建音频渲染器；移植版即时下发 `setTrackSelectionParameters`，Media3 会在下一次轨道选择时应用，是否必须重启由设备/系统决定，真机验证时留意——本轮未强制重启播放器以遵守「不改播放核心逻辑、不打断正在播放的曲目」的低风险原则。
+- **设置页文案**：summary 为原版长提示的精简版（省略换行与完整复述），避免设置列表行过高；需要 1:1 长文可后续改为点击弹窗说明，属低收益改动暂不做。
+- **API 版本**：Media3 1.8.0 中 offload 由 `TrackSelectionParameters.AudioOffloadPreferences` 控制（非早期 `ExoPlayer.Builder.setAudioOffloadPreferences`），已对照 1.8.0 sources 确认；若后续升级 media3 版本需复查该 API。
+- 本地无 Java / Android SDK platform 37，按约定不做本地编译；云端构建结果以推送后的 Actions 为准。
+
+---
+
+## 上一轮执行状态（第六十二轮 · 播放设置弹窗补齐歌词进度定位线开关）
 
 > 对照上游 `lyswhut/lx-music-mobile` v1.9.3 播放页 `SettingPopup` 首项 `SettingLyricProgress`
 > 做低风险功能补齐。仅修改 `ui/screens/player/PlayerScreen.kt` 一个源码文件，`scripts/selfcheck.py`

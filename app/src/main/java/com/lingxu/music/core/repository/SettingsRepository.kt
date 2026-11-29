@@ -54,6 +54,10 @@ class SettingsRepository(private val context: Context) {
         val KEY_STARTUP_PUSH_PLAY_DETAIL = booleanPreferencesKey("player.startupPushPlayDetailScreen")
         val KEY_IS_SAVE_PLAY_TIME = booleanPreferencesKey("player.isSavePlayTime")
         val KEY_IS_HANDLE_AUDIO_FOCUS = booleanPreferencesKey("player.isHandleAudioFocus")
+        // 原版 player.isEnableAudioOffload：音频卸载（省电），默认 false。
+        // 上游 v1.9.2 起默认禁用并在部分设备上提供手动开启入口（v1.9.3 CHANGELOG），
+        // 移植版此前缺失该键，这里补齐；默认 false 与原版 defaultSetting 一致，老用户零突变。
+        val KEY_ENABLE_AUDIO_OFFLOAD = booleanPreferencesKey("player.isEnableAudioOffload")
         // 原版 player.isShowNotificationImage：媒体通知/锁屏是否显示专辑封面，默认 true
         val KEY_IS_SHOW_NOTIFICATION_IMAGE = booleanPreferencesKey("player.isShowNotificationImage")
         val KEY_PLAYBACK_RATE = floatPreferencesKey("player.playbackRate")
@@ -169,6 +173,8 @@ class SettingsRepository(private val context: Context) {
     val startupPushPlayDetail: Flow<Boolean> = context.dataStore.data.map { it[KEY_STARTUP_PUSH_PLAY_DETAIL] ?: false }
     val isSavePlayTime: Flow<Boolean> = context.dataStore.data.map { it[KEY_IS_SAVE_PLAY_TIME] ?: false }
     val isHandleAudioFocus: Flow<Boolean> = context.dataStore.data.map { it[KEY_IS_HANDLE_AUDIO_FOCUS] ?: true }
+    // 原版 player.isEnableAudioOffload：默认 false（v1.9.2 起禁用音频卸载），老用户零突变
+    val enableAudioOffload: Flow<Boolean> = context.dataStore.data.map { it[KEY_ENABLE_AUDIO_OFFLOAD] ?: false }
     // 默认 true 与原版 defaultSetting 的 'player.isShowNotificationImage' 一致
     val isShowNotificationImage: Flow<Boolean> = context.dataStore.data.map { it[KEY_IS_SHOW_NOTIFICATION_IMAGE] ?: true }
     val playbackRate: Flow<Float> = context.dataStore.data.map { it[KEY_PLAYBACK_RATE] ?: 1f }
@@ -299,6 +305,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setStartupPushPlayDetail(value: Boolean) = context.dataStore.edit { it[KEY_STARTUP_PUSH_PLAY_DETAIL] = value }
     suspend fun setIsSavePlayTime(value: Boolean) = context.dataStore.edit { it[KEY_IS_SAVE_PLAY_TIME] = value }
     suspend fun setIsHandleAudioFocus(value: Boolean) = context.dataStore.edit { it[KEY_IS_HANDLE_AUDIO_FOCUS] = value }
+    suspend fun setEnableAudioOffload(value: Boolean) = context.dataStore.edit { it[KEY_ENABLE_AUDIO_OFFLOAD] = value }
     suspend fun setIsShowNotificationImage(value: Boolean) = context.dataStore.edit { it[KEY_IS_SHOW_NOTIFICATION_IMAGE] = value }
     suspend fun setPlaybackRate(value: Float) = context.dataStore.edit { it[KEY_PLAYBACK_RATE] = value }
     suspend fun setVolume(value: Float) = context.dataStore.edit { it[KEY_VOLUME] = value }
