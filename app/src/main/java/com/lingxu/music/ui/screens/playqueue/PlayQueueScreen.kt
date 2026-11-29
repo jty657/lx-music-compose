@@ -115,7 +115,7 @@ fun PlayQueueScreen(viewModel: PlayQueueViewModel = viewModel()) {
             if (currentIndex >= 0 && queue.isNotEmpty()) {
                 Box(
                     Modifier
-                        .size(48.dp)
+                        .size(Dimens.TouchTarget)
                         .queueActionClickable {
                             scope.launch {
                                 // 用可视区偏移让当前行落在屏幕中部，而非贴着顶栏
@@ -247,7 +247,7 @@ fun PlayQueueScreen(viewModel: PlayQueueViewModel = viewModel()) {
                             // 图标本身保持 20dp，点击热区统一到 48dp（Material 无障碍最小目标）
                             Box(
                                 Modifier
-                                    .size(48.dp)
+                                    .size(Dimens.TouchTarget)
                                     .queueActionClickable(enabled = index > 0) { viewModel.moveUp(index) },
                                 contentAlignment = Alignment.Center,
                             ) {
@@ -263,7 +263,7 @@ fun PlayQueueScreen(viewModel: PlayQueueViewModel = viewModel()) {
                             }
                             Box(
                                 Modifier
-                                    .size(48.dp)
+                                    .size(Dimens.TouchTarget)
                                     .queueActionClickable(enabled = index < queue.lastIndex) { viewModel.moveDown(index) },
                                 contentAlignment = Alignment.Center,
                             ) {
@@ -281,7 +281,7 @@ fun PlayQueueScreen(viewModel: PlayQueueViewModel = viewModel()) {
                         Spacer(Modifier.size(4.dp))
                         Box(
                             Modifier
-                                .size(48.dp)
+                                .size(Dimens.TouchTarget)
                                 .queueActionClickable { viewModel.removeAt(index) },
                             contentAlignment = Alignment.Center,
                         ) {
@@ -356,7 +356,7 @@ private fun ClearQueueButton(onClick: () -> Unit) {
     )
     Box(
         modifier = Modifier
-            .size(48.dp)
+            .size(Dimens.TouchTarget)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .clickable(
                 indication = null,
