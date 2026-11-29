@@ -37,6 +37,7 @@ import com.lingxu.music.ui.components.EmptyHint
 import com.lingxu.music.ui.components.FilterChip
 import com.lingxu.music.ui.components.GlassSurface
 import com.lingxu.music.ui.components.GlassTopBar
+import com.lingxu.music.ui.components.LoadingHint
 import com.lingxu.music.ui.components.LoadMoreButton
 import com.lingxu.music.ui.components.RetryHint
 import com.lingxu.music.ui.components.TopBarTitle
@@ -171,6 +172,14 @@ fun SongListScreen(
                 modifier = Modifier.padding(start = 4.dp),
             )
             Spacer(Modifier.size(4.dp))
+        }
+
+        // 首次加载（列表尚空且无错误）：此前这一状态既不进空态分支（要求 !loading），
+        // 也没有任何加载提示，是一整块空白，慢网络上与「卡死」无异。补全站统一的
+        // LoadingHint（与榜单详情/歌单详情一致），有数据时仍走下方 LazyColumn 的加载更多。
+        if (list.isEmpty() && loading && error == null) {
+            LoadingHint(text = "正在加载歌单…")
+            return@Column
         }
 
         // 错误提示统一由下方空态分支的 RetryHint 展示，此处不再单独渲染红字，
