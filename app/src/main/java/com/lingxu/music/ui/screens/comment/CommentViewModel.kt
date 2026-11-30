@@ -1,5 +1,7 @@
 package com.lingxu.music.ui.screens.comment
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lingxu.music.LxApp

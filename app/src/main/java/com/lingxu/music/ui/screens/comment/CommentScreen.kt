@@ -49,7 +49,7 @@ import com.lingxu.music.core.model.MusicInfo
 import com.lingxu.music.core.model.MusicMeta
 import com.lingxu.music.core.model.SourceConst
 import com.lingxu.music.ui.components.BackIconButton
-import com.lingxu.music.ui.components.ContentMaxWidth
+import com.lingxu.music.ui.components.ContentWidthLimit
 import com.lingxu.music.ui.components.EmptyHint
 import com.lingxu.music.ui.components.FilterChip
 import com.lingxu.music.ui.components.GlassSurface
@@ -99,7 +99,7 @@ fun CommentScreen(
     // 滚动上报：向下滚动隐藏迷你播放条
     ReportScrollForMiniBar(scrollState)
 
-    ContentMaxWidth(Modifier.fillMaxSize()) {
+    ContentWidthLimit(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             // 顶栏：返回键 + 歌名
             GlassTopBar {
@@ -154,13 +154,15 @@ fun CommentScreen(
             // 内容区
             Box(Modifier.fillMaxSize()) {
                 val comments = viewModel.currentComments
+                // 委托属性的 errorMessage 无法智能转换，用局部变量承接后再判空
+                val err = viewModel.errorMessage
                 when {
                     viewModel.loading && comments.isEmpty() -> {
                         LoadingHint(text = "正在加载评论…")
                     }
-                    viewModel.errorMessage != null && comments.isEmpty() -> {
+                    err != null && comments.isEmpty() -> {
                         RetryHint(
-                            text = viewModel.errorMessage!!,
+                            text = err,
                             onClick = { viewModel.load(music) },
                         )
                     }
@@ -187,7 +189,7 @@ fun CommentScreen(
                             ) { comment ->
                                 CommentItem(
                                     comment = comment,
-                                    modifier = Modifier.animateListItem(),
+                                    modifier = animateListItem(),
                                 )
                             }
                             if (viewModel.hasMore) {
@@ -198,10 +200,10 @@ fun CommentScreen(
                                     )
                                 }
                             }
-                            if (viewModel.errorMessage != null && comments.isNotEmpty()) {
+                            if (err != null && comments.isNotEmpty()) {
                                 item {
                                     RetryHint(
-                                        text = viewModel.errorMessage!!,
+                                        text = err,
                                         onClick = { viewModel.loadMore() },
                                     )
                                 }
