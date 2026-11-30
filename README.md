@@ -6,7 +6,11 @@
 
 ---
 
-## 本轮执行状态（第七十五轮 · 搜索热搜 all 聚合 + 联想词源对齐）
+## 本轮执行状态（第七十六轮 · 修复评论模块编译错误 + 不喜欢列表批量编辑）
+
+对比上游 `lyswhut/lx-music-mobile` v1.9.4 做低风险补齐，并修复上一提交遗留的阻塞性编译错误，共修改 5 个源码文件（+79/-7），拆为 2 个 commit：① **必要修复**（`52d37bb`）：基线 HEAD `540a7d2` 编译失败（云端 Run `46352041149`=failure）——`CommentViewModel` 用 `by mutableStateOf` 却缺 `getValue`/`setValue` import 引发连锁类型错误，`CommentScreen` 误把 dp 常量 `ContentMaxWidth` 当 Composable 调用、`errorMessage!!` 智能转换失败、`Modifier.animateListItem()` 写法错误，逐项最小修复后基线恢复可构建；② **功能对齐**（`cf688c4`）：原版不喜欢列表是多行文本一次覆盖全部规则（`overwirteDislikeInfo`），移植版此前仅单行添加+逐条删除，本轮新增 `DislikeRepository.replaceAll`（去空白/去空行/去单独@/distinct）+ ViewModel + 设置页多行文本框（进入预填当前规则）+「批量保存」提示，保留原交互；批量框入场 240ms alpha 淡入、`LocalReduceMotion` 静帧降级。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease` BUILD SUCCESSFUL（APK 19MB）；GitHub Actions Run `46437021162`（head_sha `cf688c44`）success、产物已生成。已 commit 并推送 master，远端 SHA 校验一致。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
+
+## 上一轮执行状态（第七十五轮 · 搜索热搜 all 聚合 + 联想词源对齐）
 
 对照上游 `lyswhut/lx-music-mobile` 搜索页两处真实、低风险功能差异做补齐，共修改 2 个源码文件（`SearchViewModel.kt` +68/-9、`SearchScreen.kt` +14/-4）：① **热搜 `all` 聚合**：上游 `core/hotSearch.ts` 并发取 5 源、`store/hotSearch/action.ts` 按词频合并降序取 `sources*10=50` 条（单源 `slice(0,20)`），移植版此前把 all 降为 kw 单源且仅取 12 条、「全部」热搜明显单一偏少。本轮在 ViewModel 层用现有 `getHotSearch(s)` 并发 5 源、词频合并（同频字典序）、取 50 条（单源 20），加 `hotSeq` 版本锁防切源竞态。② **联想词源固定 kw**：上游 `temp_source: 'kw'`（类型被注释为字面量）、仅 kw 源提供 tipSearch 模块，移植版此前把联想源设为当前 chip 源，选 kg/tx/wy/mg 时 bridge 取不到 tipSearch → 联想下拉恒空；本轮把 `tipSource` 固定 kw，与搜索音源解耦。③ **UI**：热搜条目 12→50 后单行 `LazyRow` 难以纵览，改 `FlowRow` 自动换行（对齐上游 flexWrap），因非 LazyList 移除仅限 `LazyItemScope` 的 `animateListItem()`，整体淡入保留、减弱动效静帧降级。词频合并为纯内存 O(n) 计算、仅首次/切源触发；零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。`scripts/selfcheck.py` 退出码 0；词频聚合算法 Python 复刻 4 组断言全过；本地 `compileReleaseKotlin` + `assembleRelease`（JDK 20 + SDK 37.0）均 `BUILD SUCCESSFUL`；GitHub Actions「Build APK」Run `46304935833`（head_sha `f6f28ec`）`conclusion=success`（全步骤 success）。已 commit 并推送 master，远端 SHA 校验一致。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
 

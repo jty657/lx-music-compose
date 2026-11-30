@@ -1,5 +1,24 @@
 # 更新日志
 
+## 第七十六轮：修复评论模块编译错误 + 不喜欢列表批量编辑（本次）
+
+> 对比上游 lx-music-mobile v1.9.4 做低风险功能补齐，并修复上一提交遗留的阻塞性编译错误。
+> 共修改 5 个源码文件（+79/-7），拆为 2 个语义化 commit：`52d37bb`（fix）、`cf688c4`（feat）。
+> `scripts/selfcheck.py` 退出码 0；本地 `compileReleaseKotlin`（36s）+ `assembleRelease`（1m25s，APK 19MB）均 `BUILD SUCCESSFUL`；
+> 规则解析 Python 复刻 6 组断言全过；GitHub Actions「Build APK」Run `46437021162`（head_sha `cf688c44`）success，产物 `lingxu-music-apk` 已生成。
+> 零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。已 commit 并推送 master，远端 SHA 校验一致。
+
+### 必要修复（评论模块，commit `52d37bb`）
+- 基线 HEAD `540a7d2` 编译失败（云端 Run `46352041149` = failure）：`CommentViewModel` 使用 `by mutableStateOf` 委托却缺 `getValue`/`setValue` import，连锁引发十余处类型错误；`CommentScreen` 把 dp 常量 `ContentMaxWidth` 当 Composable 调用、委托属性 `errorMessage!!` 智能转换失败、`Modifier.animateListItem()` 写法错误。逐项最小修复后基线恢复可构建。
+
+### 功能对齐（不喜欢列表，commit `cf688c4`）
+- **多行批量编辑**：原版 `core/dislikeList.ts overwirteDislikeInfo` 是多行文本一次覆盖全部规则，移植版此前仅有单行添加 + 逐条删除。本轮 `DislikeRepository.replaceAll`（去首尾空白/去空行/去单独 @/distinct，复用 Mutex 与原子写盘）+ `SettingViewModel.replaceDislikeRules` + 设置页弹窗多行文本框（进入按当前规则预填）+「批量保存」礼貌提示条数；原交互保留，渐进增强。
+- **动效**：批量框入场 alpha 淡入（MotionBaseMs 240ms，合成层、不触发布局），`LocalReduceMotion` 静帧降级；批量保存复用 `TextActionButton`（48dp 热区、按压缩放、读屏语义）。
+
+### 假设与待确认
+- 上游 `isAutoCleanPlayedList`/`homePageScroll`/`drawerLayoutPosition`/`sync.enable`/`isS2t`/蓝牙歌词均因架构差异或高风险，按默认策略跳过并记录（详见 `ANALYSIS.md`）。
+- 视觉沿用 Miuix 主题变量与 LX Music 交互习惯；零新增依赖、无大范围重构。
+
 ## 第七十五轮：热搜 all 多源聚合 + 联想词源固定 kw（本次）
 
 > 功能对齐上游 lx-music-mobile 搜索页两处真实差异，低风险、可回滚。

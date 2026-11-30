@@ -6,7 +6,44 @@
 
 ---
 
-## 本轮执行状态（第七十五轮 · 搜索热搜 all 聚合 + 联想词源对齐）
+## 本轮执行状态（第七十六轮 · 修复评论模块编译错误 + 不喜欢列表批量编辑）
+
+> 对比上游 lx-music-mobile v1.9.4 做低风险功能补齐，并修复上一提交遗留的阻塞性编译错误。
+> 共修改 5 个源码文件（+79/-7），拆为 2 个语义化 commit：`52d37bb`（fix 基线编译）、`cf688c4`（feat 功能）。
+> `scripts/selfcheck.py` 退出码 0；本地 `compileReleaseKotlin`（36s）+ `assembleRelease`（1m25s，APK 19MB）均 `BUILD SUCCESSFUL`；规则解析 Python 复刻 6 组断言全过；GitHub Actions「Build APK」Run `46437021162`（head_sha `cf688c44`）success、产物 `lingxu-music-apk` 已生成。已 commit 并推送 master，远端 SHA 校验一致。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。
+
+**基线编译失败（必要修复，commit `52d37bb`）**
+
+| 位置 | 问题 | 修复 |
+|---|---|---|
+| `CommentViewModel.kt:23-59` | `by mutableStateOf` 委托缺 `getValue`/`setValue` import → 全部委托属性失效，连锁 `distinctBy` 误判 / `when` 不穷尽 / 类型推断失败 | 补 2 个 import |
+| `CommentScreen.kt:102` | dp 常量 `ContentMaxWidth` 被当 Composable 调用 | 改 `ContentWidthLimit` |
+| `CommentScreen.kt:163,204` | 委托属性 `errorMessage!!` 智能转换不可能 | 局部变量 `err` 承接 |
+| `CommentScreen.kt:190` | `Modifier.animateListItem()` receiver 不匹配 | 改 `animateListItem()` |
+
+> 佐证：上一提交 `540a7d2` 的云端 Run `46352041149` = `failure`，证实基线确为坏提交；本轮修复让本仓库恢复可构建、CI 不再被阻塞。
+
+**功能差异对比（不喜欢列表）**
+
+| 上游 lx-music-mobile v1.9.4 | 移植版改动前 | 本轮处理 |
+|---|---|---|
+| `core/dislikeList.ts overwirteDislikeInfo` 多行文本一次覆盖全部规则；`DislikeEditModal` 多行输入框预填全部规则 | 仅单行「添加」+逐条「删除」，无全量覆盖入口 | ✅ 新增 `DislikeRepository.replaceAll`（去首尾空白/空行/单独@/distinct，复用 Mutex 与原子写盘）+ ViewModel + 设置页多行文本框（进入预填）+「批量保存」提示条数 |
+
+**动效 / 性能 / 可访问性影响**
+
+- 批量框入场只动 alpha（`animateFloatAsState` + `tween(MotionBaseMs=240ms)`，合成层、不触发布局），`LocalReduceMotion` 时 `tween(0)` 静帧降级，符合 150-300ms 与减弱动效规范。
+- 「批量保存」复用 `TextActionButton`（48dp 热区、按压缩放、`Role.Button`、静帧降级）；保存后 toast 礼貌反馈条数，格式说明常驻。
+- `replaceAll` 为一次性内存解析 + 既有原子写盘，无逐帧动画、无新增常驻协程、无 IO 放大；规则解析 6 组断言全过。
+
+**假设与待确认**
+
+- 上游 `isAutoCleanPlayedList`（无 playedList 架构）/`homePageScroll`（无横向 ViewPager）/`drawerLayoutPosition`（无侧滑抽屉）/`sync.enable`（需 websocket 后端）/`isS2t`/蓝牙歌词均为架构差异或高风险大工程，按「小步低风险」跳过并记录。
+- `replaceAll` 的 `distinct()` 区分大小写（`hello`/`HELLO` 视为两条），与匹配阶段 lowercase 归一化口径一致；如需按匹配口径去重属行为变更，待确认。
+- 视觉沿用 Miuix 主题变量与 LX Music 交互习惯；依赖/重构按默认策略：零新增依赖、未升级依赖、未改锁文件、未做大范围重构。
+
+---
+
+## 上一轮执行状态（第七十五轮 · 搜索热搜 all 聚合 + 联想词源对齐）
 
 > 功能已与上游高度对齐（74 轮迭代），本轮聚焦搜索页两处真实、低风险的功能差异补齐。
 > 共修改 2 个源码文件（`SearchViewModel.kt` +68/-9、`SearchScreen.kt` +14/-4）。
