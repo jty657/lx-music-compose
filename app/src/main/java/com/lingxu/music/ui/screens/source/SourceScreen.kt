@@ -198,6 +198,25 @@ fun SourceScreen(viewModel: SourceViewModel = viewModel()) {
             )
         }
 
+        // 安全提示：1:1 复刻原版 user_api_note（UserApiEditModal/index.tsx:117-119，
+        // 文案见 lang/zh-cn.json:491）。此前本页注释声称对齐 readme+FAQ+note，实际漏实现
+        // note——用户导入第三方脚本时看不到「恶意脚本可能影响系统」的风险警示，与原版不一致。
+        // 补齐该提示，字号/次要色沿用与上方 readme 相同的设计语言；一次性淡入复用全站
+        // reduceMotion 开关（关动画时静帧直达），只动 alpha、不触发布局，不改任何导入逻辑。
+        var noteAppeared by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) { noteAppeared = true }
+        AnimatedVisibility(
+            visible = noteAppeared,
+            enter = fadeIn(tween(if (reduceMotion) 0 else MotionFastMs)),
+        ) {
+            Text(
+                "提示：虽然我们已经尽可能地隔离了脚本的运行环境，但导入包含恶意行为的脚本仍可能会影响你的系统，请谨慎导入。",
+                fontSize = MiuixTheme.textStyles.footnote1.fontSize,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+
         Spacer(Modifier.size(8.dp))
 
         Text("内置音源", fontSize = MiuixTheme.textStyles.body2.fontSize)
