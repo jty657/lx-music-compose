@@ -81,6 +81,25 @@ class DislikeRepository(private val context: Context) {
         }
     }
 
+    /**
+     * 全量覆盖规则（对齐原版 core/dislikeList.ts 的 overwirteDislikeInfo）。
+     * 入参为多行文本，每行一条规则：去重、去首尾空白、丢弃空行与单独的 '@'。
+     * 供设置页「批量编辑」一次保存多条规则使用；同样走持久化失败不更新内存的守卫。
+     */
+    suspend fun replaceAll(text: String) = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            if (!loaded) {
+                loadLocked()
+                loaded = true
+            }
+            val list = text.lines()
+                .map { it.trim() }
+                .filter { it.isNotEmpty() && it != "@" }
+                .distinct()
+            persist(list)
+        }
+    }
+
     fun isDisliked(music: MusicInfo): Boolean {
         val name = music.name
         val singer = music.singer

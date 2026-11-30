@@ -79,6 +79,11 @@ class SettingViewModel : ViewModel() {
         viewModelScope.launch { LxApp.app.dislikeRepository.remove(rule) }
     }
 
+    /** 全量覆盖不喜欢规则（对齐原版 DislikeEditModal 的多行批量编辑） */
+    fun replaceDislikeRules(text: String) {
+        viewModelScope.launch { LxApp.app.dislikeRepository.replaceAll(text) }
+    }
+
     // ============ 歌词 ============
     val showLyricTranslation: StateFlow<Boolean> = state(settings.showLyricTranslation, false)
     val showLyricRoma: StateFlow<Boolean> = state(settings.showLyricRoma, false)

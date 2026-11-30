@@ -1,5 +1,7 @@
 package com.lingxu.music.ui.screens.setting
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -34,6 +36,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -43,6 +46,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.lingxu.music.LxApp
 import com.lingxu.music.core.player.PlayMode
+import com.lingxu.music.ui.theme.LocalReduceMotion
+import com.lingxu.music.ui.theme.MotionBaseMs
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Button
@@ -106,6 +111,8 @@ fun SettingScreen(
     // 不喜欢列表编辑
     var showDislike by remember { mutableStateOf(false) }
     var newDislike by remember { mutableStateOf("") }
+    // 不喜欢列表「批量编辑」多行文本（对齐原版 DislikeEditModal）
+    var batchDislikeText by remember { mutableStateOf("") }
 
     val themeMode by viewModel.themeMode.collectAsState(initial = "system")
     val themeColor by viewModel.themeColor.collectAsState(initial = "default")
@@ -1145,6 +1152,18 @@ fun SettingScreen(
     }
     if (showDislike) {
         val rules by viewModel.dislikeRules.collectAsState()
+        // 对齐原版 DislikeEditModal：多行文本一次覆盖全部规则。进入弹窗时用当前规则预填
+        // （每行一条，末尾补一个空行方便继续输入）；逐条添加/删除保留，作为渐进增强不破坏原交互。
+        LaunchedEffect(showDislike) {
+            if (showDislike) batchDislikeText = if (rules.isEmpty()) "" else rules.joinToString("\n") + "\n"
+        }
+        // 批量输入框淡入：只动 alpha、不触发布局；减弱动效时 tween(0) 静帧到位。
+        val batchReduceMotion = LocalReduceMotion.current
+        val batchAlpha by animateFloatAsState(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = if (batchReduceMotion) 0 else MotionBaseMs),
+            label = "dislikeBatchFade",
+        )
         GlassDialog(onDismissRequest = { showDislike = false }) {
             Column(Modifier.padding(horizontal = 4.dp)) {
                 Text("不喜欢列表", fontSize = MiuixTheme.textStyles.title1.fontSize)
@@ -1161,6 +1180,31 @@ fun SettingScreen(
                         viewModel.addDislike(newDislike)
                         newDislike = ""
                     }) { Text("添加") }
+                }
+                Spacer(Modifier.size(12.dp))
+                // —— 批量编辑（对齐原版多行覆盖）——
+                androidx.compose.material3.OutlinedTextField(
+                    value = batchDislikeText,
+                    onValueChange = { batchDislikeText = it },
+                    label = { Text("批量编辑（每行一条，保存后覆盖全部规则）") },
+                    placeholder = { Text("歌曲名@歌手\n歌曲名\n@歌手") },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 96.dp).graphicsLayer(alpha = batchAlpha),
+                    maxLines = 6,
+                )
+                Spacer(Modifier.size(4.dp))
+                Text(
+                    "格式：歌曲名@歌手（全匹配）/ 歌曲名 / @歌手；空行与重复项会自动忽略。",
+                    fontSize = MiuixTheme.textStyles.body2.fontSize,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextActionButton(
+                        text = "批量保存",
+                        onClick = {
+                            viewModel.replaceDislikeRules(batchDislikeText)
+                            toast = "已保存 ${batchDislikeText.lines().map { it.trim() }.count { it.isNotEmpty() && it != "@" }} 条规则"
+                        },
+                    )
                 }
                 Spacer(Modifier.size(8.dp))
                 if (rules.isEmpty()) {
