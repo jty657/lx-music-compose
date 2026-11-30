@@ -19,7 +19,10 @@
 - 高价值差异项（`isS2t` 简繁歌词、蓝牙歌词、`isAgreePact` 协议弹窗、明暗分设皮肤）为中高风险或需产品法务确认，按默认策略跳过并记录（详见 `ANALYSIS.md`）。
 
 ### 云端构建
-- 待推送 master 触发 GitHub Actions「Build APK」后补齐 Run / head_sha / conclusion / 产物信息。
+- GitHub Actions「Build APK」Run `46470743642`（`https://github.com/jty657/lx-music-compose/actions/runs/46470743642`），head_sha `61ea0edb82bf0e2b11ff537c4ea3c23804f6c70d`，`status=completed`、`conclusion=success`。
+- 全步骤 success：Set up job / Checkout / Set up JDK 21 / Setup Android SDK / Grant execute permission / **Static self-check (Kotlin sources)** / **Build release APK (debug-signed)** / Rename APK / Upload APK artifact / Post 步骤。
+- 产物 `lingxu-music-apk`，16,228,880 字节（约 16.2MB），未过期。
+- 提交 `61ea0edb82bf0e2b11ff537c4ea3c23804f6c70d` 已推送 master；`git ls-remote` 远端 SHA = 本地 SHA = API head SHA = `61ea0ed`；推送凭证未写入仓库配置/文件。
 
 ---
 

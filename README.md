@@ -8,7 +8,7 @@
 
 ## 本轮执行状态（第七十九轮 · 播放页歌词上下缘渐隐：对齐原版 fadingEdgeLength）
 
-对照上游 `lyswhut/lx-music-mobile` 歌词列表 `fadingEdgeLength={100}`（`Vertical/Lyric.tsx:326`），移植版此前 `LyricView` 无上下缘渐隐、歌词在容器边界被硬切，历史多轮以「`Modifier.fadingEdge` 实验性 API 无法本地编译验证」跳过。本轮改用稳定 `Box + Brush.verticalGradient` 静态遮罩实现视觉等价效果，仅修改 `PlayerScreen.kt` 一个源码文件（+35）：在 `LazyColumn` 之上叠顶部/底部两层渐隐（`surface → Transparent` / `Transparent → surface`），高度 `100.dp.coerceAtMost(maxHeight*0.25f)` 窄屏降级，纯绘制层不拦截手势、点击滚动照常穿透，静态遮罩无动画无需减弱动效降级，底色自适应明暗。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 1m 51s`（APK 19MB，无警告）；云端构建结果见 [CHANGELOG.md](CHANGELOG.md) 本轮小节。详见 [ANALYSIS.md](ANALYSIS.md)。
+对照上游 `lyswhut/lx-music-mobile` 歌词列表 `fadingEdgeLength={100}`（`Vertical/Lyric.tsx:326`），移植版此前 `LyricView` 无上下缘渐隐、歌词在容器边界被硬切，历史多轮以「`Modifier.fadingEdge` 实验性 API 无法本地编译验证」跳过。本轮改用稳定 `Box + Brush.verticalGradient` 静态遮罩实现视觉等价效果，仅修改 `PlayerScreen.kt` 一个源码文件（+35）：在 `LazyColumn` 之上叠顶部/底部两层渐隐（`surface → Transparent` / `Transparent → surface`），高度 `100.dp.coerceAtMost(maxHeight*0.25f)` 窄屏降级，纯绘制层不拦截手势、点击滚动照常穿透，静态遮罩无动画无需减弱动效降级，底色自适应明暗。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 1m 51s`（APK 19MB，无警告）；GitHub Actions「Build APK」Run `46470743642`（head_sha `61ea0ed`）`conclusion=success`（全步骤 success，产物 lingxu-music-apk 16.2MB）。已 commit 并推送 master，远端 SHA 校验一致（本地=API=ls-remote=`61ea0ed`）。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 上一轮执行状态（第七十八轮 · 评论页功能对齐：Tab 各自总数 + 右上角刷新键）
 
