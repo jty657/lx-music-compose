@@ -5,7 +5,7 @@
 > 对照上游 `lyswhut/lx-music-mobile` 评论页 `Comment/index.tsx` 做低风险功能补齐，延续上一轮「评论快捷入口」。
 > 仅修改 `CommentScreen.kt` / `CommentViewModel.kt` 两个源码文件（+74/-13）；`scripts/selfcheck.py` 退出码 0；
 > 本地 `assembleRelease`（Java 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 16s`（48 tasks，仅既有 deprecation 警告）；
-> 云端构建结果见下方「云端构建」小节（推送后回填）。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。
+> GitHub Actions「Build APK」Run `46462261651`（head_sha `4ab117bc`）`conclusion=success`（全步骤 success，产物 lingxu-music-apk 16.2MB）；已 commit 并推送 master，远端 SHA 校验一致。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。
 
 ### 功能（对齐原版 Comment 页）
 - **Tab 各自总数**：原版 `tabs` 用 `t('comment_tab_hot', { total: hot ? (hot) : '' })` 在「热门/最新」标签带各自条数，移植版此前仅有一个聚合「共 N 条」。本轮把 `hotTotal`/`newTotal` 暴露为只读 State，标签改为 `热门 (N)` / `最新 (N)`，总数为 0 时不带括号（与原版一致）；聚合 `total` 保留为公开状态兼容。
@@ -21,7 +21,10 @@
 - 高价值差异项（`isS2t` 简繁歌词、蓝牙歌词、`isAgreePact` 协议弹窗、明暗分设皮肤）为中高风险或需产品/法务确认，按默认策略跳过并记录。
 
 ### 云端构建
-（待推送后回填：Run ID / head_sha / conclusion / 产物 / 远端 SHA 校验）
+- GitHub Actions「Build APK」Run `46462261651`（`https://github.com/jty657/lx-music-compose/actions/runs/46462261651`），head_sha `4ab117bc897b79d5a83eb57e8e4cb6a295f8dfe9`，`status=completed`、`conclusion=success`。
+- 全步骤 success：Set up job / Checkout / Set up JDK 21 / Setup Android SDK / Grant execute permission / Static self-check / Build release APK / Rename APK / Upload APK artifact / Post 步骤。
+- 产物 `lingxu-music-apk`，16,227,990 字节（约 16.2MB），未过期。
+- 提交 `4ab117bc897b79d5a83eb57e8e4cb6a295f8dfe9` 已推送 master；`git ls-remote` 远端 SHA = 本地 SHA，校验一致；推送凭证未写入仓库配置/文件。
 
 ---
 
