@@ -1,6 +1,34 @@
 # 更新日志
 
-## 第八十一轮：搜索联想下拉从顶部展开/收起动效对齐原版 SearchTipList（本次）
+## 第八十二轮：搜索框补齐一键清除按钮：对齐原版 SearchInput clearBtn（本次）
+
+> 对照上游 `lyswhut/lx-music-mobile` `SearchInput.tsx` / `Input.tsx` 的 `clearBtn` 做低风险功能补齐。
+> 仅修改 `SearchScreen.kt` 一个源码文件（+37/-0）；`scripts/selfcheck.py` 退出码 0；
+> 构建结果见本轮「云端构建」小节。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界/ViewModel。
+
+### 功能（一键清除搜索词）
+- **问题**：原版搜索输入框非空时右侧显示清除按钮（`Input.tsx:124-127` 的 `clearBtn`，`SearchInput.tsx` 的 `handleClearText` 清空文本并 `onSubmit('')` 回热搜/历史引导页）；移植版此前无该按钮，清空长关键词需长按全选或逐字删除，与原版交互不一致。
+- **处理**：Miuix `TextField` 新增 `trailingIcon`：仅 `textFieldState.text.isNotEmpty()` 时渲染 `MiuixIcons.Clear`，点击 `setTextAndPlaceCursorAtEnd("")`。清空后既有 `snapshotFlow { textFieldState.text.toString() }` 监听触发 `viewModel.resetForBlank()` 回到引导页——与原版 `handleClearText → onSubmit('')` 等价，未新增任何状态链或 ViewModel 方法。
+- 使用 `trailingIcon` 官方槽位（经 miuix-ui-api 字节码确认签名），避免 `Box` 叠加导致文字被遮挡；图标尺寸 20dp、命中区 48dp（`Dimens.TouchTarget`）。
+
+### 动效 / 可访问性
+- 按压反馈复用全站 `Motion.press()` 弹簧（`animateFloatAsState`，target 0.85f→1f，`graphicsLayer` 只动 scaleX/scaleY），与全站图标键手感一致；`LocalReduceMotion` 时不缩放（静帧）。
+- `contentDescription="清空搜索词"` + `role = Role.Button`，读屏可识别；`indication = null` 去掉系统涟漪，视觉由自绘缩放反馈承接。
+
+### 假设与待确认
+- 原版清除按钮在文本为空时隐藏、非空时显示，本轮 1:1 对齐（`if (text.isNotEmpty())`）。
+- 原版 `handleClearText` 额外调用 `onSubmit('')`；移植版通过既有 `snapshotFlow → resetForBlank()` 达成同一结果，无需改动搜索提交链。视觉行为一致，属移植层等价实现。
+- 图标取 Miuix 内置 `MiuixIcons.Clear`（项目既有依赖），未引入上游 RN 的图标资源，符合项目设计语言。
+
+### 云端构建
+- GitHub Actions「Build APK」Run `46506007725`（`https://github.com/jty657/lx-music-compose/actions/runs/46506007725`），head_sha `3bface079890ab9b0786998be5e5d1859eba25bd`，`status=completed`、`conclusion=success`。
+- 全 12 步骤 success：Set up job / Checkout / Set up JDK 21 / Setup Android SDK / Grant execute permission / **Static self-check (Kotlin sources)** / **Build release APK (debug-signed)** / Rename APK / Upload APK artifact / Post Set up JDK 21 / Post Checkout / Complete job。
+- 本轮按项目约定（本地容器无 Java）由 GitHub Actions 云端构建；`scripts/selfcheck.py` 静态自检退出码 0。
+- 提交 `3bface0`（feat 源码）+ 本 docs 提交已推送 master；推送凭证仅用于 API 调用，未写入仓库配置/文件（remote 保持干净 https 地址）。
+
+---
+
+## 第八十一轮：搜索联想下拉从顶部展开/收起动效对齐原版 SearchTipList
 
 > 对照上游 `lyswhut/lx-music-mobile` `components/SearchTipList/index.tsx` 做低风险动效对齐。
 > 仅修改 `SearchScreen.kt` 一个源码文件（+18/-5）；`scripts/selfcheck.py` 退出码 0；

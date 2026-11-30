@@ -6,7 +6,11 @@
 
 ---
 
-## 本轮执行状态（第八十一轮 · 搜索联想下拉从顶部展开/收起动效对齐原版 SearchTipList）
+## 本轮执行状态（第八十二轮 · 搜索框补齐一键清除按钮：对齐原版 SearchInput clearBtn）
+
+对照上游 `lyswhut/lx-music-mobile` 搜索输入框 `SearchInput.tsx`（`handleClearText` 清空文本并 `onSubmit('')`）与通用 `Input.tsx` 的 `clearBtn`（`Input.tsx:124-127`）——输入非空时框尾显示一键清除按钮，移植版此前只能长按全选再逐字删除。本轮仅修改 `SearchScreen.kt` 一个源码文件（+37/-0）：用 Miuix `TextField` 官方 `trailingIcon` 槽位，非空时渲染 `MiuixIcons.Clear`（`contentDescription="清空搜索词"`、`Role.Button` 读屏语义、48dp `Dimens.TouchTarget` 热区），点击 `setTextAndPlaceCursorAtEnd("")` 触发既有 `snapshotFlow { text }` → `resetForBlank()` 回到引导页，与原版 `handleClearText → onSubmit('')` 行为等价；按压反馈复用 `Motion.press()` 弹簧缩放（0.85f，只动 transform），`LocalReduceMotion` 静帧降级。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界/ViewModel。`scripts/selfcheck.py` 退出码 0；GitHub Actions「Build APK」Run `46506007725`（head_sha `3bface0`）`conclusion=success`（全 12 步骤 success，含静态自检与 Build release APK，产物 lingxu-music-apk）。已 commit 并推送 master，远端 SHA 校验一致。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
+
+## 上一轮执行状态（第八十一轮 · 搜索联想下拉从顶部展开/收起动效对齐原版 SearchTipList）
 
 对照上游 `lyswhut/lx-music-mobile` `components/SearchTipList/index.tsx`（`handleShow/handleHide`：`translateY=-h/2 → 0` + `scaleY 0→1`，300ms，从顶部下拉展开、反向收起），移植版此前联想下拉只有纯 alpha 淡入淡出，缺少「从输入框下缘垂落展开」的方向感。本轮仅修改 `SearchScreen.kt` 一个源码文件（+18/-5）：用 `animateFloatAsState` 驱动 `scaleY 0→1` + `transformOrigin=TransformOrigin(0f,0f)`（置顶缩放等价复刻 translateY 的垂落感、无需测量高度），叠加在既有 `AnimatedVisibility` 淡入淡出之上，只动 transform/alpha、不触发布局；`LocalReduceMotion` 时 `tween(0)` 静帧；退场沿用 `lastSuggestions` 保留最后一版词条，收起的是真实内容而非空卡片。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界/ViewModel。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 1m 49s`（48 tasks，APK 19MB，仅既有 deprecation 警告）；GitHub Actions「Build APK」Run `46492951069`（head_sha `e2f6fc7`）`conclusion=success`（全步骤 success，产物 lingxu-music-apk 16.2MB）。已 commit 并推送 master，远端 SHA 校验一致。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
 

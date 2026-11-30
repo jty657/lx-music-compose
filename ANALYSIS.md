@@ -6,7 +6,38 @@
 
 ---
 
-## 本轮执行状态（第八十一轮 · 搜索联想下拉从顶部展开/收起动效对齐原版 SearchTipList）
+## 本轮执行状态（第八十二轮 · 搜索框补齐一键清除按钮：对齐原版 SearchInput clearBtn）
+
+> 对照上游 `lyswhut/lx-music-mobile` `SearchInput.tsx`（`handleClearText`）与通用 `Input.tsx`（`clearBtn`，`:124-127`）做低风险功能补齐。
+> 仅修改 `SearchScreen.kt` 一个源码文件（+37/-0）；`scripts/selfcheck.py` 退出码 0；
+> GitHub Actions「Build APK」Run `46506007725`（head_sha `3bface0`）`conclusion=success`（全 12 步骤 success，含静态自检与 Build release APK）。
+> 已 commit（`3bface0` feat 源码 / 本 docs 提交）并推送 master，远端 SHA 校验一致。
+> 零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界/ViewModel。
+
+**功能差异对比（搜索框清除按钮）**
+
+| 上游 lx-music-mobile | 移植版改动前 | 本轮处理 |
+|---|---|---|
+| `Input.tsx:124-127` `clearBtn`：文本非空时框尾显示清除图标，点击 `clear()` + `onChangeText('')` + `onClearText`；`SearchInput.tsx:44-48` `handleClearText` 再 `onSubmit('')` 回引导页 | 搜索 `TextField` 无清除按钮，清空长关键词需长按全选或逐字删除，交互与原版不一致 | ✅ 用 `TextField` 官方 `trailingIcon` 槽位，非空时渲染 `MiuixIcons.Clear`，点击 `setTextAndPlaceCursorAtEnd("")`；清空经既有 `snapshotFlow → resetForBlank()` 回引导页，与原版等价 |
+
+**改动要点（SearchScreen.kt 搜索框 :170-210）**
+1. 新增 import `top.yukonga.miuix.kmp.icon.extended.Clear`。
+2. `TextField` 新增 `trailingIcon`：仅 `textFieldState.text.isNotEmpty()` 时渲染清除按钮（`Box` + `Modifier.size(Dimens.TouchTarget)` + `clickable` + `Icon`）。
+3. 点击 `onClick = { textFieldState.setTextAndPlaceCursorAtEnd("") }`，复用既有文本监听链回到引导页。
+
+**动效 / 性能 / 可访问性影响**
+- 按压反馈复用 `Motion.press()` 弹簧缩放（0.85f→1f，`graphicsLayer` 只动 scaleX/scaleY），只动合成层 transform、不触发布局；`LocalReduceMotion` 静帧降级，无动画开销。
+- `remember { MutableInteractionSource() }` 每次组合仅创建一次；`collectIsPressedAsState()` 只在按压态翻转时重组；`if (text.isNotEmpty())` 门控避免空文本时的无效节点。
+- `contentDescription="清空搜索词"` + `role = Role.Button` 读屏语义；48dp `Dimens.TouchTarget` 命中区；`indication = null` 用自绘缩放替代系统涟漪。
+
+**假设与待确认**
+- 原版 `handleClearText` 显式 `onSubmit('')`；移植版以既有 `snapshotFlow → resetForBlank()` 达成同样「回引导页」结果，未新增 ViewModel 方法——属移植层等价实现，需真机确认清空后引导页状态与原版一致。
+- 图标采用 Miuix 内置 `MiuixIcons.Clear`（项目既有依赖），非上游 RN 图标资源；沿用项目设计语言，视觉非逐像素 1:1。
+- 交互方向已 1:1（非空显示 / 空隐藏），无其它待确认项。
+
+---
+
+## 上一轮执行状态（第八十一轮 · 搜索联想下拉从顶部展开/收起动效对齐原版 SearchTipList）
 
 > 对照上游 `lyswhut/lx-music-mobile` `components/SearchTipList/index.tsx` 的 `handleShow/handleHide` 做低风险动效对齐。
 > 仅修改 `SearchScreen.kt` 一个源码文件（+18/-5）；`scripts/selfcheck.py` 退出码 0；
