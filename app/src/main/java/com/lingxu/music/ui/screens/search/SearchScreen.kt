@@ -46,6 +46,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -244,22 +245,34 @@ fun SearchScreen(initialKeyword: String = "", viewModel: SearchViewModel = viewM
         Spacer(Modifier.height(8.dp))
 
         // 搜索联想下拉：位于输入框下方、结果列表之上；只在未搜索状态下出现。
-        // 此前只有进场淡入，点联想词/清空输入时整块直接从组合树移除（硬切），与全站其它
-        // 弹层的淡出语言不一致。这里把进/出统一交给 AnimatedVisibility：只动 alpha，不触发
-        // 布局；减弱动效时 0ms 静帧到位。退场期间 suggestions 通常已被清空，保留最后一版
-        // 非空词条，让淡出的是真实内容而不是一张空卡片。
+        // 对齐原版 SearchTipList/index.tsx 的 handleShow/handleHide：入场从顶部展开
+        // （translateY=-h/2 → 0、scaleY 0→1，300ms），退场反向收起。这里用合成层等价实现：
+        // transformOrigin 置顶 + scaleY 0→1 复刻「从输入框下缘垂落展开」，translateY 由
+        // 「置顶缩放」天然覆盖（无需测量高度），只动 transform/alpha、不触发布局；退出/进场
+        // 统一交给 AnimatedVisibility，减弱动效时 0ms 静帧到位。退场期间 suggestions 通常
+        // 已被清空，保留最后一版非空词条，让收起的是真实内容而不是一张空卡片。
         val suggestions = viewModel.suggestions
         val showSuggestions = suggestions.isNotEmpty() && !viewModel.hasSearched
         val reduceMotion = LocalReduceMotion.current
         val suggestionTransitionMs = if (reduceMotion) 0 else MotionBaseMs
         val lastSuggestions = remember { mutableStateOf<List<String>>(emptyList()) }
         if (showSuggestions) lastSuggestions.value = suggestions
+        val suggestionScale by animateFloatAsState(
+            targetValue = if (showSuggestions) 1f else 0f,
+            animationSpec = tween(durationMillis = suggestionTransitionMs),
+            label = "suggestionExpand",
+        )
         AnimatedVisibility(
             visible = showSuggestions,
             enter = fadeIn(tween(durationMillis = suggestionTransitionMs)),
             exit = fadeOut(tween(durationMillis = suggestionTransitionMs)),
         ) {
-            Column {
+            Column(
+                Modifier.graphicsLayer {
+                    scaleY = suggestionScale
+                    transformOrigin = TransformOrigin(0f, 0f)
+                }
+            ) {
                 GlassSurface(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(vertical = 2.dp)) {
                         lastSuggestions.value.forEach { word ->
