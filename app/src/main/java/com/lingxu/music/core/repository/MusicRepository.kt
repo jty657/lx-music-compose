@@ -5,6 +5,7 @@ import com.lingxu.music.LxApp
 import com.lingxu.music.core.engine.BuiltinSdkBridge
 import com.lingxu.music.core.engine.ScriptEngineManager
 import com.lingxu.music.core.engine.toOldMusicInfo
+import com.lingxu.music.core.model.CommentInfo
 import com.lingxu.music.core.model.LyricInfo
 import com.lingxu.music.core.model.MusicInfo
 import com.lingxu.music.core.model.SourceConst
@@ -303,5 +304,32 @@ class MusicRepository(
         return runCatching {
             sdk.getMusicDetailPageUrl(musicInfo.source, musicInfo.toOldMusicInfo())
         }.getOrNull()
+    }
+
+    // ================= 评论（对齐原版 screens/Comment）=================
+
+    /**
+     * 获取热门评论（对应原版 getHotComment）。
+     *
+     * 本地歌曲、聚合源没有评论接口，返回空结果由 UI 显示「暂无评论」。
+     * 用户音源场景下走内置 SDK（comment 模块与 musicUrl 解耦，不依赖 user_api 注入）。
+     */
+    suspend fun getHotComment(musicInfo: MusicInfo, page: Int, limit: Int = 20): CommentInfo {
+        if (musicInfo.source == SourceConst.LOCAL) return CommentInfo(source = musicInfo.source)
+        if (!sdk.isReady()) return CommentInfo(source = musicInfo.source)
+        return runCatching {
+            sdk.getHotComment(musicInfo.source, musicInfo.toOldMusicInfo(), page, limit)
+        }.getOrDefault(CommentInfo(source = musicInfo.source))
+    }
+
+    /**
+     * 获取最新评论（对应原版 getNewComment）。
+     */
+    suspend fun getComment(musicInfo: MusicInfo, page: Int, limit: Int = 20): CommentInfo {
+        if (musicInfo.source == SourceConst.LOCAL) return CommentInfo(source = musicInfo.source)
+        if (!sdk.isReady()) return CommentInfo(source = musicInfo.source)
+        return runCatching {
+            sdk.getComment(musicInfo.source, musicInfo.toOldMusicInfo(), page, limit)
+        }.getOrDefault(CommentInfo(source = musicInfo.source))
     }
 }

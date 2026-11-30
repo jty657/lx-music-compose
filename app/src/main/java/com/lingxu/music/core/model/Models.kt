@@ -252,3 +252,40 @@ data class ScriptMeta(
     val homepage: String = "",
     val version: String = "",
 )
+
+// ================= 评论（对齐原版 screens/Comment/utils.ts）=================
+
+/**
+ * 单条评论（对应原版 Comment 接口）。
+ *
+ * 原版 lx-music-mobile 的播放页/歌曲操作菜单提供「查看评论」入口，
+ * 通过 musicSdk[source].comment.getComment / getHotComment 拉取热评与最新评论。
+ * 移植版此前缺失该功能，这里补齐数据模型，供 Bridge / Repository / UI 共用。
+ */
+@Serializable
+data class Comment(
+    val id: String,
+    val text: String,
+    val userName: String,
+    val images: List<String> = emptyList(),
+    val location: String? = null,
+    val timeStr: String? = null,
+    val avatar: String? = null,
+    val userId: String? = null,
+    val likedCount: Int = 0,
+    val replyNum: Int = 0,
+    val reply: List<Comment> = emptyList(),
+)
+
+/**
+ * 评论分页结果（对应原版 CommentInfo 接口）。
+ */
+@Serializable
+data class CommentInfo(
+    val source: String,
+    val comments: List<Comment> = emptyList(),
+    val total: Int = 0,
+    val page: Int = 1,
+    val limit: Int = 20,
+    val maxPage: Int = 1,
+)

@@ -29,6 +29,8 @@ import com.lingxu.music.LxApp
 import com.lingxu.music.core.db.Playlist
 import com.lingxu.music.core.model.MusicInfo
 import com.lingxu.music.core.model.SourceConst
+import com.lingxu.music.ui.navigation.LocalNavigator
+import com.lingxu.music.ui.navigation.Screen
 import com.lingxu.music.ui.theme.Dimens
 import com.lingxu.music.ui.theme.LocalReduceMotion
 import com.lingxu.music.ui.theme.MotionFastMs
@@ -46,6 +48,7 @@ import top.yukonga.miuix.kmp.icon.extended.Blocklist
 import top.yukonga.miuix.kmp.icon.extended.Copy
 import top.yukonga.miuix.kmp.icon.extended.Layers
 import top.yukonga.miuix.kmp.icon.extended.Link
+import top.yukonga.miuix.kmp.icon.extended.Messages
 import top.yukonga.miuix.kmp.icon.extended.Play
 import top.yukonga.miuix.kmp.icon.extended.Playlist
 import top.yukonga.miuix.kmp.icon.extended.Reset
@@ -89,6 +92,7 @@ fun SongActionMenu(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val app = LxApp.app
+    val navigator = LocalNavigator.current
     // 二级面板：null = 主菜单；非空 = 「添加到我的列表」的歌单选择
     var pickingList by remember { mutableStateOf(false) }
     var lists by remember { mutableStateOf<List<Playlist>>(emptyList()) }
@@ -200,6 +204,24 @@ fun SongActionMenu(
                                 android.content.Intent.ACTION_VIEW,
                                 android.net.Uri.parse(url),
                             ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    }
+                }
+                // 查看评论（对齐原版 PlayDetail 的评论入口）：
+                // 原版在播放页「更多」按钮里提供评论入口，移植版在此前完全缺失该功能。
+                // 本地歌曲和聚合源没有评论接口，入口仍显示（点击后评论页会显示「暂无评论」），
+                // 避免用户不知道是"没有这个功能"还是"这首歌没评论"。
+                if (!isLocal) {
+                    MenuRow(MiuixIcons.Messages, "查看评论") {
+                        onDismiss()
+                        navigator.push(
+                            Screen.Comment(
+                                musicId = music.id,
+                                musicName = music.name,
+                                musicSinger = music.singer,
+                                source = music.source,
+                                songId = music.meta.songId,
+                            ),
                         )
                     }
                 }

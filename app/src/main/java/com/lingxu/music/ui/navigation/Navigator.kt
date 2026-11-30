@@ -39,6 +39,10 @@ sealed class Screen(val route: String) {
 
     /** 播放队列 */
     object PlayQueue : Screen("playQueue")
+
+    /** 评论页（携带目标歌曲信息） */
+    data class Comment(val musicId: String, val musicName: String, val musicSinger: String, val source: String, val songId: String) :
+        Screen("comment")
 }
 
 val LocalNavigator = staticCompositionLocalOf<Navigator> { error("No navigator found") }

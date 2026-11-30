@@ -72,6 +72,7 @@ import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
 import com.lingxu.music.LxApp
 import com.lingxu.music.core.model.MusicInfo
+import com.lingxu.music.core.model.MusicMeta
 import com.lingxu.music.ui.components.GlassContext
 import com.lingxu.music.ui.components.GlassHost
 import com.lingxu.music.ui.components.LocalGlass
@@ -88,6 +89,7 @@ import com.lingxu.music.ui.navigation.Screen
 import com.lingxu.music.ui.navigation.rememberNavigator
 import com.lingxu.music.ui.screens.favorite.FavoriteScreen
 import com.lingxu.music.ui.screens.board.BoardDetailScreen
+import com.lingxu.music.ui.screens.comment.CommentScreen
 import com.lingxu.music.ui.screens.home.HomeScreen
 import com.lingxu.music.ui.screens.mylist.MyListsScreen
 import com.lingxu.music.ui.screens.songlist.SongListDetailScreen
@@ -352,6 +354,18 @@ private fun MainScaffold(
                     )
                     is Screen.MyLists -> MyListsScreen()
                     is Screen.PlayQueue -> com.lingxu.music.ui.screens.playqueue.PlayQueueScreen()
+                    is Screen.Comment -> {
+                        // 从 Screen.Comment 携带的字段重建 MusicInfo：评论 API 只需要 source + songId + id，
+                        // 其余字段（音质、hash 等）不影响评论拉取。
+                        val music = MusicInfo(
+                            id = screen.musicId,
+                            name = screen.musicName,
+                            singer = screen.musicSinger,
+                            source = screen.source,
+                            meta = MusicMeta(songId = screen.songId),
+                        )
+                        CommentScreen(music = music)
+                    }
                 }
             }
         }

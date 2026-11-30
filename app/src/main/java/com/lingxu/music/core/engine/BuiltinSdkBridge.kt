@@ -6,6 +6,8 @@ import com.lingxu.music.core.crypto.CryptoUtils
 import com.lingxu.music.core.system.AppLog
 import com.lingxu.music.core.model.Board
 import com.lingxu.music.core.model.BoardDetail
+import com.lingxu.music.core.model.Comment
+import com.lingxu.music.core.model.CommentInfo
 import com.lingxu.music.core.model.LyricInfo
 import com.lingxu.music.core.model.MusicInfo
 import com.lingxu.music.core.model.SongListDetail
@@ -596,6 +598,95 @@ class BuiltinSdkBridge(context: Context) {
         } ?: return emptyList()
         val result = awaitPromise(promise)
         return withSdkThread { parseHotSearch(result, source) }
+    }
+
+    // ================= 评论（对齐原版 musicSdk[source].comment）=================
+
+    /**
+     * 获取热门评论（对应原版 music[source].comment.getHotComment）。
+     *
+     * 原版在播放页/歌曲操作菜单提供「查看评论」入口，通过 SDK 的 comment 模块拉取。
+     * 不是所有源都实现了 comment 模块：未实现时返回空结果，由 UI 静默降级显示「暂无评论」。
+     */
+    suspend fun getHotComment(source: String, oldInfo: JsonObject, page: Int, limit: Int = 20): CommentInfo {
+        val promise = withSdkThread {
+            val module = getModule(source) ?: return@withSdkThread null
+            val comment = module.getJSObject("comment") ?: return@withSdkThread null
+            val fn = comment.getJSFunction("getHotComment") ?: return@withSdkThread null
+            asPromise(callJSFunction(fn, arrayOf(oldInfo.toJsObject(), page, limit)))
+        } ?: return CommentInfo(source = source)
+        val result = runCatching { awaitPromise(promise) }.getOrNull()
+            ?: return CommentInfo(source = source)
+        return withSdkThread { parseComment(result, source) }
+    }
+
+    /**
+     * 获取最新评论（对应原版 music[source].comment.getComment）。
+     */
+    suspend fun getComment(source: String, oldInfo: JsonObject, page: Int, limit: Int = 20): CommentInfo {
+        val promise = withSdkThread {
+            val module = getModule(source) ?: return@withSdkThread null
+            val comment = module.getJSObject("comment") ?: return@withSdkThread null
+            val fn = comment.getJSFunction("getComment") ?: return@withSdkThread null
+            asPromise(callJSFunction(fn, arrayOf(oldInfo.toJsObject(), page, limit)))
+        } ?: return CommentInfo(source = source)
+        val result = runCatching { awaitPromise(promise) }.getOrNull()
+            ?: return CommentInfo(source = source)
+        return withSdkThread { parseComment(result, source) }
+    }
+
+    /** 解析 SDK 返回的评论列表（结构对齐原版 CommentInfo） */
+    private fun parseComment(raw: Any?, source: String): CommentInfo {
+        val obj = raw as? JSObject ?: return CommentInfo(source = source)
+        val context = jsContext ?: return CommentInfo(source = source)
+        val total = obj.getIntProperty("total") ?: 0
+        val page = obj.getIntProperty("page") ?: 1
+        val limit = obj.getIntProperty("limit") ?: 20
+        val maxPage = obj.getIntProperty("maxPage") ?: ((total + limit - 1) / limit.coerceAtLeast(1)).coerceAtLeast(1)
+        val comments = mutableListOf<Comment>()
+        (obj.getJSObject("comments") as? JSArray)?.let { arr ->
+            val len = context.length(arr)
+            for (i in 0 until len) {
+                val item = context.get(arr, i) as? JSObject ?: continue
+                comments.add(parseCommentItem(item, context))
+            }
+        }
+        return CommentInfo(source = source, comments = comments, total = total, page = page, limit = limit, maxPage = maxPage)
+    }
+
+    /** 解析单条评论（含楼中楼回复） */
+    private fun parseCommentItem(obj: JSObject, context: QuickJSContext): Comment {
+        val id = obj.getString("id") ?: ""
+        val text = obj.getString("text") ?: ""
+        val userName = obj.getString("userName") ?: ""
+        val images = mutableListOf<String>()
+        (obj.getJSObject("images") as? JSArray)?.let { arr ->
+            val len = context.length(arr)
+            for (i in 0 until len) {
+                (context.get(arr, i) as? String)?.let { images.add(it) }
+            }
+        }
+        val replies = mutableListOf<Comment>()
+        (obj.getJSObject("reply") as? JSArray)?.let { arr ->
+            val len = context.length(arr)
+            for (i in 0 until len) {
+                val replyItem = context.get(arr, i) as? JSObject ?: continue
+                replies.add(parseCommentItem(replyItem, context))
+            }
+        }
+        return Comment(
+            id = id,
+            text = text,
+            userName = userName,
+            images = images,
+            location = obj.getString("location"),
+            timeStr = obj.getString("timeStr"),
+            avatar = obj.getString("avatar"),
+            userId = obj.getString("userId"),
+            likedCount = obj.getIntProperty("likedCount") ?: 0,
+            replyNum = obj.getIntProperty("replyNum") ?: 0,
+            reply = replies,
+        )
     }
 
     // ================= 歌词 =================

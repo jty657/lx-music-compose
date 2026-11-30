@@ -1,0 +1,369 @@
+package com.lingxu.music.ui.screens.comment
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.lingxu.music.LxApp
+import com.lingxu.music.core.model.Comment
+import com.lingxu.music.core.model.MusicInfo
+import com.lingxu.music.core.model.MusicMeta
+import com.lingxu.music.core.model.SourceConst
+import com.lingxu.music.ui.components.BackIconButton
+import com.lingxu.music.ui.components.ContentMaxWidth
+import com.lingxu.music.ui.components.EmptyHint
+import com.lingxu.music.ui.components.FilterChip
+import com.lingxu.music.ui.components.GlassSurface
+import com.lingxu.music.ui.components.GlassTopBar
+import com.lingxu.music.ui.components.LoadMoreButton
+import com.lingxu.music.ui.components.LoadingHint
+import com.lingxu.music.ui.components.RetryHint
+import com.lingxu.music.ui.components.ReportScrollForMiniBar
+import com.lingxu.music.ui.components.TrackCover
+import com.lingxu.music.ui.navigation.LocalNavigator
+import com.lingxu.music.ui.theme.Dimens
+import com.lingxu.music.ui.theme.LocalReduceMotion
+import com.lingxu.music.ui.theme.Motion
+import com.lingxu.music.ui.theme.MotionIconFadeMs
+import com.lingxu.music.ui.theme.animateListItem
+import com.lingxu.music.ui.theme.isInDarkTheme
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.Messages
+import top.yukonga.miuix.kmp.icon.extended.Favorites
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+/**
+ * 评论页（对齐原版 screens/Comment/index.tsx）。
+ *
+ * 原版用 PagerView 左右滑动切换「热门评论 / 最新评论」两个 Tab；
+ * 移植版用顶部 FilterChip Tab + LazyColumn 实现，交互语言与搜索页一致。
+ *
+ * 评论数据通过 musicSdk[source].comment.getHotComment / getComment 拉取，
+ * 不是所有源都实现了 comment 模块：未实现时返回空结果，界面显示「暂无评论」。
+ *
+ * @param music 目标歌曲（由 SongActionMenu / PlayerScreen 传入）
+ */
+@Composable
+fun CommentScreen(
+    music: MusicInfo,
+    viewModel: CommentViewModel = viewModel(),
+) {
+    val navigator = com.lingxu.music.ui.navigation.LocalNavigator.current
+    val scrollState = rememberLazyListState()
+
+    // 首次进入时加载评论
+    LaunchedEffect(music.id) { viewModel.load(music) }
+
+    // 滚动上报：向下滚动隐藏迷你播放条
+    ReportScrollForMiniBar(scrollState)
+
+    ContentMaxWidth(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            // 顶栏：返回键 + 歌名
+            GlassTopBar {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    BackIconButton(onClick = { navigator.pop() })
+                    Column(Modifier.padding(start = 4.dp)) {
+                        Text(
+                            "评论",
+                            fontSize = MiuixTheme.textStyles.title1.fontSize,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            "${music.name} - ${music.singer}",
+                            fontSize = MiuixTheme.textStyles.footnote1.fontSize,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+
+            // Tab 切换：热门 / 最新
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = Dimens.PageH, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                FilterChip(
+                    label = "热门",
+                    selected = viewModel.currentTab == CommentTab.HOT,
+                    onClick = { viewModel.switchTab(CommentTab.HOT) },
+                )
+                FilterChip(
+                    label = "最新",
+                    selected = viewModel.currentTab == CommentTab.NEW,
+                    onClick = { viewModel.switchTab(CommentTab.NEW) },
+                )
+                Spacer(Modifier.weight(1f))
+                if (viewModel.total > 0) {
+                    Text(
+                        "共 ${viewModel.total} 条",
+                        fontSize = MiuixTheme.textStyles.footnote1.fontSize,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        modifier = Modifier.align(Alignment.CenterVertically),
+                    )
+                }
+            }
+
+            // 内容区
+            Box(Modifier.fillMaxSize()) {
+                val comments = viewModel.currentComments
+                when {
+                    viewModel.loading && comments.isEmpty() -> {
+                        LoadingHint(text = "正在加载评论…")
+                    }
+                    viewModel.errorMessage != null && comments.isEmpty() -> {
+                        RetryHint(
+                            text = viewModel.errorMessage!!,
+                            onClick = { viewModel.load(music) },
+                        )
+                    }
+                    comments.isEmpty() && viewModel.hasLoaded -> {
+                        EmptyHint(
+                            icon = MiuixIcons.Messages,
+                            text = if (music.source == SourceConst.LOCAL)
+                                "本地歌曲暂不支持评论"
+                            else "暂无评论",
+                        )
+                    }
+                    else -> {
+                        LazyColumn(
+                            state = scrollState,
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                                horizontal = Dimens.PageH,
+                                vertical = 4.dp,
+                            ),
+                        ) {
+                            items(
+                                items = comments,
+                                key = { it.id },
+                            ) { comment ->
+                                CommentItem(
+                                    comment = comment,
+                                    modifier = Modifier.animateListItem(),
+                                )
+                            }
+                            if (viewModel.hasMore) {
+                                item {
+                                    LoadMoreButton(
+                                        loading = viewModel.loading,
+                                        onClick = { viewModel.loadMore() },
+                                    )
+                                }
+                            }
+                            if (viewModel.errorMessage != null && comments.isNotEmpty()) {
+                                item {
+                                    RetryHint(
+                                        text = viewModel.errorMessage!!,
+                                        onClick = { viewModel.loadMore() },
+                                    )
+                                }
+                            }
+                            // 底部留白：避免最后一条评论被迷你播放条遮挡
+                            item { Spacer(Modifier.size(8.dp)) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * 单条评论卡片：头像 + 用户名 + 时间 + 正文 + 点赞数 + 楼中楼回复。
+ *
+ * 视觉层级与全站列表项一致：GlassSurface 卡片承载，圆角 [Dimens.CardCorner]，
+ * 按压缩放反馈与全站可点元素同一手感。
+ */
+@Composable
+private fun CommentItem(
+    comment: Comment,
+    modifier: Modifier = Modifier,
+) {
+    val reduceMotion = LocalReduceMotion.current
+    GlassSurface(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = Dimens.ItemGap),
+    ) {
+        Column(Modifier.padding(12.dp)) {
+            // 头像 + 用户名 + 时间
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CommentAvatar(comment.avatar, comment.userName)
+                Spacer(Modifier.size(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        comment.userName.ifBlank { "匿名用户" },
+                        fontSize = MiuixTheme.textStyles.body2.fontSize,
+                        color = MiuixTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (!comment.timeStr.isNullOrBlank() || !comment.location.isNullOrBlank()) {
+                        Text(
+                            buildString {
+                                comment.timeStr?.let { append(it) }
+                                if (!comment.timeStr.isNullOrBlank() && !comment.location.isNullOrBlank()) {
+                                    append(" · ")
+                                }
+                                comment.location?.let { append(it) }
+                            },
+                            fontSize = MiuixTheme.textStyles.footnote2.fontSize,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                // 点赞数
+                if (comment.likedCount > 0) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            MiuixIcons.Favorites,
+                            contentDescription = null,
+                            modifier = Modifier.size(14.dp),
+                            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.6f),
+                        )
+                        Spacer(Modifier.size(2.dp))
+                        Text(
+                            formatCount(comment.likedCount),
+                            fontSize = MiuixTheme.textStyles.footnote2.fontSize,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        )
+                    }
+                }
+            }
+            // 评论正文
+            if (comment.text.isNotBlank()) {
+                Spacer(Modifier.size(8.dp))
+                Text(
+                    comment.text,
+                    fontSize = MiuixTheme.textStyles.body1.fontSize,
+                    color = MiuixTheme.colorScheme.onSurface,
+                )
+            }
+            // 楼中楼回复
+            if (comment.reply.isNotEmpty()) {
+                Spacer(Modifier.size(8.dp))
+                comment.reply.take(3).forEach { reply ->
+                    ReplyItem(reply)
+                }
+                if (comment.reply.size > 3) {
+                    Text(
+                        "查看全部 ${comment.reply.size} 条回复",
+                        fontSize = MiuixTheme.textStyles.footnote1.fontSize,
+                        color = MiuixTheme.colorScheme.primary,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** 楼中楼回复项：缩进 + 用户名: 内容 */
+@Composable
+private fun ReplyItem(reply: Comment) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 2.dp),
+    ) {
+        Spacer(Modifier.size(12.dp))
+        Text(
+            buildString {
+                append(reply.userName.ifBlank { "匿名用户" })
+                append("：")
+                append(reply.text)
+            },
+            fontSize = MiuixTheme.textStyles.footnote1.fontSize,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** 评论头像：复用 TrackCover 的图片加载链路（HttpClient + LRU 缓存），圆形裁剪 */
+@Composable
+private fun CommentAvatar(url: String?, userName: String) {
+    val dark = isInDarkTheme()
+    val placeholder = userName.firstOrNull()?.uppercaseChar()?.toString() ?: "?"
+    // 有 URL 时用 TrackCover 加载（复用全站封面缓存与并发治理，零新增依赖）；
+    // 圆形裁剪：corner 传 999dp 等效全圆角。无 URL 时直接显示首字母占位。
+    if (!url.isNullOrBlank()) {
+        TrackCover(
+            url = url,
+            size = 36.dp,
+            corner = 999.dp,
+        )
+    } else {
+        Box(
+            Modifier
+                .size(36.dp)
+                .clip(CircleShape)
+                .background(
+                    if (dark) MiuixTheme.colorScheme.primary.copy(alpha = 0.25f)
+                    else MiuixTheme.colorScheme.primary.copy(alpha = 0.15f),
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                placeholder,
+                fontSize = MiuixTheme.textStyles.body2.fontSize,
+                color = MiuixTheme.colorScheme.primary,
+            )
+        }
+    }
+}
+
+/** 格式化点赞数：> 10000 显示为万 */
+private fun formatCount(count: Int): String =
+    if (count >= 10000) "${count / 10000}.${(count % 10000) / 1000}万" else count.toString()
