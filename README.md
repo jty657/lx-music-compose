@@ -8,7 +8,7 @@
 
 ## 本轮执行状态（第八十轮 · 歌单详情头部信息对齐：数据已解析却被丢弃）
 
-对照上游 `lyswhut/lx-music-mobile` `SonglistDetail/Header.tsx`，移植版 `SongListDetail` 模型早已含 `img/desc/author/playCount`、SDK 桥也已解析，但 `SongListDetailViewModel.load()` 只回传 `.list` 把头部丢弃——详情页无封面、无简介、无播放量。本轮仅修改 `SongListDetailScreen.kt` 一个源码文件（+100/-4）：ViewModel 改回传完整详情，Screen 新增 `SongListDetailHeader`（70dp 封面 + 播放量角标 + 歌单名 + 简介最多 4 行），角标复刻上游 opacity 0→1 渐显（240ms、`LocalReduceMotion` 静帧、`remember(info)` 首屏只播一次），复用 `TrackCover` 缓存与全站主题变量。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议。`scripts/selfcheck.py` 退出码 0；构建与云端结果见 [CHANGELOG.md](CHANGELOG.md) 本轮。详见 [ANALYSIS.md](ANALYSIS.md)。
+对照上游 `lyswhut/lx-music-mobile` `SonglistDetail/Header.tsx`，移植版 `SongListDetail` 模型早已含 `img/desc/author/playCount`、SDK 桥也已解析，但 `SongListDetailViewModel.load()` 只回传 `.list` 把头部丢弃——详情页无封面、无简介、无播放量。本轮仅修改 `SongListDetailScreen.kt` 一个源码文件（+100/-4）：ViewModel 改回传完整详情，Screen 新增 `SongListDetailHeader`（70dp 封面 + 播放量角标 + 歌单名 + 简介最多 4 行），角标复刻上游 opacity 0→1 渐显（240ms、`LocalReduceMotion` 静帧、`remember(info)` 首屏只播一次），复用 `TrackCover` 缓存与全站主题变量。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease` BUILD SUCCESSFUL（53s）；GitHub Actions「Build APK」Run `46485659703`（head_sha `c27cc2d`）`conclusion=success`（全步骤 success，产物 lingxu-music-apk）。已 commit 并推送 master，远端 SHA 校验一致（本地=API=ls-remote=`c27cc2d`）。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 上一轮执行状态（第七十九轮 · 播放页歌词上下缘渐隐：对齐原版 fadingEdgeLength）
 

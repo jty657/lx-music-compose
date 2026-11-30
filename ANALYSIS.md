@@ -9,8 +9,11 @@
 ## 本轮执行状态（第八十轮 · 歌单详情头部信息对齐：数据已解析却被丢弃）
 
 > 对照上游 `lyswhut/lx-music-mobile` `SonglistDetail/Header.tsx` 做低风险 UI 对齐。
-> 仅修改 `SongListDetailScreen.kt` 一个源码文件（+100/-4）；`scripts/selfcheck.py` 退出码 0；
-> 构建结果见 CHANGELOG 本轮「云端构建」小节。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。
+> 仅修改 `SongListDetailScreen.kt` 一个源码文件（+101/-4）；`scripts/selfcheck.py` 退出码 0；
+> 本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 53s`（48 tasks，仅既有 deprecation 警告）；
+> GitHub Actions「Build APK」Run `46485659703`（head_sha `c27cc2d5`）`conclusion=success`（全步骤 success，产物 lingxu-music-apk）。
+> 已拆为 2 个语义化 commit（`6c87254` feat 源码 / `c27cc2d` docs 文档）并推送 master，远端 SHA 校验一致。
+> 零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。
 
 **功能差异对比（歌单详情头部）**
 
