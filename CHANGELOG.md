@@ -4,7 +4,7 @@
 
 > 对照上游 lx-music-mobile 播放页常驻 `CommentBtn` 做低风险功能补齐，并做一处 UI 可发现性打磨。
 > 仅修改 `PlayerScreen.kt` 一个源码文件（+45/-4），`scripts/selfcheck.py` 退出码 0；
-> 本地 `assembleRelease`（Java 20 + platform 37.0）`BUILD SUCCESSFUL in 1m 51s`；云端构建由本轮推送触发。
+> 本地 `assembleRelease`（Java 20 + platform 37.0）`BUILD SUCCESSFUL in 1m 51s`；GitHub Actions「Build APK」Run `46447295608`（head_sha `8f330214`）`conclusion=success`（全步骤 success，产物 lingxu-music-apk 16.2MB）；已 commit 并推送 master，远端 SHA 校验一致。
 > 零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。
 
 ### 功能（播放页评论快捷入口）

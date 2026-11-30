@@ -8,7 +8,7 @@
 
 ## 本轮执行状态（第七十七轮 · 播放页补齐评论快捷入口 + 次控制行双侧渐隐）
 
-对照上游 `lyswhut/lx-music-mobile` 播放页常驻的 `CommentBtn`（横屏 Header / 竖屏 MoreBtn），移植版此前评论入口仅藏在歌曲长按菜单、播放页主界面一步不可达，本轮做低风险功能补齐 + UI 打磨，仅修改 `PlayerScreen.kt` 一个源码文件（+45/-4）：① **功能**：次控制行（分享与定时之间）新增评论图标键（`MiuixIcons.Messages`），点击复用既有 `Screen.Comment` 导航（AppRoot 已接线），传参与 `SongActionMenu` 逐字段一致，本地歌曲仍显示入口由评论页展示「暂无评论」；② **UI/动效**：新增评论键后次控制行共 8 键，补对称的左侧渐隐（原有仅右侧），`canScrollBackward` 驱动，两侧只在对应方向可滚动时出现、到端头淡出，只动 alpha、`derivedStateOf` 精准重组、`LocalReduceMotion` 静帧降级。评论键复用 `PlayerIconButton` 全套 48dp 热区、按压缩放、`Role.Button` 读屏语义。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（Java 20 + platform 37.0）`BUILD SUCCESSFUL in 1m 51s`；云端构建由本轮推送触发，结论与产物见本报告下方说明。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
+对照上游 `lyswhut/lx-music-mobile` 播放页常驻的 `CommentBtn`（横屏 Header / 竖屏 MoreBtn），移植版此前评论入口仅藏在歌曲长按菜单、播放页主界面一步不可达，本轮做低风险功能补齐 + UI 打磨，仅修改 `PlayerScreen.kt` 一个源码文件（+45/-4）：① **功能**：次控制行（分享与定时之间）新增评论图标键（`MiuixIcons.Messages`），点击复用既有 `Screen.Comment` 导航（AppRoot 已接线），传参与 `SongActionMenu` 逐字段一致，本地歌曲仍显示入口由评论页展示「暂无评论」；② **UI/动效**：新增评论键后次控制行共 8 键，补对称的左侧渐隐（原有仅右侧），`canScrollBackward` 驱动，两侧只在对应方向可滚动时出现、到端头淡出，只动 alpha、`derivedStateOf` 精准重组、`LocalReduceMotion` 静帧降级。评论键复用 `PlayerIconButton` 全套 48dp 热区、按压缩放、`Role.Button` 读屏语义。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（Java 20 + platform 37.0）`BUILD SUCCESSFUL in 1m 51s`；GitHub Actions「Build APK」Run `46447295608`（head_sha `8f330214`）`conclusion=success`（全步骤 success，含静态自检与 Build release APK，产物 lingxu-music-apk 16.2MB）。已 commit 并推送 master，远端 SHA 校验一致（本地=API=ls-remote=`8f330214`）。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 上一轮执行状态（第七十六轮 · 修复评论模块编译错误 + 不喜欢列表批量编辑）
 
