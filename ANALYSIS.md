@@ -6,6 +6,28 @@
 
 ---
 
+## 第八十三轮执行状态（音源页补齐原版 user_api_note 恶意脚本安全警示）
+
+> 对照上游 `lyswhut/lx-music-mobile` 音源管理弹窗 `UserApiEditModal/index.tsx:117-119` 与文案 `lang/zh-cn.json:491`（`user_api_note`）做低风险功能/文案对齐，并按任务「优化美化 UI 与动效」要求做一处一次性淡入打磨。仅修改 `SourceScreen.kt` 一个源码文件（+19/-0）。
+
+**功能差异对比（音源安全警示）**
+
+| 现象 | 上游 `lyswhut/lx-music-mobile` | 移植版改动前 | 本轮处理 |
+|---|---|---|---|
+| 音源列表下方安全提示 | `UserApiEditModal/index.tsx:117-119` 常驻 `user_api_note`：`提示：虽然我们已经尽可能地隔离了脚本的运行环境，但导入包含恶意行为的脚本仍可能会影响你的系统，请谨慎导入。` | `SourceScreen.kt:171` 注释声称对齐 `user_api_readme + FAQ + user_api_note`，实际只渲染 readme 前缀 + FAQ 按钮，note 缺失 | ✅ FAQ 行下方 1:1 补齐该提示，`footnote1` + `onSurfaceVariantSummary`，与 readme 同语言 |
+
+**改动要点**：`noteAppeared`（`remember` + `LaunchedEffect(Unit)` 触发一次）驱动 `AnimatedVisibility(enter = fadeIn(tween(if (reduceMotion) 0 else MotionFastMs)))`，只动 alpha、不触发布局；关动画静帧直达。全部复用文件既有 import（`AnimatedVisibility`/`fadeIn`/`tween`/`MotionFastMs`/`LocalReduceMotion`/`remember`/`LaunchedEffect`/`mutableStateOf`），零新增依赖、零新增 import。
+
+**假设与待确认**
+- 文案 1:1 复刻上游简体中文；移植版无 i18n 框架，与全站其余文案一致硬编码中文，未引入多语言依赖（避免重依赖）。
+- 原版该提示为静态文本无动画；本轮加 160ms 一次性淡入属低风险动效打磨（纯 alpha + 静帧降级），视觉语义不变，若需严格静态可去掉 `AnimatedVisibility` 包裹。
+- 第二候选点「URL 导入失败后输入被清空、无法重试」（上游 `ScriptImportOnline.tsx:82-106` 失败保留 URL 可改后重试；移植版 `SourceScreen.kt:414-426` 点击即关窗清空）涉及 ViewModel 结果信号 + Screen 按结果关窗，属状态管理改动，按「小步低风险」本轮跳过，记入待确认。
+- 高价值差异项（`isS2t` 简繁歌词、蓝牙歌词、`isAgreePact` 协议弹窗、明暗分设皮肤）为中高风险或需产品/法务确认，按默认策略跳过并记录。
+
+**验证**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 26s`（48 tasks，APK 19MB，仅既有 deprecation 警告）；GitHub Actions「Build APK」Run `46514218735`（head_sha `e4ffe7a`）`conclusion=success`（全 12 步骤 success，产物 lingxu-music-apk 16.2MB）。已 commit 并推送 master，远端 SHA 校验一致（本地=API=ls-remote=`e4ffe7a`）。
+
+---
+
 ## 本轮执行状态（第八十二轮 · 搜索框补齐一键清除按钮：对齐原版 SearchInput clearBtn）
 
 > 对照上游 `lyswhut/lx-music-mobile` `SearchInput.tsx`（`handleClearText`）与通用 `Input.tsx`（`clearBtn`，`:124-127`）做低风险功能补齐。

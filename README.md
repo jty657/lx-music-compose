@@ -6,7 +6,11 @@
 
 ---
 
-## 本轮执行状态（第八十二轮 · 搜索框补齐一键清除按钮：对齐原版 SearchInput clearBtn）
+## 本轮执行状态（第八十三轮 · 音源页补齐原版 user_api_note 恶意脚本安全警示）
+
+对照上游 `lyswhut/lx-music-mobile` 音源弹窗 `UserApiEditModal/index.tsx:117-119`（文案 `lang/zh-cn.json:491` 的 `user_api_note`）——原版在音源列表下方常驻「导入包含恶意行为的脚本仍可能影响系统，请谨慎导入」的安全警示；移植版 `SourceScreen.kt` 注释虽声称对齐 readme+FAQ+note，实际只渲染了 readme + FAQ，漏掉 note，用户导入第三方脚本时看不到风险提示。本轮仅修改 `SourceScreen.kt` 一个源码文件（+19/-0）：1:1 复刻原版文案，字号/次要色沿用与 readme 相同的设计语言（`footnote1` + `onSurfaceVariantSummary`），一次性 alpha 淡入复用全站 `reduceMotion` 静帧降级（`MotionFastMs`，只动 alpha、不触发布局）。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界/ViewModel/导入逻辑。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 26s`（48 tasks，APK 19MB，仅既有 deprecation 警告）；GitHub Actions「Build APK」Run `46514218735`（head_sha `e4ffe7a`）`conclusion=success`（全 12 步骤 success，产物 lingxu-music-apk 16.2MB）。已 commit 并推送 master，远端 SHA 校验一致（本地=API=ls-remote=`e4ffe7a`）。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
+
+## 上一轮执行状态（第八十二轮 · 搜索框补齐一键清除按钮：对齐原版 SearchInput clearBtn）
 
 对照上游 `lyswhut/lx-music-mobile` 搜索输入框 `SearchInput.tsx`（`handleClearText` 清空文本并 `onSubmit('')`）与通用 `Input.tsx` 的 `clearBtn`（`Input.tsx:124-127`）——输入非空时框尾显示一键清除按钮，移植版此前只能长按全选再逐字删除。本轮仅修改 `SearchScreen.kt` 一个源码文件（+37/-0）：用 Miuix `TextField` 官方 `trailingIcon` 槽位，非空时渲染 `MiuixIcons.Clear`（`contentDescription="清空搜索词"`、`Role.Button` 读屏语义、48dp `Dimens.TouchTarget` 热区），点击 `setTextAndPlaceCursorAtEnd("")` 触发既有 `snapshotFlow { text }` → `resetForBlank()` 回到引导页，与原版 `handleClearText → onSubmit('')` 行为等价；按压反馈复用 `Motion.press()` 弹簧缩放（0.85f，只动 transform），`LocalReduceMotion` 静帧降级。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界/ViewModel。`scripts/selfcheck.py` 退出码 0；GitHub Actions「Build APK」Run `46506007725`（head_sha `3bface0`）`conclusion=success`（全 12 步骤 success，含静态自检与 Build release APK，产物 lingxu-music-apk）。已 commit 并推送 master，远端 SHA 校验一致。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
 

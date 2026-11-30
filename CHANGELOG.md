@@ -1,5 +1,31 @@
 # 更新日志
 
+## 第八十三轮：音源页补齐原版 user_api_note 恶意脚本安全警示（本次）
+
+> 对照上游 `lyswhut/lx-music-mobile` 音源弹窗 `UserApiEditModal/index.tsx:117-119`（`user_api_note`）做低风险功能/文案对齐。
+> 仅修改 `SourceScreen.kt` 一个源码文件（+19/-0）；`scripts/selfcheck.py` 退出码 0；构建结果见本轮「云端构建」小节。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界/ViewModel/导入逻辑。
+
+### 功能（安全警示）
+- **问题**：原版音源弹窗在列表下方常驻 `user_api_note`「提示：虽然我们已经尽可能地隔离了脚本的运行环境，但导入包含恶意行为的脚本仍可能会影响你的系统，请谨慎导入。」（`lang/zh-cn.json:491`）；移植版 `SourceScreen.kt:171` 注释声称对齐 `user_api_readme + FAQ + user_api_note`，但只渲染了 readme 前缀 + FAQ 按钮，漏实现 note——导入第三方脚本时用户看不到恶意脚本风险提示。
+- **处理**：在 FAQ 行下方补齐该提示（1:1 文案），`footnote1` 字号 + `onSurfaceVariantSummary` 次要色，与上方 readme 同一设计语言、`fillMaxWidth` 自适应宽度。
+
+### 动效 / 可访问性
+- 一次性 alpha 淡入（0→1，`MotionFastMs` 160ms 量级），复用全站 `LocalReduceMotion` 开关：关动画时 `tween(0)` 静帧直达；`AnimatedVisibility + fadeIn` 均为文件既有 import，零新增 import。
+- 只动 alpha（合成层）、不触发布局、不拦截手势；`noteAppeared` 用 `remember` + `LaunchedEffect(Unit)` 保证每次进入音源页只淡入一次。
+
+### 假设与待确认
+- 文案 1:1 复刻上游简体中文；本项目无多语言框架，与全站其余文案一致采用硬编码中文，未引入 i18n（避免重依赖）。
+- 原版该提示为静态常驻文本、无入场动画；本轮加 160ms 一次性淡入属「动效优化」的低风险打磨（纯 alpha、静帧降级），视觉语义不变。若需严格静态可去掉 `AnimatedVisibility` 包裹。
+- 高价值差异项（`isS2t` 简繁歌词、蓝牙歌词、`isAgreePact` 协议弹窗、明暗分设皮肤）仍为中高风险或需产品/法务确认，按默认策略跳过并记录（详见 `ANALYSIS.md`）。
+
+### 云端构建
+- GitHub Actions「Build APK」Run `46514218735`（`https://github.com/jty657/lx-music-compose/actions/runs/46514218735`），head_sha `e4ffe7a6cfc82deb3b882023686e90dbdcabbfdf`，`status=completed`、`conclusion=success`。
+- 全 12 步骤 success：Set up job / Checkout / Set up JDK 21 / Setup Android SDK / Grant execute permission / **Static self-check (Kotlin sources)** / **Build release APK (debug-signed)** / Rename APK / Upload APK artifact / Post Set up JDK 21 / Post Checkout / Complete job。
+- 产物 `lingxu-music-apk`（16,235,841 bytes）。本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 26s`（APK 19MB）。
+- 提交 `e4ffe7a`（feat 源码）+ 本 docs 提交已推送 master；`git ls-remote` 远端 SHA = API head SHA = 本地 HEAD；推送凭证仅临时用于 URL 嵌令牌，remote 保持干净 https 地址，未写入仓库文件。
+
+---
+
 ## 第八十二轮：搜索框补齐一键清除按钮：对齐原版 SearchInput clearBtn（本次）
 
 > 对照上游 `lyswhut/lx-music-mobile` `SearchInput.tsx` / `Input.tsx` 的 `clearBtn` 做低风险功能补齐。
