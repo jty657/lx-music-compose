@@ -1,6 +1,30 @@
 # 更新日志
 
-## 第七十九轮：播放页歌词上下缘渐隐（对齐原版 fadingEdgeLength）（本次）
+## 第八十轮：歌单详情头部信息对齐（数据已解析却被丢弃）（本次）
+
+> 对照上游 `lyswhut/lx-music-mobile` `SonglistDetail/Header.tsx` 做低风险 UI 补齐。
+> 仅修改 `SongListDetailScreen.kt` 一个源码文件（+100/-4）；`scripts/selfcheck.py` 退出码 0；
+> 构建结果见本轮「云端构建」小节。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。
+
+### 功能 / UI（歌单详情头部）
+- **问题**：`SongListDetail` 模型已含 `img/desc/author/playCount`，`BuiltinSdkBridge.parseSongListDetail()` 已解析、`MusicRepository` 已原样返回，但 `SongListDetailViewModel.load()` 只回传 `.list`，头部字段在 UI 层被丢弃——详情页顶栏后直接是「播放全部/收藏歌单」，无封面、无简介、无播放量，视觉层级缺失。
+- **处理**：ViewModel `load()` 回调 `(List<MusicInfo>, String?)` → `(SongListDetail, String?)`，成功回传完整详情、失败回传空壳；Screen 新增 `listInfo` 状态（仅首屏成功写入，翻页不覆盖）；新增私有 `SongListDetailHeader` 展示 70dp 封面（`TrackCover`）+ 播放量角标（黑底半透明、白字、单行省略）+ 歌单名（单行省略）+ 简介（最多 4 行省略，对齐上游 `numberOfLines=4`）。
+
+### 动效 / 可访问性
+- 播放量角标复刻上游 `CountText` 的 opacity 0→1 入场：`animateFloatAsState` + `MotionBaseMs`(240ms) 对齐上游 250ms 量级，只动 alpha（合成层）、不触发布局；`LocalReduceMotion` 时 `tween(0)` 静帧；`remember(info)` 使动画只在首屏数据到位时起播一次、翻页不重播。
+- 角标补 `contentDescription="播放量 N"` 读屏语义；标题/简介/播放量均单行或最多 4 行省略，长文本不撑高列表；简介色取 `onSurfaceVariantSummary` 自适应明暗。
+- `TrackCover` 复用既有 LRU 缓存/并发门控/淡入，无新增网络请求/协程/IO/偏好键/依赖；头部数据来自首屏已有响应。
+
+### 假设与待确认
+- 上游 `CountText` 入场含 translateY 10→0，本轮保守只做 opacity 渐显（纯 alpha、更低风险）；封面圆角沿用项目 `Dimens.CornerS`(8dp) 而非上游 4dp（沿用现有设计语言）。两项为视觉细节，需产品确认是否严格 1:1。
+- 高价值差异项（`isS2t` 简繁歌词、蓝牙歌词、`isAgreePact` 协议弹窗、明暗分设皮肤）为中高风险或需产品/法务确认，按默认策略跳过并记录（详见 `ANALYSIS.md`）。
+
+### 云端构建
+- 待推送后填入 GitHub Actions 运行结果。
+
+---
+
+## 第七十九轮：播放页歌词上下缘渐隐（对齐原版 fadingEdgeLength）
 
 > 对照上游 `lyswhut/lx-music-mobile` 歌词列表 `fadingEdgeLength={100}`（`Vertical/Lyric.tsx:326`）做低风险 UI 对齐。
 > 仅修改 `PlayerScreen.kt` 一个源码文件（+35）；`scripts/selfcheck.py` 退出码 0；
