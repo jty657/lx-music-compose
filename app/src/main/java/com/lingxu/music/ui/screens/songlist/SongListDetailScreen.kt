@@ -1,6 +1,10 @@
 package com.lingxu.music.ui.screens.songlist
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,7 +24,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -31,6 +38,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.lingxu.music.LxApp
 import com.lingxu.music.core.model.appendDistinctById
 import com.lingxu.music.core.model.MusicInfo
+import com.lingxu.music.core.model.SongListDetail
 import com.lingxu.music.core.model.SourceConst
 import com.lingxu.music.ui.components.BackIconButton
 import com.lingxu.music.ui.components.ContentMaxWidth
@@ -47,7 +55,9 @@ import com.lingxu.music.ui.components.rememberSavedLazyListState
 import com.lingxu.music.ui.navigation.LocalNavigator
 import com.lingxu.music.ui.navigation.LocalSaveScrollLocation
 import com.lingxu.music.ui.theme.Dimens
+import com.lingxu.music.ui.theme.LocalReduceMotion
 import com.lingxu.music.ui.theme.Motion
+import com.lingxu.music.ui.theme.MotionBaseMs
 import com.lingxu.music.ui.theme.animateListItem
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -81,6 +91,9 @@ fun SongListDetailScreen(
     var hasMore by remember { mutableStateOf(true) }
     var page by remember { mutableStateOf(1) }
     var error by remember { mutableStateOf<String?>(null) }
+    // 歌单头部信息（封面/简介/作者/播放量）：上游 Header 完整展示，移植版此前只回传 .list 把头部丢弃。
+    // 仅 UI 展示用，翻页时不覆盖首屏已拿到的头部（listInfo 只由 page 1 的结果写入）。
+    var listInfo by remember { mutableStateOf<SongListDetail?>(null) }
     // 收藏状态：收藏成功后立即变为「已收藏」，避免用户重复点击反复走一次全量同步。
     // 以 myListsRepository 的列表快照为准（同一歌单已有对应 sourceListId 的本地列表即视为已收藏）。
     val myLists by LxApp.app.myListsRepository.lists.collectAsState()
@@ -108,9 +121,12 @@ fun SongListDetailScreen(
         val reqId = ++requestId
         loading = true
         error = null
-        viewModel.load(source, id, next) { list, message ->
+        viewModel.load(source, id, next) { detail, message ->
             if (reqId != requestId) return@load
             error = message
+            // 头部只在首屏写入，避免翻页返回的首页级信息覆盖或重复触发渐显。
+            if (next == 1 && message == null) listInfo = detail
+            val list = detail.list
             musicList = if (next == 1) list else musicList.appendDistinctById(list) { it.id }
             hasMore = list.isNotEmpty()
             if (message == null) page = next
@@ -137,6 +153,10 @@ fun SongListDetailScreen(
                 .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
         ) {
         Spacer(Modifier.size(8.dp))
+
+        // 歌单头部（对齐上游 SonglistDetail/Header.tsx）：70dp 封面 + 播放量角标 + 歌单名 + 简介。
+        // 数据来自 getSongListDetail，首屏成功后写入 listInfo；加载中/失败时不渲染，不阻塞列表。
+        listInfo?.let { SongListDetailHeader(info = it, fallbackName = name) }
 
         Row {
             // 列表尚未加载完成时禁用「播放全部」，避免空列表点击无任何反馈
@@ -294,13 +314,90 @@ fun SongListDetailScreen(
     }
 }
 
+/**
+ * 歌单详情头部（对齐上游 SonglistDetail/Header.tsx）：
+ * 70dp 封面 + 播放量角标（黑底半透明、底部圆角、白字）+ 歌单名 + 简介（最多 4 行）。
+ *
+ * 播放量角标复刻上游 CountText 的 opacity 0→1 入场：250ms（MotionBaseMs），
+ * 只动 alpha（合成层），不触发布局；系统「减弱动效」时 tween(0) 静帧到位。
+ * 角标用 info 作为 key 的 remember 只在首屏数据到位时起播一次，翻页不重播。
+ *
+ * 数据安全性：img/desc/playCount 均为用户/上游不可控文本，统一单行或最多 4 行省略，
+ * 避免长文本撑高列表；纯 UI 展示，不参与播放/路由/状态管理。
+ */
+@Composable
+private fun SongListDetailHeader(info: SongListDetail, fallbackName: String) {
+    val reduceMotion = LocalReduceMotion.current
+    val playCount = info.playCount
+    // 角标渐显：本 Composable 只在首屏 listInfo 到位后由调用点渲染一次，
+    // 用 key 为 info 的 remember 保证动画只起播一次，减弱动效时静帧。
+    var appeared by remember(info) { mutableStateOf(false) }
+    LaunchedEffect(info) { appeared = true }
+    val alpha by animateFloatAsState(
+        targetValue = if (appeared) 1f else 0f,
+        animationSpec = tween(if (reduceMotion) 0 else MotionBaseMs),
+        label = "songlistHeaderFade",
+    )
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+    ) {
+        // 封面：TrackCover 自带 LRU 缓存/并发门控/淡入，url 为空时渲染占位音符。
+        Box(modifier = Modifier.size(70.dp)) {
+            TrackCover(url = info.img, size = 70.dp, corner = Dimens.CornerS)
+            if (!playCount.isNullOrBlank()) {
+                Text(
+                    playCount,
+                    fontSize = MiuixTheme.textStyles.footnote1.fontSize,
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .fillMaxWidth()
+                        .graphicsLayer(alpha = alpha)
+                        .background(Color.Black.copy(alpha = 0.5f))
+                        .padding(horizontal = 3.dp, vertical = 1.dp)
+                        // 读屏播报「播放量 N」，与视觉文案一致。
+                        .semantics { contentDescription = "播放量 $playCount" },
+                )
+            }
+        }
+        Spacer(Modifier.size(10.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                info.name.ifBlank { fallbackName },
+                fontSize = MiuixTheme.textStyles.body1.fontSize,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            val desc = info.desc
+            if (!desc.isNullOrBlank()) {
+                Spacer(Modifier.size(2.dp))
+                Text(
+                    desc,
+                    fontSize = MiuixTheme.textStyles.footnote1.fontSize,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    // 对齐上游 numberOfLines=4：简介可能很长，限 4 行省略避免撑高列表。
+                    maxLines = 4,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
 class SongListDetailViewModel : ViewModel() {
-    fun load(source: String, id: String, page: Int, onResult: (List<MusicInfo>, String?) -> Unit) {
+    fun load(source: String, id: String, page: Int, onResult: (SongListDetail, String?) -> Unit) {
         viewModelScope.launch {
             runCatching {
-                LxApp.app.musicRepository.getSongListDetail(source, id, page).list
+                // 回传完整详情（含 img/desc/author/playCount 头部字段），不再只取 .list 丢弃头部。
+                LxApp.app.musicRepository.getSongListDetail(source, id, page)
             }.onSuccess { onResult(it, null) }
-                .onFailure { onResult(emptyList(), it.message ?: "加载失败") }
+                .onFailure { onResult(SongListDetail(source = source, id = id), it.message ?: "加载失败") }
         }
     }
 
