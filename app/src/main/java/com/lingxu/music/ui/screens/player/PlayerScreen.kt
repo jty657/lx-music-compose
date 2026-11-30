@@ -1091,6 +1091,41 @@ private fun LyricView(
             item { Spacer(Modifier.height(edgePad)) }
         }
 
+        // 原版 Vertical/Lyric.tsx 的 fadingEdgeLength={100}：歌词列表上下缘柔和淡出，
+        // 滚出视区的歌词不再在容器边界被硬切断。历史多轮以「Modifier.fadingEdge 为实验性
+        // API、本地无法编译验证」为由跳过；这里改用稳定的 Box + verticalGradient 遮罩，
+        // 视觉等价且不触碰任何实验 API。
+        // - 纯绘制层：无 pointerInput/clickable，点击与滚动照常穿透到 LazyColumn，
+        //   点歌词跳转、手动回看、自动跟随均不受影响；
+        // - 只覆盖上下缘，中间视区无遮挡；高度取 100dp 并在窄屏收至 25% 视高以内，
+        //   避免横屏/小窗下遮住大半歌词（保守低风险）；
+        // - 静态视觉遮罩而非动画，无需 LocalReduceMotion 降级；底色取 colorScheme.surface
+        //   自适应明暗，与同页次控制行/播放模式行的渐隐语言一致。
+        val edgeFadeBg = MiuixTheme.colorScheme.surface
+        val edgeFadeH = 100.dp.coerceAtMost(maxHeight * 0.25f)
+        Box(
+            Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .height(edgeFadeH)
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(edgeFadeBg, androidx.compose.ui.graphics.Color.Transparent),
+                    ),
+                ),
+        )
+        Box(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(edgeFadeH)
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(androidx.compose.ui.graphics.Color.Transparent, edgeFadeBg),
+                    ),
+                ),
+        )
+
         // 原版 PlayLine：手动回看时叠加一条虚线刻度 + 该句时间戳 + 跳转按钮。
         // 只动 alpha 淡入淡出（transform/opacity 类），不触发列表重新布局；
         // 系统要求减弱动效时瞬时到位，避免滚动回看时反复淡变干扰阅读。

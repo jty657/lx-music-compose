@@ -6,7 +6,35 @@
 
 ---
 
-## 本轮执行状态（第七十八轮 · 评论页功能对齐：Tab 各自总数 + 右上角刷新键）
+## 本轮执行状态（第七十九轮 · 播放页歌词上下缘渐隐：对齐原版 fadingEdgeLength）
+
+> 对照上游 `lyswhut/lx-music-mobile` 歌词列表 `fadingEdgeLength={100}`（`Vertical/Lyric.tsx:326`）做低风险 UI 对齐。
+> 仅修改 `PlayerScreen.kt` 一个源码文件（+35）；`scripts/selfcheck.py` 退出码 0；
+> 本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 1m 51s`（48 tasks，APK 19MB，无警告）；
+> 云端构建结果见 CHANGELOG 本轮「云端构建」小节。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。
+
+**功能差异对比（歌词上下缘渐隐）**
+
+| 上游 lx-music-mobile | 移植版改动前 | 本轮处理 |
+|---|---|---|
+| `Vertical/Lyric.tsx:326` FlatList `fadingEdgeLength={100}`，歌词滚出视区时上下缘柔和淡出 | `LyricView` 的 `LazyColumn` 无渐隐， lyric 在容器边界被硬切；历史多轮以实验性 API 跳过 | ✅ 用稳定 `Box + Brush.verticalGradient` 静态遮罩实现，视觉等价，不碰实验 API |
+
+**改动要点**
+1. `LyricView` 的 `BoxWithConstraints` 内、`LazyColumn` 之后叠顶部/底部两层渐隐 Box：`surface → Transparent` / `Transparent → surface`。
+2. 高度 `100.dp.coerceAtMost(maxHeight * 0.25f)`，窄屏降级；底色 `colorScheme.surface` 自适应明暗。
+3. 遮罩无 `pointerInput`/`clickable`，点击与滚动穿透；静态遮罩无动画、无需 `LocalReduceMotion`。
+
+**动效 / 性能 / 可访问性影响**
+- 纯合成层 alpha 绘制，不触发布局、不拦截手势、无 IO、无新增协程/偏好键/依赖；点歌词跳转与自动跟随行为不变。
+- 静态视觉遮罩而非动画，天然满足减弱动效要求；中间视区无遮挡，读屏无新增语义节点。
+
+**假设与待确认**
+- 原版 100 为 dp，遮罩取 100dp 对齐；窄屏收至 25% 视高是保守调整（无现成 token，沿用默认策略）。
+- 高价值差异项（`isS2t`/蓝牙歌词/协议弹窗/明暗分设皮肤）为中高风险或需产品法务确认，按默认策略跳过并记录。
+
+---
+
+## 上一轮执行状态（第七十八轮 · 评论页功能对齐：Tab 各自总数 + 右上角刷新键）
 
 > 对照上游 `lyswhut/lx-music-mobile` 评论页 `Comment/index.tsx` 做低风险功能补齐，延续上一轮「评论快捷入口」。
 > 修改 `CommentScreen.kt` / `CommentViewModel.kt` 两个源码文件（+74/-13）；`scripts/selfcheck.py` 退出码 0；
