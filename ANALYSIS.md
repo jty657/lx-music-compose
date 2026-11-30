@@ -6,7 +6,41 @@
 
 ---
 
-## 本轮执行状态（第七十六轮 · 修复评论模块编译错误 + 不喜欢列表批量编辑）
+## 本轮执行状态（第七十七轮 · 播放页补齐评论快捷入口 + 次控制行双侧渐隐）
+
+> 对照上游 `lyswhut/lx-music-mobile` 播放页常驻评论入口做低风险功能补齐，并做一处 UI 可发现性打磨。
+> 仅修改 `PlayerScreen.kt` 一个源码文件（+45/-4）；`scripts/selfcheck.py` 退出码 0；
+> 本地 `assembleRelease`（Java 20 + platform 37.0）`BUILD SUCCESSFUL in 1m 51s`；云端构建由本轮推送触发。
+> 零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。
+
+**功能差异对比（播放页评论入口）**
+
+| 上游 lx-music-mobile | 移植版改动前 | 本轮处理 |
+|---|---|---|
+| `src/screens/PlayDetail/Horizontal/components/CommentBtn.tsx` 与 `Vertical/Player/components/MoreBtn/CommentBtn.tsx` 常驻 `CommentBtn`（`icon="comment"` → `pushCommentScreen`） | 评论入口仅在 `SongActionMenu.kt:215` 歌曲长按菜单「查看评论」，播放页主界面无法一步到达 | ✅ 次控制行新增 `MiuixIcons.Messages` 评论键，点击 push `Screen.Comment`（AppRoot:357 已接线），传参与菜单入口逐字段一致 |
+
+**改动要点**
+
+1. import `MiuixIcons.Messages`；次控制行（分享之后、定时之前）插入评论 `PlayerIconButton`，`contentDescription="查看评论"`。
+2. 复用既有 `Screen.Comment`（AppRoot 重建 MusicInfo 仅需 id/name/singer/source/songId，评论 API 用 source+songId），零新增路由/ViewModel/协程。
+3. 次控制行注释 7 键→8 键；新增对称左侧渐隐（`canScrollBackward` + `AnimatedVisibility` + `fadeIn/fadeOut(tween(if (reduceMotion) 0 else MotionFastMs))`），底色 `colorScheme.surface`，gradient 方向与右侧相反。
+
+**动效 / 性能 / 可访问性影响**
+
+- 评论键复用 `PlayerIconButton`：48dp 热区、按压缩放 0.88（`Motion.press()`）、图标 `Crossfade` 淡变，`Role.Button` + `contentDescription` 读屏语义；全部 `LocalReduceMotion` 静帧降级。
+- 双侧渐隐只动 alpha（合成层）、不触发布局；`derivedStateOf` 使重组仅在滚动布尔翻转时发生；渐隐层无语义、读屏不播报。
+- 零新增协程/IO/偏好键；居中状态下（8 键不溢出）渐隐均不显示，观感与改动前一致。
+
+**假设与待确认**
+
+- 上游评论入口无条件渲染（本地歌曲由评论页展示「暂无评论」），本轮沿用；冷启动空态点击无副作用。
+- 左侧渐隐底色取 `colorScheme.surface`，与同页播放模式行、设置页定时行既有渐隐一致；`theme.dynamicBg` 光晕区仍为 surface 底。
+- 视觉沿用 Miuix 主题变量与 LX Music 交互习惯；依赖/重构按默认策略：零新增依赖、未升级依赖、未改锁文件、未做大范围重构。
+- 高价值差异项（`isS2t` 简繁歌词、蓝牙歌词、`isAgreePact` 协议弹窗、明暗分设皮肤）为中高风险或需产品/法务确认，按默认策略跳过并记录（详见 `02` 清单与下文各轮）。
+
+---
+
+## 上一轮执行状态（第七十六轮 · 修复评论模块编译错误 + 不喜欢列表批量编辑）
 
 > 对比上游 lx-music-mobile v1.9.4 做低风险功能补齐，并修复上一提交遗留的阻塞性编译错误。
 > 共修改 5 个源码文件（+79/-7），拆为 2 个语义化 commit：`52d37bb`（fix 基线编译）、`cf688c4`（feat 功能）。

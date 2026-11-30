@@ -6,7 +6,11 @@
 
 ---
 
-## 本轮执行状态（第七十六轮 · 修复评论模块编译错误 + 不喜欢列表批量编辑）
+## 本轮执行状态（第七十七轮 · 播放页补齐评论快捷入口 + 次控制行双侧渐隐）
+
+对照上游 `lyswhut/lx-music-mobile` 播放页常驻的 `CommentBtn`（横屏 Header / 竖屏 MoreBtn），移植版此前评论入口仅藏在歌曲长按菜单、播放页主界面一步不可达，本轮做低风险功能补齐 + UI 打磨，仅修改 `PlayerScreen.kt` 一个源码文件（+45/-4）：① **功能**：次控制行（分享与定时之间）新增评论图标键（`MiuixIcons.Messages`），点击复用既有 `Screen.Comment` 导航（AppRoot 已接线），传参与 `SongActionMenu` 逐字段一致，本地歌曲仍显示入口由评论页展示「暂无评论」；② **UI/动效**：新增评论键后次控制行共 8 键，补对称的左侧渐隐（原有仅右侧），`canScrollBackward` 驱动，两侧只在对应方向可滚动时出现、到端头淡出，只动 alpha、`derivedStateOf` 精准重组、`LocalReduceMotion` 静帧降级。评论键复用 `PlayerIconButton` 全套 48dp 热区、按压缩放、`Role.Button` 读屏语义。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（Java 20 + platform 37.0）`BUILD SUCCESSFUL in 1m 51s`；云端构建由本轮推送触发，结论与产物见本报告下方说明。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
+
+## 上一轮执行状态（第七十六轮 · 修复评论模块编译错误 + 不喜欢列表批量编辑）
 
 对比上游 `lyswhut/lx-music-mobile` v1.9.4 做低风险补齐，并修复上一提交遗留的阻塞性编译错误，共修改 5 个源码文件（+79/-7），拆为 2 个 commit：① **必要修复**（`52d37bb`）：基线 HEAD `540a7d2` 编译失败（云端 Run `46352041149`=failure）——`CommentViewModel` 用 `by mutableStateOf` 却缺 `getValue`/`setValue` import 引发连锁类型错误，`CommentScreen` 误把 dp 常量 `ContentMaxWidth` 当 Composable 调用、`errorMessage!!` 智能转换失败、`Modifier.animateListItem()` 写法错误，逐项最小修复后基线恢复可构建；② **功能对齐**（`cf688c4`）：原版不喜欢列表是多行文本一次覆盖全部规则（`overwirteDislikeInfo`），移植版此前仅单行添加+逐条删除，本轮新增 `DislikeRepository.replaceAll`（去空白/去空行/去单独@/distinct）+ ViewModel + 设置页多行文本框（进入预填当前规则）+「批量保存」提示，保留原交互；批量框入场 240ms alpha 淡入、`LocalReduceMotion` 静帧降级。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease` BUILD SUCCESSFUL（APK 19MB）；GitHub Actions Run `46437021162`（head_sha `cf688c44`）success、产物已生成。已 commit 并推送 master，远端 SHA 校验一致。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
 
