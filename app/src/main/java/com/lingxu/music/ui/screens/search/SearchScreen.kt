@@ -89,6 +89,7 @@ import top.yukonga.miuix.kmp.icon.extended.Play
 import top.yukonga.miuix.kmp.icon.extended.Favorites
 import top.yukonga.miuix.kmp.icon.extended.FavoritesFill
 import top.yukonga.miuix.kmp.icon.extended.Layers
+import top.yukonga.miuix.kmp.icon.extended.Clear
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.TextField
@@ -170,6 +171,42 @@ fun SearchScreen(initialKeyword: String = "", viewModel: SearchViewModel = viewM
                     label = "搜索歌曲、歌手",
                     useLabelAsPlaceholder = true,
                     modifier = Modifier.weight(1f),
+                    // 对齐原版 SearchInput 的 clearBtn（Input.tsx:124-127 / SearchInput.tsx:44-48）：
+                    // 输入非空时在框尾显示一键清除，点击清空文本。清空后已有的 snapshotFlow 监听
+                    // 会走 resetForBlank() 回到引导页，与原版 handleClearText 的 onSubmit('') 等价。
+                    // 使用 Miuix TextField 官方 trailingIcon 槽位，避免 Box 叠加遮字；只放图标、
+                    // 48dp 命中区 + 按压缩放（只动 transform）+ 静帧降级，读屏 Role.Button 语义。
+                    trailingIcon = {
+                        if (textFieldState.text.isNotEmpty()) {
+                            val clearInteraction = remember { MutableInteractionSource() }
+                            val clearPressed by clearInteraction.collectIsPressedAsState()
+                            val clearReduceMotion = LocalReduceMotion.current
+                            val clearScale by animateFloatAsState(
+                                targetValue = if (clearPressed && !clearReduceMotion) 0.85f else 1f,
+                                animationSpec = Motion.press(),
+                                label = "searchClearPress",
+                            )
+                            Box(
+                                Modifier
+                                    .size(Dimens.TouchTarget)
+                                    .graphicsLayer { scaleX = clearScale; scaleY = clearScale }
+                                    .clickable(
+                                        interactionSource = clearInteraction,
+                                        indication = null,
+                                        role = Role.Button,
+                                        onClick = { textFieldState.setTextAndPlaceCursorAtEnd("") },
+                                    ),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    MiuixIcons.Clear,
+                                    contentDescription = "清空搜索词",
+                                    tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        }
+                    },
                 )
                 Spacer(Modifier.size(8.dp))
                 Button(
