@@ -6,7 +6,11 @@
 
 ---
 
-## 本轮执行状态（第八十轮 · 歌单详情头部信息对齐：数据已解析却被丢弃）
+## 本轮执行状态（第八十一轮 · 搜索联想下拉从顶部展开/收起动效对齐原版 SearchTipList）
+
+对照上游 `lyswhut/lx-music-mobile` `components/SearchTipList/index.tsx`（`handleShow/handleHide`：`translateY=-h/2 → 0` + `scaleY 0→1`，300ms，从顶部下拉展开、反向收起），移植版此前联想下拉只有纯 alpha 淡入淡出，缺少「从输入框下缘垂落展开」的方向感。本轮仅修改 `SearchScreen.kt` 一个源码文件（+18/-5）：用 `animateFloatAsState` 驱动 `scaleY 0→1` + `transformOrigin=TransformOrigin(0f,0f)`（置顶缩放等价复刻 translateY 的垂落感、无需测量高度），叠加在既有 `AnimatedVisibility` 淡入淡出之上，只动 transform/alpha、不触发布局；`LocalReduceMotion` 时 `tween(0)` 静帧；退场沿用 `lastSuggestions` 保留最后一版词条，收起的是真实内容而非空卡片。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界/ViewModel。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 1m 49s`（48 tasks，APK 19MB，仅既有 deprecation 警告）；GitHub Actions「Build APK」Run `46492951069`（head_sha `e2f6fc7`）`conclusion=success`（全步骤 success，产物 lingxu-music-apk 16.2MB）。已 commit 并推送 master，远端 SHA 校验一致。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
+
+## 上一轮执行状态（第八十轮 · 歌单详情头部信息对齐：数据已解析却被丢弃）
 
 对照上游 `lyswhut/lx-music-mobile` `SonglistDetail/Header.tsx`，移植版 `SongListDetail` 模型早已含 `img/desc/author/playCount`、SDK 桥也已解析，但 `SongListDetailViewModel.load()` 只回传 `.list` 把头部丢弃——详情页无封面、无简介、无播放量。本轮仅修改 `SongListDetailScreen.kt` 一个源码文件（+100/-4）：ViewModel 改回传完整详情，Screen 新增 `SongListDetailHeader`（70dp 封面 + 播放量角标 + 歌单名 + 简介最多 4 行），角标复刻上游 opacity 0→1 渐显（240ms、`LocalReduceMotion` 静帧、`remember(info)` 首屏只播一次），复用 `TrackCover` 缓存与全站主题变量。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease` BUILD SUCCESSFUL（53s）；GitHub Actions「Build APK」Run `46485659703`（head_sha `c27cc2d`）`conclusion=success`（全步骤 success，产物 lingxu-music-apk）。已 commit 并推送 master，远端 SHA 校验一致（本地=API=ls-remote=`c27cc2d`）。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
 

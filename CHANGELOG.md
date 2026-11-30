@@ -1,6 +1,31 @@
 # 更新日志
 
-## 第八十轮：歌单详情头部信息对齐（数据已解析却被丢弃）（本次）
+## 第八十一轮：搜索联想下拉从顶部展开/收起动效对齐原版 SearchTipList（本次）
+
+> 对照上游 `lyswhut/lx-music-mobile` `components/SearchTipList/index.tsx` 做低风险动效对齐。
+> 仅修改 `SearchScreen.kt` 一个源码文件（+18/-5）；`scripts/selfcheck.py` 退出码 0；
+> 构建结果见本轮「云端构建」小节。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界/ViewModel。
+
+### 动效（联想下拉展开/收起）
+- **问题**：移植版搜索联想下拉此前只有 `fadeIn/fadeOut`（纯 alpha），点联想词/清空输入时整块淡出，缺少原版 `handleShow/handleHide` 的「从搜索框下缘垂落展开、向上收起」方向感。
+- **处理**：新增 `suggestionScale`（`animateFloatAsState`，target = `showSuggestions ? 1f : 0f`，`tween(suggestionTransitionMs)`）；内容 `Column` 加 `graphicsLayer { scaleY = suggestionScale; transformOrigin = TransformOrigin(0f,0f) }`——置顶缩放等价复刻原版 `translateY=-h/2 + scaleY 0→1`，无需测量高度；叠加在既有淡入淡出之上。
+- 只动合成层 transform/alpha、不触发布局；时长沿用 `MotionBaseMs`(240ms，与原版 300ms 同量级、落在 150–300ms 区间)；`LocalReduceMotion` 时 `tween(0)` 静帧；退场沿用 `lastSuggestions` 保留最后一版词条，收起的是真实内容。
+
+### 假设与待确认
+- 原版含 `translateY` + `scaleY` 双 transform，本轮用「置顶 scaleY」单变换等价复刻垂落观感，非逐帧 1:1，需产品确认视觉严格度。
+- 原版「点击下拉下方空白收起联想」(`onPressBg`) 未实现：移植版联想下拉内嵌于内容 Column（非绝对定位覆盖），加拦截层会牵动下方引导区/结果列表点击，属布局结构调整，按默认策略跳过并记录。
+- 时长沿用项目统一 token 240ms 而非上游 300ms，以保持全站动效一致性。
+
+### 云端构建
+- GitHub Actions「Build APK」Run `46492951069`（`https://github.com/jty657/lx-music-compose/actions/runs/46492951069`），head_sha `e2f6fc7dd4fca3b2c4974a54e305c444c0023f87`，`status=completed`、`conclusion=success`。
+- 全步骤 success：Set up job / Checkout / Set up JDK 21 / Setup Android SDK / Grant execute permission / **Static self-check (Kotlin sources)** / **Build release APK (debug-signed)** / Rename APK / Upload APK artifact / Post 步骤。
+- 产物 `lingxu-music-apk`（16,231,378 bytes）已上传。
+- 本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 1m 49s`（48 tasks，APK 19MB，仅既有 deprecation 警告）。
+- 提交 `e2f6fc7`（feat 源码）+ 本 docs 提交已推送 master；`git ls-remote` 远端 SHA = API head SHA = 本地 HEAD；推送凭证未写入仓库配置/文件（extraheader/URL token 仅临时使用，remote 保持干净 https 地址）。
+
+---
+
+## 第八十轮：歌单详情头部信息对齐（数据已解析却被丢弃）
 
 > 对照上游 `lyswhut/lx-music-mobile` `SonglistDetail/Header.tsx` 做低风险 UI 补齐。
 > 仅修改 `SongListDetailScreen.kt` 一个源码文件（+100/-4）；`scripts/selfcheck.py` 退出码 0；

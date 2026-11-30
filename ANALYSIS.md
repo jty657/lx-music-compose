@@ -6,7 +6,39 @@
 
 ---
 
-## 本轮执行状态（第八十轮 · 歌单详情头部信息对齐：数据已解析却被丢弃）
+## 本轮执行状态（第八十一轮 · 搜索联想下拉从顶部展开/收起动效对齐原版 SearchTipList）
+
+> 对照上游 `lyswhut/lx-music-mobile` `components/SearchTipList/index.tsx` 的 `handleShow/handleHide` 做低风险动效对齐。
+> 仅修改 `SearchScreen.kt` 一个源码文件（+18/-5）；`scripts/selfcheck.py` 退出码 0；
+> 本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 1m 49s`（48 tasks，APK 19MB，仅既有 deprecation 警告）；
+> GitHub Actions「Build APK」Run `46492951069`（head_sha `e2f6fc7`）`conclusion=success`（全步骤 success，产物 lingxu-music-apk 16.2MB）。
+> 已 commit（`e2f6fc7` feat 源码 / 本 docs 提交）并推送 master，远端 SHA 校验一致。
+> 零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界/ViewModel。
+
+**功能/动效差异对比（搜索联想下拉展开方式）**
+
+| 上游 lx-music-mobile | 移植版改动前 | 本轮处理 |
+|---|---|---|
+| `SearchTipList/index.tsx:45-100`：`handleShow` 从 `translateY=-height/2, scaleY=0` 动画到 `0,1`；`handleHide` 反向；300ms；`View` 从顶部垂落展开、向上收起 | 联想下拉仅 `AnimatedVisibility` 的 `fadeIn/fadeOut`（纯 alpha），无方向感，与原版「从搜索框下缘垂落」观感不一致 | ✅ 置顶 `scaleY 0→1` 等价复刻垂落展开，叠加既有淡入淡出；`transformOrigin=Top` 使缩放锚点在输入框下缘 |
+
+**改动要点（SearchScreen.kt 联想下拉块 :246-300）**
+1. 新增 `suggestionScale`：`animateFloatAsState(targetValue = if (showSuggestions) 1f else 0f, tween(suggestionTransitionMs))`。
+2. `AnimatedVisibility` 内容 `Column` 加 `Modifier.graphicsLayer { scaleY = suggestionScale; transformOrigin = TransformOrigin(0f, 0f) }`。
+3. 保留既有 `fadeIn/fadeOut` + `lastSuggestions` 退场保真；`suggestionTransitionMs` 仍由 `LocalReduceMotion` 决定（减弱动效 0ms）。
+
+**动效 / 性能 / 可访问性影响**
+- 只动合成层 transform（scaleY）与 alpha，不触发重组布局、不产生布局抖动；时长沿用 `MotionBaseMs`(240ms)，与原版 300ms 同量级且落在 150–300ms 区间。
+- `transformOrigin` 置顶让缩放从输入框下缘展开，天然覆盖原版 `translateY=-h/2` 的位移效果，**无需测量下拉高度**，避免因动态高度测量引入的额外重组与时序风险。
+- `LocalReduceMotion` 时 `tween(0)` 静帧到位；静态内容无 `@Composable` 重组开销，`animateFloatAsState` 仅在 `showSuggestions` 翻转时重启一次。
+
+**假设与待确认**
+- 原版入场同时含 `translateY` 与 `scaleY` 两条并行 transform；本轮用「置顶 scaleY」单条合成层变换等价复刻垂落观感，视觉近似但非逐帧 1:1（原版还有高度减半的初始位移）。属低风险视觉细节，需产品确认是否严格 1:1。
+- 原版下拉下方 `blank` 覆盖层「点击空白收起联想」(`onPressBg → setList([])`) 移植版尚未实现：因联想下拉在移植版是内嵌于内容 Column（非绝对定位覆盖），加拦截层会牵动下方引导区/结果列表点击，属布局结构调整，按默认策略跳过并记录（待确认项）。
+- 上游时长 300ms 与项目统一 `MotionBaseMs`(240ms) 的差异：沿用项目 token 以保证全站动效一致性，未为单点改 token。
+
+---
+
+## 上一轮执行状态（第八十轮 · 歌单详情头部信息对齐：数据已解析却被丢弃）
 
 > 对照上游 `lyswhut/lx-music-mobile` `SonglistDetail/Header.tsx` 做低风险 UI 对齐。
 > 仅修改 `SongListDetailScreen.kt` 一个源码文件（+101/-4）；`scripts/selfcheck.py` 退出码 0；
