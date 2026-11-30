@@ -110,6 +110,7 @@ import top.yukonga.miuix.kmp.icon.extended.Favorites
 import top.yukonga.miuix.kmp.icon.extended.FavoritesFill
 import top.yukonga.miuix.kmp.icon.extended.Forward
 import top.yukonga.miuix.kmp.icon.extended.Layers
+import top.yukonga.miuix.kmp.icon.extended.Messages
 import top.yukonga.miuix.kmp.icon.extended.Notes
 import top.yukonga.miuix.kmp.icon.extended.NotesFill
 import top.yukonga.miuix.kmp.icon.extended.Pause
@@ -493,10 +494,10 @@ fun PlayerScreen(viewModel: PlayerViewModel = viewModel()) {
 
                     Spacer(Modifier.height(10.dp))
 
-                    // 次控制：收藏 / 添加到歌单 / 队列 / 分享 / 定时 / 桌面歌词 / 设置
+                    // 次控制：收藏 / 添加到歌单 / 队列 / 分享 / 评论 / 定时 / 桌面歌词 / 设置
                     // 图标按钮热区已扩到 48dp（图标居中），故把间距从 28dp 收至 8dp，
                     // 保持与扩大前相近的视觉密度，避免按钮散开。
-                    // 新增定时 / 桌面歌词快捷入口后共 7 键：窄屏 / 大字号下裸横排会超出屏宽裁掉末尾按钮，
+                    // 新增评论快捷入口后共 8 键：窄屏 / 大字号下裸横排会超出屏宽裁掉末尾按钮，
                     // 与播放模式行、设置页定时行一致改为横向可滚动；正常宽度下不产生滚动，观感不变。
                     Box(Modifier.fillMaxWidth()) {
                     Row(
@@ -528,6 +529,24 @@ fun PlayerScreen(viewModel: PlayerViewModel = viewModel()) {
                                     val nameFormat = LxApp.app.settings.shareNameFormat.first()
                                     LxApp.app.shareRepository.share(music, type, nameFormat)
                                 }
+                            }
+                        }
+                        // 评论快捷入口（对齐原版播放页 CommentBtn：横屏 Header / 竖屏 MoreBtn 常驻）。
+                        // 移植版此前评论入口仅藏在歌曲长按菜单里，播放页主界面一步不可达；这里就近补一个
+                        // 常驻图标键，点击复用既有 Screen.Comment 导航（AppRoot 已接线）。本地歌曲没有
+                        // 评论接口，与原版一致仍显示入口——评论页会自行呈现「暂无评论」，避免用户误以为
+                        // 「没有这个功能」。无当前曲目（冷启动空态）时点击无副作用。
+                        PlayerIconButton(MiuixIcons.Messages, 26.dp, "查看评论") {
+                            state.current?.let { music ->
+                                navigator.push(
+                                    Screen.Comment(
+                                        musicId = music.id,
+                                        musicName = music.name,
+                                        musicSinger = music.singer,
+                                        source = music.source,
+                                        songId = music.meta.songId,
+                                    ),
+                                )
                             }
                         }
                         // 定时退出快捷入口（对齐原版播放页 Header 的 TimeoutExitBtn）：
@@ -574,10 +593,14 @@ fun PlayerScreen(viewModel: PlayerViewModel = viewModel()) {
                         }
                         PlayerIconButton(MiuixIcons.Settings, 26.dp, "播放设置") { showMore = true }
                     }
-                    // 右侧渐隐：7 键在窄屏 / 大字号下会溢出，暗示「右边还有」。
-                    // 与播放模式行同款：只在还能向右滚动时出现，滚到底淡出，避免常驻遮挡末尾的「播放设置」键。
+                    // 两侧渐隐：8 键在窄屏 / 大字号下会溢出，暗示「左右还有」。
+                    // 与播放模式行同款：只在对应方向还能滚动时出现，滚到端头淡出，避免常驻遮挡端点按钮。
+                    // 新增评论键后行更长，向右滚回时左侧首键也可能被裁，故补对称的左侧渐隐。
                     val actionCanScrollForward by remember {
                         derivedStateOf { actionScrollState.canScrollForward }
+                    }
+                    val actionCanScrollBackward by remember {
+                        derivedStateOf { actionScrollState.canScrollBackward }
                     }
                     androidx.compose.animation.AnimatedVisibility(
                         visible = actionCanScrollForward,
@@ -597,7 +620,25 @@ fun PlayerScreen(viewModel: PlayerViewModel = viewModel()) {
                                 ),
                         )
                     }
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = actionCanScrollBackward,
+                        modifier = Modifier.align(Alignment.CenterStart),
+                        enter = fadeIn(tween(if (reduceMotion) 0 else MotionFastMs)),
+                        exit = fadeOut(tween(if (reduceMotion) 0 else MotionFastMs)),
+                    ) {
+                        Box(
+                            Modifier
+                                .width(36.dp)
+                                .height(48.dp)
+                                .background(
+                                    Brush.horizontalGradient(
+                                        0f to MiuixTheme.colorScheme.surface,
+                                        1f to androidx.compose.ui.graphics.Color.Transparent,
+                                    ),
+                                ),
+                        )
                     }
+                }
 
                     Spacer(Modifier.height(8.dp))
 
