@@ -43,12 +43,23 @@ class CommentViewModel : ViewModel() {
     /** 热评分页 */
     private var hotPage = 1
     private var hotMaxPage = 1
-    private var hotTotal = 0
+
+    /**
+     * 热评总数（对齐原版 Comment tab 标签 `热门(${total.hot})`）。
+     * 用 mutableStateOf 暴露只读值：Tab 标签在分页/刷新后随之更新。
+     */
+    var hotTotal by androidx.compose.runtime.mutableStateOf(0)
+        private set
 
     /** 最新评论分页 */
     private var newPage = 1
     private var newMaxPage = 1
-    private var newTotal = 0
+
+    /**
+     * 最新评论总数（对齐原版 Comment tab 标签 `最新(${total.new})`）。
+     */
+    var newTotal by androidx.compose.runtime.mutableStateOf(0)
+        private set
 
     var hasMore by androidx.compose.runtime.mutableStateOf(false)
         private set
@@ -73,6 +84,21 @@ class CommentViewModel : ViewModel() {
      */
     fun load(music: MusicInfo) {
         if (targetMusic?.id == music.id && hasLoaded) return
+        reload(music)
+    }
+
+    /**
+     * 刷新当前歌曲评论（对齐原版 Comment 页右上角 `available_updates` 刷新按钮）。
+     * 与 [load] 的区别：跳过「同一首歌已加载」守卫，强制重新拉取两个 Tab 的第一页。
+     * 移植版歌曲由路由固定传入，故刷新语义为「重新拉取当前歌曲」而非原版的「切到正在播放的歌」。
+     */
+    fun refresh() {
+        val music = targetMusic ?: return
+        reload(music)
+    }
+
+    /** 实际加载逻辑：重置分页与两个 Tab 的数据后拉取第一页，供 [load] 与 [refresh] 共用。 */
+    private fun reload(music: MusicInfo) {
         targetMusic = music
         requestSeq++
         hotPage = 1

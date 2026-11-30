@@ -71,6 +71,7 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Messages
+import top.yukonga.miuix.kmp.icon.extended.Refresh
 import top.yukonga.miuix.kmp.icon.extended.Favorites
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -123,32 +124,28 @@ fun CommentScreen(
                 }
             }
 
-            // Tab 切换：热门 / 最新
+            // Tab 切换：热门 / 最新（对齐原版 `热门(${total.hot})` / `最新(${total.new})`，总数为 0 时不显示）
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = Dimens.PageH, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 FilterChip(
-                    label = "热门",
+                    label = if (viewModel.hotTotal > 0) "热门 (${viewModel.hotTotal})" else "热门",
                     selected = viewModel.currentTab == CommentTab.HOT,
                     onClick = { viewModel.switchTab(CommentTab.HOT) },
                 )
                 FilterChip(
-                    label = "最新",
+                    label = if (viewModel.newTotal > 0) "最新 (${viewModel.newTotal})" else "最新",
                     selected = viewModel.currentTab == CommentTab.NEW,
                     onClick = { viewModel.switchTab(CommentTab.NEW) },
                 )
                 Spacer(Modifier.weight(1f))
-                if (viewModel.total > 0) {
-                    Text(
-                        "共 ${viewModel.total} 条",
-                        fontSize = MiuixTheme.textStyles.footnote1.fontSize,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        modifier = Modifier.align(Alignment.CenterVertically),
-                    )
-                }
+                // 刷新键：对齐原版 Comment 页右上角 available_updates 按钮；
+                // 48dp 热区 / 按压缩放 / 读屏语义与全站图标键一致。
+                CommentRefreshButton(onClick = { viewModel.refresh() })
             }
 
             // 内容区
@@ -363,6 +360,44 @@ private fun CommentAvatar(url: String?, userName: String) {
                 color = MiuixTheme.colorScheme.primary,
             )
         }
+    }
+}
+
+/**
+ * 评论页刷新键：对齐原版 Comment 页右上角 `available_updates` 按钮。
+ *
+ * 视觉/手感与全站图标键（[BackIconButton] / PlayerIconButton）一致：
+ * 图标视觉 20dp、点击热区 48dp（[Dimens.TouchTarget]）、按压缩放 0.9（[Motion.press]）、
+ * 无涟漪、减弱动效时静帧；`contentDescription` + `Role.Button` 供读屏播报「刷新评论 按钮」。
+ */
+@Composable
+private fun CommentRefreshButton(onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val reduceMotion = LocalReduceMotion.current
+    val scale by animateFloatAsState(
+        targetValue = if (pressed && !reduceMotion) 0.9f else 1f,
+        animationSpec = Motion.press(),
+        label = "commentRefreshScale",
+    )
+    Box(
+        modifier = Modifier
+            .size(Dimens.TouchTarget)
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .clickable(
+                indication = null,
+                interactionSource = interaction,
+                role = Role.Button,
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            MiuixIcons.Refresh,
+            contentDescription = "刷新评论",
+            modifier = Modifier.size(20.dp),
+            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        )
     }
 }
 

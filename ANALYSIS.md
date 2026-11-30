@@ -6,7 +6,37 @@
 
 ---
 
-## 本轮执行状态（第七十七轮 · 播放页补齐评论快捷入口 + 次控制行双侧渐隐）
+## 本轮执行状态（第七十八轮 · 评论页功能对齐：Tab 各自总数 + 右上角刷新键）
+
+> 对照上游 `lyswhut/lx-music-mobile` 评论页 `Comment/index.tsx` 做低风险功能补齐，延续上一轮「评论快捷入口」。
+> 修改 `CommentScreen.kt` / `CommentViewModel.kt` 两个源码文件（+74/-13）；`scripts/selfcheck.py` 退出码 0；
+> 本地 `assembleRelease`（Java 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 16s`（48 tasks，仅既有 deprecation 警告）；
+> 云端构建结果见 CHANGELOG 本轮「云端构建」小节。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。
+
+**功能差异对比（评论页）**
+
+| 上游 lx-music-mobile | 移植版改动前 | 本轮处理 |
+|---|---|---|
+| `Comment/index.tsx` tabs 用 `t('comment_tab_hot', { total })` 显示 `热门(N)` / `最新(N)` | 仅一个聚合「共 N 条」文本，无分 Tab 总数 | ✅ 暴露 `hotTotal`/`newTotal` 只读 State，Tab 标签带各自总数，0 时不带括号 |
+| `Comment/index.tsx:138` 右上角 `available_updates` 刷新按钮 | 无刷新入口，重新进入页面走 `load` 守卫被跳过 | ✅ `MiuixIcons.Refresh` 刷新键 + ViewModel `refresh()` 强制重拉首屏 |
+
+**改动要点**
+1. ViewModel：`hotTotal`/`newTotal` 由私有裸变量改为 `mutableStateOf` 只读暴露；`load()` 逻辑抽为私有 `reload()`，`refresh()` 跳过「同曲已加载」守卫复用 `reload()`。
+2. Screen：Tab 标签 `热门 (N)` / `最新 (N)`；移除聚合「共 N 条」（与 Tab 总数语义重复）；新增 `CommentRefreshButton`。
+
+**动效 / 性能 / 可访问性影响**
+- 刷新键复用全站图标键：48dp 热区、按压缩放 0.9（[Motion.press]）、无涟漪、`Role.Button` + `contentDescription="刷新评论"`、`LocalReduceMotion` 静帧降级。
+- Tab 总数走 `mutableStateOf` 精准重组，仅标签文本更新；刷新键无新增协程/IO/偏好键，复用既有 `loadJob` 与 `requestSeq` 竞态守卫。
+- 居中/无评论场景观感与改动前一致；减弱动效与低性能设备无需额外开销。
+
+**假设与待确认**
+- 原版刷新为「切到当前正在播放的歌」，移植版歌曲由路由固定传入，适配为「重新拉取当前歌曲」；不切歌、不碰播放/路由/状态管理结构。
+- tab 标签数字前加空格（`热门 (12)`）符合中文排版，语义等价；`total` 聚合属性保留兼容。
+- 高价值差异项（`isS2t`/蓝牙歌词/协议弹窗/明暗分设皮肤）为中高风险或需产品法务确认，按默认策略跳过并记录。
+
+---
+
+## 上一轮执行状态（第七十七轮 · 播放页补齐评论快捷入口 + 次控制行双侧渐隐）
 
 > 对照上游 `lyswhut/lx-music-mobile` 播放页常驻评论入口做低风险功能补齐，并做一处 UI 可发现性打磨。
 > 仅修改 `PlayerScreen.kt` 一个源码文件（+45/-4）；`scripts/selfcheck.py` 退出码 0；
