@@ -26,7 +26,8 @@
 - 原版数量用主色 `c-primary-font` 富文本强调，本轮并入同色文案（避免 AnnotatedString 额外改动）。
 - toast 中文硬编码，沿用本项目全站中文约定，未接 i18n。
 - 自动聚焦输入框（原版 `MusicPositionModal` 300ms `input.focus()`）未实施：无真机验证下软键盘遮挡风险，列后续待确认。
-- 云端构建结果随本轮 commit 推送后补记；本地 selfcheck 退出码 0、`compileReleaseKotlin`/`assembleRelease` 均 `BUILD SUCCESSFUL`（APK 19,666,087 字节）。
+- 云端「Build APK」push Run `46713757726` 与 `workflow_dispatch` Run `46713769220`（head_sha `4bb52b6`）均 `conclusion=success`，全 12 步骤 success，产物 16,240,740 字节；本地 selfcheck 退出码 0、`compileReleaseKotlin`/`assembleRelease` 均 `BUILD SUCCESSFUL`（APK 19,666,087 字节）。
+- git HTTPS 端点持续 502，改经 GitHub Git Data API 重建 blob/tree/commit（SHA 与本地完全一致）并更新 master ref，远端=本地=`4bb52b6` 校验一致；令牌未写入任何文件。
 
 ## 第八十七轮执行状态（system 分享曲名去空格：对齐原版 shareMusic）
 

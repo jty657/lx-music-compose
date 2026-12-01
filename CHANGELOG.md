@@ -14,7 +14,8 @@
 
 ### 验证
 - `scripts/selfcheck.py` 退出码 0；本地 `compileReleaseKotlin` `BUILD SUCCESSFUL in 1m 3s`；`assembleRelease` `BUILD SUCCESSFUL in 1m 23s`（48 tasks，APK 19,666,087 字节，仅既有 deprecation 警告）。
-- 云端构建结果随本轮 commit 推送后补记（head SHA 见「提交与推送」）。
+- 云端「Build APK」两次均 `conclusion=success`：push Run `46713757726`（https://github.com/jty657/lx-music-compose/actions/runs/46713757726）与 `workflow_dispatch` Run `46713769220`（head_sha `4bb52b6`），全 12 步骤 success（含 Static self-check、Build release APK），产物 `lingxu-music-apk` 16,240,740 字节。
+- 已 commit 并推送 master：功能 commit `8d2cb98`、文档 commit `4bb52b6`。因 git HTTPS 端点持续 502，改经 GitHub Git Data API 重建同 SHA 对象并更新 ref，远端=本地=`4bb52b6` 校验一致。
 
 ### 假设与待确认
 - 原版标题数量用主色 `c-primary-font` 强调，移植版为单色 Miuix `Text`，本轮仅把数量并入同色文案，未做单句内双色富文本（避免引入 AnnotatedString 的额外改动），属保守简化。
