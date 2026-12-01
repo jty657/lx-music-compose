@@ -52,6 +52,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
@@ -200,7 +201,16 @@ fun PlayerScreen(viewModel: PlayerViewModel = viewModel()) {
     val duration = state.durationMs.coerceAtLeast(1L).toFloat()
     val shownPosition = dragValue ?: state.positionMs.toFloat()
 
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    // 对齐原版 PlayDetail 的 screenkeepAwake / screenUnkeepAwake
+    // （Vertical/index.tsx:40-68、Horizontal/index.tsx:27-49）：播放页停留期间保持屏幕常亮，
+    // 避免看歌词时熄屏。声明式 Modifier 随 isPlaying attach/detach，离页或切后台自动释放，
+    // 无需手动配对唤醒锁；单页移植版以 isPlaying 为门禁（暂停即恢复自动熄屏省电），
+    // 与上游「进页即常亮」略有取舍，详见 ANALYSIS.md 假设与待确认。
+    BoxWithConstraints(
+        Modifier
+            .fillMaxSize()
+            .then(if (state.isPlaying) Modifier.keepScreenOn() else Modifier),
+    ) {
         // 原版 theme.dynamicBg：封面主色化作顶部柔和光晕，随切歌平滑过渡。
         // 用低透明度的垂直渐变铺底，前景内容 padding 之上不受影响；
         // 取色失败 / 深色隐藏背景（hideBgDark）时 coverTint 变 null，bgColor 平滑过渡到
