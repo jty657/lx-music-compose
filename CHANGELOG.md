@@ -15,7 +15,7 @@
 
 ### 验证
 - `scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform android-37.0）`BUILD SUCCESSFUL in 2m 44s`（48 tasks，`compileReleaseKotlin`/`assembleRelease` 均 executed）。
-- 云端 GitHub Actions「Build APK」Run 号与 SHA 校验见后续 docs 补齐。
+- 云端 GitHub Actions「Build APK」Run `46666106715`（head_sha `bda7924036b4`）`conclusion=success`，全 12 步骤 success（含静态自检与 Build release APK），产物 `lingxu-music-apk` 16,238,247 字节（≈16.2MB）。已 commit 并推送 master，远端 SHA 校验一致（本地=API=`bda7924036b4`）。
 
 ### 假设与待确认
 - 上游标签拼名字后同一行，移植版置名字下方一行（名称行已有省略 + 「✓ 使用中」，同业拥挤）；语义等价、属视觉取舍。
