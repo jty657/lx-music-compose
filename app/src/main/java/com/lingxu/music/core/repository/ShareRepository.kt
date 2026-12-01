@@ -21,21 +21,31 @@ class ShareRepository(private val context: Context) {
      */
     fun share(musicInfo: MusicInfo, type: String, nameFormat: String? = null) {
         val musicTitle = formatMusicName(nameFormat, musicInfo.name, musicInfo.singer)
-        val text = "$musicTitle\n${songPageUrl(musicInfo)}".trimEnd()
+        val detailUrl = songPageUrl(musicInfo)
+        // 与原文一致：detailUrl 为空时不产生换行（local 歌曲无详情页）。
+        // 此前用 trimEnd() 去掉尾随换行达到同样效果，这里显式按段拼装，便于两条分支各自复用。
+        val text = "$musicTitle${if (detailUrl.isBlank()) "" else "\n$detailUrl"}"
         if (type == "clipboard") {
             val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
             if (manager == null) {
                 Toast.makeText(context, "复制失败：无法访问剪贴板", Toast.LENGTH_SHORT).show()
                 return
             }
+            // clipboard 分支保留曲名模板中的空格（对齐原版 shareMusic 的 clipboard 分支）。
             manager.setPrimaryClip(ClipData.newPlainText(musicInfo.name, text))
             Toast.makeText(context, "已复制到剪贴板", Toast.LENGTH_SHORT).show()
             return
         }
+        // 对齐原版 shareMusic 的 system 分支：`musicTitle.replace(/\s/g, '')` 去掉曲名模板中的
+        // 所有空白字符后再拼详情页链接，避免部分分享目标把空格分隔的文本误判、影响链接识别；
+        // 仅作用于 system 分享，不影响复制分支与本地歌曲（无详情页时仍只有去空格后的曲名）。
+        val systemText = "${
+            musicTitle.replace(Regex("""\s"""), "")
+        }${if (detailUrl.isBlank()) "" else "\n$detailUrl"}"
         val intent = Intent(Intent.ACTION_SEND).apply {
             this.type = "text/plain"
             putExtra(Intent.EXTRA_SUBJECT, musicInfo.name)
-            putExtra(Intent.EXTRA_TEXT, text)
+            putExtra(Intent.EXTRA_TEXT, systemText)
         }
         // 设备上没有任何能处理 text/plain 的应用时 createChooser 会抛 ActivityNotFoundException
         val result = runCatching {
