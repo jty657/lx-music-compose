@@ -6,7 +6,11 @@
 
 ---
 
-## 本轮执行状态（第八十七轮 · system 分享曲名去空格，对齐原版 shareMusic）
+## 本轮执行状态（第八十八轮 · 我的列表批量添加/移动到目标列表补数量提示与成功 toast，对齐原版 MusicMultiAddModal）
+
+对照上游 `lyswhut/lx-music-mobile` 多选批量操作组件 `components/MusicMultiAddModal/Title.tsx:7-17` 与 `MusicMultiAddModal.tsx:47-71`——原版目标选择弹窗标题显示「将 N 首歌曲添加到…」（数量用主色强调），且添加/移动成功后 `toast(list_edit_action_tip_add_success/move_success)` 明确告知；移植版此前标题仅「添加到/移动到」无数量，选目标后静默关窗并退出多选、无任何反馈，用户无从确认是否写入成功。本轮仅修改 `MyListsScreen.kt` 一个源码文件（+11/-1）：标题拼上「（${selected.size} 首）」，选目标落库后复用页内既有 `toast` GlassDialog 反馈「已添加/已移动 N 首到「目标列表名」」（`moveCount`/`targetName` 先捕获再 launch，避免 `exitSelect()` 清空选中态后取值为 0）。纯 UI 文案与反馈，零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界，不涉及样式变量/动效/深色模式/响应式。`scripts/selfcheck.py` 退出码 0；本地 `compileReleaseKotlin` + `assembleRelease`（Java 20 + platform 37.0）均 `BUILD SUCCESSFUL`（48 tasks，APK 19,666,087 字节，仅既有 deprecation 警告）。云端构建结果随本轮提交后补记（见 [CHANGELOG.md](CHANGELOG.md)）。详见 [ANALYSIS.md](ANALYSIS.md)。
+
+## 上一轮执行状态（第八十七轮 · system 分享曲名去空格，对齐原版 shareMusic）
 
 对照上游 `lyswhut/lx-music-mobile` `src/utils/tools.ts:337-346` 的 `shareMusic`——`system` 分支对曲名 `musicTitle.replace(/\s/g, '')` 去掉所有空白字符后再拼详情页链接、`clipboard` 分支保留原样；移植版此前 `ShareRepository.kt` 两分支共用同一带空格 `text`，system 分享文案与原版观感不一致。本轮仅修改 `ShareRepository.kt` 一个源码文件（+12/-2）：拆出 `detailUrl` 显式按段拼装，新增 `systemText`（`Regex("""\s""")` 去空白后再拼链接）供 `Intent.EXTRA_TEXT` 使用，clipboard 分支保持原样。纯数据处理，零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界，无 UI/动效/深色模式/响应式改动。`scripts/selfcheck.py` 退出码 0；逻辑复刻 4 组断言全通过；本地 `compileReleaseKotlin` + `assembleRelease`（Java 20 + platform 37.0）`BUILD SUCCESSFUL`（48 tasks，APK 19.7MB）。云端首次 Run `46699767429` 因插件仓库解析网络抖动失败（`build.gradle.kts line 2` 的 `org.jetbrains.kotlin.plugin.compose:2.4.21` 无法解析，与本轮改动无关），按约定重试一次：`workflow_dispatch` Run `46702147847`（head_sha `d1e1e53`）`conclusion=success`，全 12 步骤 success，产物 lingxu-music-apk 16,240,056 字节。已 commit 并推送 master，远端 SHA 校验一致（本地=ls-remote=`d1e1e53`）。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
 

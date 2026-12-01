@@ -1,5 +1,26 @@
 # 更新日志
 
+## 第八十八轮：我的列表批量添加/移动补数量提示与成功 toast（本次）
+
+> 对照上游 `lyswhut/lx-music-mobile` 的 `MusicMultiAddModal/Title.tsx` 与 `MusicMultiAddModal.tsx:47-71` 做低风险功能对齐。仅修改 `MyListsScreen.kt` 一个源码文件（+11/-1）；`scripts/selfcheck.py` 退出码 0；本地编译 + release 构建均通过；云端构建结果随提交后补记。零新增依赖、未改锁文件、不改路由/状态管理结构/播放内核/音源协议/采样边界。
+
+### 功能（批量操作反馈对齐）
+- **问题**：原版目标选择弹窗标题显示「将 N 首歌曲添加到…」，且添加/移动成功后 toast 明确告知；移植版标题仅「添加到/移动到」无数量，选目标后静默关窗退出多选，无成功反馈，用户无从确认是否写入。
+- **处理**：标题拼「（${selected.size} 首）」；`dialogOptionClickable` 内在 `scope.launch` 之前先捕获 `moveCount = moved.size`、`targetName = target.name`（避免 `exitSelect()` 清空 `selected` 后取值为 0），落库后复用页内既有 `toast` GlassDialog 反馈「已添加/已移动 N 首到「目标列表名」」。移动模式仍从源列表移除、添加模式保留源列表，落库行为不变。
+
+### UI / 动效 / 可访问性 / 性能
+- 标题与 toast 均为纯文案变更，沿用既有 `title1`/`body1` 字号与 GlassDialog 样式，未新增样式变量、组件结构或动画参数。
+- toast 复用页内既有对话框（无新增常驻组件），不改变动效；成功反馈本身提升可感知性。性能影响可忽略：仅多两次局部取值与一次字符串赋值，无 IO、无协程新增（复用既有 `scope.launch`）、无额外重组。
+
+### 验证
+- `scripts/selfcheck.py` 退出码 0；本地 `compileReleaseKotlin` `BUILD SUCCESSFUL in 1m 3s`；`assembleRelease` `BUILD SUCCESSFUL in 1m 23s`（48 tasks，APK 19,666,087 字节，仅既有 deprecation 警告）。
+- 云端构建结果随本轮 commit 推送后补记（head SHA 见「提交与推送」）。
+
+### 假设与待确认
+- 原版标题数量用主色 `c-primary-font` 强调，移植版为单色 Miuix `Text`，本轮仅把数量并入同色文案，未做单句内双色富文本（避免引入 AnnotatedString 的额外改动），属保守简化。
+- toast 文案为中文硬编码，沿用本项目既有全站中文文案约定（原版走 i18n key），未接 i18n。
+- 自动聚焦输入框（原版 `MusicPositionModal` 打开后 300ms `input.focus()`）本轮未实施：无真机验证条件下自动弹出软键盘存在遮挡/布局抖动风险，列入后续待确认。
+
 ## 第八十七轮：system 分享曲名去空格（本次）
 
 > 对照上游 `lyswhut/lx-music-mobile` `src/utils/tools.ts:337-346` 的 `shareMusic` 做低风险功能对齐。仅修改 `ShareRepository.kt` 一个源码文件（+12/-2）；`scripts/selfcheck.py` 退出码 0；本地编译 + 云端构建均通过（云端首次网络抖动失败、重试成功，详见验证）。零新增依赖、未改锁文件、不改路由/状态管理结构/播放内核/音源协议/采样边界。

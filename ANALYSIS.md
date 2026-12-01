@@ -6,6 +6,28 @@
 
 ---
 
+## 第八十八轮执行状态（我的列表批量添加/移动补数量提示与成功 toast：对齐原版 MusicMultiAddModal）
+
+> 对照上游 `lyswhut/lx-music-mobile` 的 `components/MusicMultiAddModal/Title.tsx:7-17`、`MusicMultiAddModal.tsx:47-71` 做低风险功能对齐。仅修改 `MyListsScreen.kt` 一个源码文件（+11/-1）。零新增依赖、未改锁文件、不改路由/状态管理结构/播放内核/音源协议/采样边界。
+
+**差异与处理**
+
+| 项 | 上游 MusicMultiAddModal | 移植版改动前 | 本轮处理 |
+|---|---|---|---|
+| 目标弹窗标题数量 | `Title.tsx` 显示「将 N 首歌曲…」，N 主色强调 | 仅「添加到/移动到」，无数量 | ✅ 标题拼「（${selected.size} 首）」 |
+| 成功反馈 | 成功/失败均 `toast` | 静默关窗退出多选，无反馈 | ✅ 复用页内 `toast` 反馈「已添加/已移动 N 首到「目标列表名」」 |
+| 落库行为 | 移动从源移除/添加仅写入 | 已一致 | ✅ 保持不变 |
+
+**改动要点**：标题用 `selected.size` 即时显示选中数；点击目标时在 `scope.launch` 之前捕获 `moveCount`/`targetName`（`exitSelect()` 会清空 `selected`，若在其后取值会得到 0/空），落库完成后设置 `toast`。纯文案 + 复用既有对话框。
+
+**未触碰 / 风险**：不改 `addMusics`/`moveMusics` 落库实现、不改多选进入/退出、不改源列表移除逻辑；零新增依赖。风险极低。原版标题数量用主色强调、i18n 文案，移植版用单色中文硬编码（保守简化，见待确认）。
+
+**假设与待确认**
+- 原版数量用主色 `c-primary-font` 富文本强调，本轮并入同色文案（避免 AnnotatedString 额外改动）。
+- toast 中文硬编码，沿用本项目全站中文约定，未接 i18n。
+- 自动聚焦输入框（原版 `MusicPositionModal` 300ms `input.focus()`）未实施：无真机验证下软键盘遮挡风险，列后续待确认。
+- 云端构建结果随本轮 commit 推送后补记；本地 selfcheck 退出码 0、`compileReleaseKotlin`/`assembleRelease` 均 `BUILD SUCCESSFUL`（APK 19,666,087 字节）。
+
 ## 第八十七轮执行状态（system 分享曲名去空格：对齐原版 shareMusic）
 
 > 对照上游 `lyswhut/lx-music-mobile` `src/utils/tools.ts:337-346` 的 `shareMusic` 做低风险功能对齐。仅修改 `ShareRepository.kt` 一个源码文件（+12/-2）。零新增依赖、未改锁文件、不改路由/状态管理结构/播放内核/音源协议/采样边界。
