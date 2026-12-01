@@ -6,6 +6,28 @@
 
 ---
 
+## 第八十六轮执行状态（网络导入失败保留 URL 可改后重试：对齐原版 ScriptImportOnline）
+
+> 对照上游 `lyswhut/lx-music-mobile` 设置页音源网络导入 `UserApiEditModal/ScriptImportOnline.tsx:60-92` 的 `handleImport` 做低风险功能对齐。仅修改 `SourceViewModel.kt` / `SourceScreen.kt` 两个源码文件（+88/-33）。零新增依赖、未改锁文件、不改路由/状态管理结构/播放内核/音源协议/采样边界/校验下载导入逻辑。
+
+**差异与处理（网络导入失败就地重试）**
+
+| 现象 | 上游 `lyswhut/lx-music-mobile` | 移植版改动前 | 本轮处理 |
+|---|---|---|---|
+| 失败关窗行为 | `handleImport` 失败仅 toast、`return` 不关窗、保留 URL；仅成功 `setVisible(false)` | `SourceScreen.kt:467-474` 点「导入」无条件关窗 + 清空 `importUrl` | ✅ `importFromUrl` 回调回传结果，成功才关窗清空，失败弹窗保持、URL 保留 |
+| 失败原因可见性 | toast 浮层显示 `user_api_import_failed_tip` | 仅 `setStatus` 写页尾 `statusMessage`，被 Dialog 遮挡不可见 | ✅ 输入框下方就地回显失败原因（error 色 + footnote1 + liveRegion 读屏 + alpha 淡入） |
+
+**改动要点**：`importFromUrl` 增加 `onResult: (Boolean, String?) -> Unit = { _, _ -> }`，在 4 个失败分支与 1 个成功分支回传；默认空 lambda 保证 `importFromClipboard()` 等调用方行为不变。Screen 以 `urlImportError` 局部状态驱动错误行 `AnimatedVisibility`，打开/取消/dismiss 时清空。错误行只动 alpha、`reduceMotion` 静帧降级，所有 import 均为文件既有。
+
+**未触碰 / 风险**：不改音源校验、下载、体积上限、入库、切换、导入/导出/删除逻辑，不改路由/状态管理结构/播放内核/音源协议/Glass 采样边界；零新增依赖。风险低：仅新增一个回调参数与一个只读错误展示节点。
+
+**假设与待确认**
+- 原版失败用 toast（浮层自动消失），移植版无 toast 组件、不引入新依赖，改为弹窗内常驻错误行，语义等价但呈现不同。
+- 原版 URL scheme 不匹配时清空输入，移植版保留并提示，更利于就地改正。
+- 剪贴板导入仍走原页尾提示（默认空回调），未一并改造。
+- GUI 运行验证未在沙箱执行（无真机/模拟器），验证命令与预期见 `reports/04_verification.md`。
+- 云端「Build APK」Run `46688580436`（head_sha `607033f`）`conclusion=success`，全 12 步骤 success，产物 16.2MB；本地 `assembleRelease` `BUILD SUCCESSFUL in 2m`；selfcheck 退出码 0。已 commit 并推送 master，远端 SHA 校验一致。
+
 ## 第八十五轮执行状态（播放页播放时保持屏幕常亮：对齐原版 screenkeepAwake）
 
 > 对照上游 `lyswhut/lx-music-mobile` v1.9.3 播放页 `screenkeepAwake` / `screenUnkeepAwake`（`PlayDetail/Vertical/index.tsx:36-43,46-71`、`Horizontal/index.tsx:25-52`）做低风险功能对齐。仅修改 `PlayerScreen.kt` 一个源码文件（+11/-1）。

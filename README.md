@@ -6,7 +6,11 @@
 
 ---
 
-## 本轮执行状态（第八十五轮 · 播放页播放时保持屏幕常亮，对齐原版 screenkeepAwake）
+## 本轮执行状态（第八十六轮 · 网络导入失败保留 URL 可改后重试，对齐原版 ScriptImportOnline）
+
+对照上游 `lyswhut/lx-music-mobile` 设置页音源网络导入 `UserApiEditModal/ScriptImportOnline.tsx:60-92` 的 `handleImport`——失败仅 toast 提示、不关窗、保留 URL 可改后重试，仅成功才 `setVisible(false)`；移植版此前点「导入」无条件关窗并清空输入（`SourceScreen.kt:467-474`），失败信息只在被弹窗遮挡的页尾一闪而过，用户无法就地改链接重试。本轮修改 `SourceViewModel.kt` / `SourceScreen.kt` 两个源码文件（+88/-33）：`importFromUrl` 增加结果回调 `(Boolean, String?)`（默认空实现保证剪贴板导入等其它调用方行为不变），成功才关窗并清空；失败在输入框下方就地回显原因（`colorScheme.error` + `footnote1` + `liveRegion` 读屏），纯 alpha 淡入复用全站 `reduceMotion` 静帧降级，只动合成层、不触发布局。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界/校验下载导入逻辑。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（Java 20 + platform 37.0）`BUILD SUCCESSFUL in 2m`（48 tasks，仅既有 deprecation 警告，APK 19.7MB）；GitHub Actions「Build APK」Run `46688580436`（head_sha `607033f`）`conclusion=success`（全 12 步骤 success，产物 lingxu-music-apk 16.2MB）。已 commit 并推送 master，远端 SHA 校验一致（本地=ls-remote=`607033f`）。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
+
+## 上一轮执行状态（第八十五轮 · 播放页播放时保持屏幕常亮，对齐原版 screenkeepAwake）
 
 对照上游 `lyswhut/lx-music-mobile` 播放页 `PlayDetail/Vertical/index.tsx:36-43,46-71` 与 `Horizontal/index.tsx:25-52` 的 `screenkeepAwake()` / `screenUnkeepAwake()`——原版停留播放页（尤歌词页/横屏）期间保持屏幕常亮，避免看歌词熄屏，离页或切后台自动释放；移植版此前完全缺失该行为。本轮仅修改 `PlayerScreen.kt` 一个源码文件（+11/-1）：新增 `androidx.compose.ui.keepScreenOn` import，在播放页根 `BoxWithConstraints` 的 Modifier 链尾以 `.then(if (state.isPlaying) Modifier.keepScreenOn() else Modifier)` 声明式保持常亮——随 `isPlaying` attach/detach，离页/切后台由 Compose 自动释放，无需手动配对唤醒锁；以 `isPlaying` 为门禁（暂停即熄屏省电）是单页移植版对上游「进页即常亮」的合理简化，假设详见 ANALYSIS.md。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界；`keepScreenOn` 为已验证存在于现有 Compose 依赖（ui-api.jar）的顶层扩展。无颜色/尺寸/布局改动、无新增动画、不触发布局。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（Java 20 + platform 37.0）`BUILD SUCCESSFUL in 1m 29s`（48 tasks，compileReleaseKotlin/assembleRelease 均 executed）；GitHub Actions「Build APK」Run `46677144058`（head_sha `29e5620`）`conclusion=success`（全 12 步骤 success，产物 lingxu-music-apk 16.2MB）。已 commit 并推送 master，远端 SHA 校验一致（本地=API=ls-remote=`29e5620`）。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
 

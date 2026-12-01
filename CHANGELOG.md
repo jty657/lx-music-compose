@@ -1,6 +1,31 @@
 # 更新日志
 
-## 第八十五轮：播放页播放时保持屏幕常亮（本次）
+## 第八十六轮：网络导入失败保留 URL 可改后重试（本次）
+
+> 对照上游 `lyswhut/lx-music-mobile` 设置页音源网络导入 `UserApiEditModal/ScriptImportOnline.tsx:60-92` 的 `handleImport` 做低风险功能对齐。仅修改 `SourceViewModel.kt` / `SourceScreen.kt` 两个源码文件（+88/-33）；`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease` BUILD SUCCESSFUL；构建/云端结果见本轮「云端构建」小节。零新增依赖、未改锁文件、不改路由/状态管理结构/播放内核/音源协议/采样边界/校验下载导入逻辑。
+
+### 功能（网络导入失败就地重试）
+- **问题**：原版 `handleImport` 下载失败/脚本过大/URL 无效仅 toast 提示、`return` 不关窗、保留 URL 供改后重试，仅 `handleImportScript` 成功后 `setVisible(false)` 关窗；移植版此前 `SourceScreen.kt` 点「导入」无条件 `showUrlInput=false` + `importUrl=""`，失败信息只经 `SourceViewModel.setStatus` 写到页尾 `statusMessage`，被 Dialog 遮挡不可见，用户必须重新打开、重新粘贴链接。此为 `ANALYSIS.md` 早期记录的待确认缺口。
+- **处理**：`importFromUrl(url, onResult: (Boolean, String?) -> Unit = { _, _ -> })` 在无效 URL / 数量上限 / 下载失败 / 导入失败 4 个失败分支回传 `(false, 原因)`，成功分支回传 `(true, null)`；默认空 lambda 保证 `importFromClipboard()` 等其它调用方行为不变。Screen 端仅在 `ok` 时关窗并清空，失败时弹窗保持、URL 原样保留，用户可直接改链接重试。
+
+### UI / 动效 / 可访问性
+- 输入框下方新增失败原因 `Text`：`MiuixTheme.colorScheme.error` + `footnote1` + `fillMaxWidth`，沿用卡片内既有设计语言，随明暗主题与系统字号自适应。
+- 一次性 alpha 淡入（`fadeIn(tween(if (reduceMotion) 0 else MotionFastMs))`），复用全站静帧降级；只动合成层、不触发布局、不拦截手势；所有 import 均为文件既有，零新增依赖。
+- `Modifier.semantics { liveRegion = LiveRegionMode.Polite }`，失败原因礼貌播报（等价原版 toast 的无障碍语义）。
+- 「网络导入」按钮打开弹窗、取消、dismiss 时清空 `urlImportError`，避免旧提示残留。
+
+### 验证
+- `scripts/selfcheck.py` 退出码 0（改动后 + 提交前各一次）。
+- 本地 `assembleRelease`（Java 20 + platform android-37.0）`BUILD SUCCESSFUL in 2m`（48 tasks，29 executed/19 from cache，仅既有 deprecation 警告，APK 19,666,087 字节）。
+- 云端 GitHub Actions「Build APK」Run `46688580436`（`https://github.com/jty657/lx-music-compose/actions/runs/46688580436`），head_sha `607033f542d17a86cbfc8f5f486f90908523dd12`，`status=completed`、`conclusion=success`，全 12 步骤 success（含静态自检与 Build release APK），产物 `lingxu-music-apk` 16,240,207 字节。已 commit 并推送 master，远端 SHA 校验一致（本地=ls-remote=`607033f`）。
+
+### 假设与待确认
+- 原版失败用 toast（浮层自动消失）；移植版无 toast 组件、不引入新依赖，改为弹窗内常驻错误行，关窗前可见、语义等价但呈现不同。
+- 原版 URL scheme 不匹配时清空输入；移植版保留输入并提示「无效的 URL」，更利于就地改正（行为取舍）。
+- 剪贴板导入仍走原页尾提示（默认空回调），未一并改造。
+- GUI 未执行（无真机），验证命令与预期见 `reports/04_verification.md`。
+
+## 第八十五轮：播放页播放时保持屏幕常亮
 
 > 对照上游 `lyswhut/lx-music-mobile` v1.9.3 播放页 `screenkeepAwake` / `screenUnkeepAwake`（`PlayDetail/Vertical/index.tsx:36-43,46-71`、`Horizontal/index.tsx:25-52`）做低风险功能对齐。仅修改 `PlayerScreen.kt` 一个源码文件（+11/-1）；`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease` BUILD SUCCESSFUL；构建/云端结果见本轮「云端构建」小节。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。
 
