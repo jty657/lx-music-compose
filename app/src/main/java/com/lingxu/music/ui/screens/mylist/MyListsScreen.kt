@@ -765,8 +765,9 @@ fun MyListsScreen(viewModel: MyListsViewModel = viewModel()) {
         val targetLists = lists.filter { it.id != openList }
         GlassDialog(onDismissRequest = { moveTargets = false }) {
             Column(Modifier.padding(horizontal = 4.dp)) {
+                // 对齐原版 MusicMultiAddModal 的 Title：标题展示本次操作的歌曲数量（原版「将 N 首歌曲…」）。
                 Text(
-                    if (targetModeAdd) "添加到" else "移动到",
+                    if (targetModeAdd) "添加到（${selected.size} 首）" else "移动到（${selected.size} 首）",
                     fontSize = MiuixTheme.textStyles.title1.fontSize,
                 )
                 Spacer(Modifier.size(12.dp))
@@ -784,6 +785,8 @@ fun MyListsScreen(viewModel: MyListsViewModel = viewModel()) {
                                 .fillMaxWidth()
                                 .dialogOptionClickable {
                                     val moved = musics.filter { it.id in selected }
+                                    val moveCount = moved.size
+                                    val targetName = target.name
                                     scope.launch {
                                         if (targetModeAdd) {
                                             // 复制模式：只写入目标列表，源列表歌曲保留
@@ -795,6 +798,13 @@ fun MyListsScreen(viewModel: MyListsViewModel = viewModel()) {
                                         }
                                         moveTargets = false
                                         exitSelect()
+                                        // 对齐原版 MusicMultiAddModal：操作完成后 toast 反馈成功与数量，
+                                        // 原版从「静默关窗」变为明确告知，消除「是否已写入」的不确定感。
+                                        toast = if (targetModeAdd) {
+                                            "已添加 $moveCount 首到「$targetName」"
+                                        } else {
+                                            "已移动 $moveCount 首到「$targetName」"
+                                        }
                                     }
                                 }
                                 // 目标列表项热区补到约 48dp（可达性下限），字号与视觉不变
