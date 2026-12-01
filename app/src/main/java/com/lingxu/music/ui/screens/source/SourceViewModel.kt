@@ -36,6 +36,16 @@ class SourceViewModel : ViewModel() {
     var currentSource by mutableStateOf("kw")
         private set
 
+    /**
+     * 当前音源的初始化状态（直接暴露引擎 StateFlow，零新增协程/偏好键）。
+     *
+     * 原版 Source.tsx 的 useStatus + getApiStatus 会把「当前启用的自定义音源」
+     * 名字后拼一个 [初始化成功/初始化中/初始化失败] 常驻标签；移植版此前状态只在
+     * 页尾 statusMessage 瞬时闪现，切换完成后无从回看。这里把引擎状态暴露给 UI，
+     * 仅展示，不触碰 switchSource/导入/删除任何逻辑。
+     */
+    val apiStatus = LxApp.app.engineManager.status
+
     var statusMessage by mutableStateOf<String?>(null)
         private set
 

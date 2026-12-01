@@ -74,6 +74,9 @@ import com.lingxu.music.ui.navigation.LocalNavigator
 fun SourceScreen(viewModel: SourceViewModel = viewModel()) {
     val userApis by viewModel.userApis.collectAsState()
     val currentSource = viewModel.currentSource
+    // 当前音源初始化状态（对齐原版 Source.tsx 的 useStatus + getApiStatus）：
+    // 对当前启用的自定义音源常驻展示 [初始化成功/初始化中/初始化失败] 标签。
+    val apiStatus by viewModel.apiStatus.collectAsState()
 
     val navigator = LocalNavigator.current
     var importUrl by remember { mutableStateOf("") }
@@ -306,6 +309,32 @@ fun SourceScreen(viewModel: SourceViewModel = viewModel()) {
                                         overflow = TextOverflow.Ellipsis,
                                         color = if (inUse) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface,
                                     )
+                                    // 对齐原版 Source.tsx 的 useStatus + getApiStatus：对「当前启用的
+                                    // 自定义音源」在名字附近常驻展示 [初始化成功/初始化中/初始化失败]。
+                                    // 移植版此前状态只在页尾 statusMessage 瞬时闪现，切换完成后无从回看。
+                                    // 状态取自引擎已有的 status StateFlow，纯展示、不触碰切换/导入逻辑；
+                                    // 状态变化经 liveRegion 礼貌播报，字号/次要色沿用卡片内既有语言。
+                                    if (inUse) {
+                                        val statusLabel = when {
+                                            apiStatus.status -> "初始化成功"
+                                            apiStatus.message == "initing" -> "初始化中"
+                                            else -> "初始化失败"
+                                        }
+                                        val statusTint = when {
+                                            apiStatus.status -> MiuixTheme.colorScheme.primary
+                                            else -> MiuixTheme.colorScheme.onSurfaceVariantSummary
+                                        }
+                                        Text(
+                                            "[$statusLabel]",
+                                            fontSize = MiuixTheme.textStyles.footnote1.fontSize,
+                                            color = statusTint,
+                                            maxLines = 1,
+                                            modifier = Modifier.semantics {
+                                                liveRegion = LiveRegionMode.Polite
+                                                contentDescription = "音源状态：$statusLabel"
+                                            },
+                                        )
+                                    }
                                     // 对齐原版 List.tsx：版本号纯数字时补 v 前缀（formatVersionName），
                                     // 并把脚本头部的 @description 单独一行展示。description 早已由
                                     // ApiSourceRepository.matchInfo 解析入库，但 UI 此前只显示作者+版本，
