@@ -6,7 +6,11 @@
 
 ---
 
-## 本轮执行状态（第八十三轮 · 音源页补齐原版 user_api_note 恶意脚本安全警示）
+## 本轮执行状态（第八十四轮 · 音源页补齐原版「当前启用音源初始化状态」常驻标签）
+
+对照上游 `lyswhut/lx-music-mobile` 设置页音源列表 `Source.tsx:69-90,105`（`useStatus` + `getApiStatus`）——原版对当前启用的自定义音源在名字后拼 `[初始化成功/初始化中/初始化失败]` 常驻标签，切换完成/失败后一眼可见；移植版此前状态只在页尾 `statusMessage` 瞬时闪现、几秒后消失、无从回看。本轮修改 2 个源码文件（+39/-0）：`SourceViewModel.kt` 暴露引擎已有的 `status` StateFlow 为 `apiStatus`（零新增协程/偏好键）；`SourceScreen.kt` 在 `inUse` 自定义音源卡名字下新增 `[状态]` 标签，三态映射与上游逐字等价，`status=true` 主色、其余次要色，`liveRegion=Polite` + `contentDescription` 读屏播报，仅 `inUse` 时渲染避免内置源模式误显。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界/切换/导入/删除逻辑。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 44s`（48 tasks，compileReleaseKotlin/assembleRelease 均 executed）；GitHub Actions「Build APK」构建结果见 [CHANGELOG.md](CHANGELOG.md)。详见 [ANALYSIS.md](ANALYSIS.md)。
+
+## 上一轮执行状态（第八十三轮 · 音源页补齐原版 user_api_note 恶意脚本安全警示）
 
 对照上游 `lyswhut/lx-music-mobile` 音源弹窗 `UserApiEditModal/index.tsx:117-119`（文案 `lang/zh-cn.json:491` 的 `user_api_note`）——原版在音源列表下方常驻「导入包含恶意行为的脚本仍可能影响系统，请谨慎导入」的安全警示；移植版 `SourceScreen.kt` 注释虽声称对齐 readme+FAQ+note，实际只渲染了 readme + FAQ，漏掉 note，用户导入第三方脚本时看不到风险提示。本轮仅修改 `SourceScreen.kt` 一个源码文件（+19/-0）：1:1 复刻原版文案，字号/次要色沿用与 readme 相同的设计语言（`footnote1` + `onSurfaceVariantSummary`），一次性 alpha 淡入复用全站 `reduceMotion` 静帧降级（`MotionFastMs`，只动 alpha、不触发布局）。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界/ViewModel/导入逻辑。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 26s`（48 tasks，APK 19MB，仅既有 deprecation 警告）；GitHub Actions「Build APK」Run `46514218735`（head_sha `e4ffe7a`）`conclusion=success`（全 12 步骤 success，产物 lingxu-music-apk 16.2MB）。已 commit 并推送 master，远端 SHA 校验一致（本地=API=ls-remote=`e4ffe7a`）。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
 

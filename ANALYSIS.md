@@ -6,6 +6,23 @@
 
 ---
 
+## 第八十四轮执行状态（音源页补齐原版「当前启用音源初始化状态」常驻标签）
+
+> 对照上游 `lyswhut/lx-music-mobile` v1.9.3 设置页音源列表 `Setting/settings/Basic/Source.tsx:69-90,105`（`useStatus` + `getApiStatus`）做低风险功能对齐。仅修改 `SourceViewModel.kt`（+10）与 `SourceScreen.kt`（+29）两个源码文件，合计 +39/-0。
+
+### 差异与处理
+- **上游**：对当前选中的自定义音源，`statusLabel = api.id == apiSourceSetting ? '[' + getApiStatus() + ']' : ''`，其中 `getApiStatus()` 按 `status` → `初始化成功`、`message=='initing'` → `初始化中`、其余 → `初始化失败` 三态返回（`lang/zh-cn.json:284-286`）。该标签常驻，切换结果一眼可见。
+- **移植版改动前**：`SourceScreen.kt` 自定义音源卡只显示 name/version/author/description + `✓ 使用中`；初始化状态仅在页尾 `statusMessage` 瞬时出现（`SourceViewModel.switchSource` 的 `awaitStatus`），几秒后消失、无法回看。
+- **本轮**：`SourceViewModel` 暴露引擎已有的 `val apiStatus = LxApp.app.engineManager.status`（`StateFlow<ApiStatus>`，零新增协程/偏好键）；`SourceScreen` 收集该状态，在 `inUse` 卡片名字下新增 `[状态]` `Text`，三态映射逐字对齐上游；`status=true` 取 `colorScheme.primary`、其余取 `onSurfaceVariantSummary`；`maxLines=1` 不换行；`contentDescription="音源状态：X"` + `liveRegion=Polite` 读屏播报；仅 `inUse` 时渲染，`ApiStatus(false,"")` 初始态在内置源模式下不显示，避免误显「初始化失败」。
+
+### 未触碰 / 风险
+- 未改音源切换（switchSource）、导入/导出/删除、路由、状态管理结构、播放内核、音源协议、Glass 采样边界；零新增依赖、未改锁文件。
+- 风险低：仅订阅引擎已有 StateFlow 并新增一个只读 `Text`；三态映射为字面 when 分支，与上游逐字等价。
+
+### 假设与待确认
+- 上游标签拼在名字**后**（同一行），移植版置于名字**下方**一行：移植版名称行已有 `maxLines=1` 省略 + 右侧「✓ 使用中」，同业拥挤；下方独立行可见性更好且不牺牲名称省略，语义等价、属视觉取舍。
+- GUI 运行验证未在沙箱执行（无真机/模拟器），已在 `reports/04_verification.md` 给出用户可执行命令与预期结果。
+
 ## 第八十三轮执行状态（音源页补齐原版 user_api_note 恶意脚本安全警示）
 
 > 对照上游 `lyswhut/lx-music-mobile` 音源管理弹窗 `UserApiEditModal/index.tsx:117-119` 与文案 `lang/zh-cn.json:491`（`user_api_note`）做低风险功能/文案对齐，并按任务「优化美化 UI 与动效」要求做一处一次性淡入打磨。仅修改 `SourceScreen.kt` 一个源码文件（+19/-0）。
