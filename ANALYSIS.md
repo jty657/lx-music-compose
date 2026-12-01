@@ -6,6 +6,25 @@
 
 ---
 
+## 第八十五轮执行状态（播放页播放时保持屏幕常亮：对齐原版 screenkeepAwake）
+
+> 对照上游 `lyswhut/lx-music-mobile` v1.9.3 播放页 `screenkeepAwake` / `screenUnkeepAwake`（`PlayDetail/Vertical/index.tsx:36-43,46-71`、`Horizontal/index.tsx:25-52`）做低风险功能对齐。仅修改 `PlayerScreen.kt` 一个源码文件（+11/-1）。
+
+**差异与处理（播放页屏幕常亮）**
+
+| 现象 | 上游 `lyswhut/lx-music-mobile` | 移植版改动前 | 本轮处理 |
+|---|---|---|---|
+| 播放页常亮 | `Vertical/index.tsx` 滑到歌词页 `screenkeepAwake()`、封面页 `screenUnkeepAwake()`；AppState `active` 且歌词页 / 横屏页激活时常亮，`background`、评论页弹出、离页时释放。`Horizontal/index.tsx` 进页即 `screenkeepAwake()` | `PlayerScreen.kt` 根 `BoxWithConstraints(Modifier.fillMaxSize())` 无 `keepScreenOn`，全项目 grep 无 `keepScreenOn` / WakeLock；看歌词需频繁点亮屏幕 | ✅ 根 Modifier 链尾加 `.then(if (state.isPlaying) Modifier.keepScreenOn() else Modifier)`，随 `isPlaying` attach/detach，离页 / 切后台由 Compose 自动释放 |
+
+**改动要点**：新增 `import androidx.compose.ui.keepScreenOn`（顶层扩展，已用 `javap` 对现有 `ui-api.jar` 确认签名 `keepScreenOn(Modifier): Modifier`）；根 `BoxWithConstraints` 的 Modifier 由 `Modifier.fillMaxSize()` 改为三行链式 + `.then(...)`。声明式 API 无需 `DisposableEffect` / `WakeLock` / 生命周期监听，离页自动清理，风险极低。
+
+**未触碰 / 风险**：不改路由 / 状态管理 / 播放内核 / 音源协议 / Glass 采样边界；零新增依赖、零新增协程、零 IO、未改锁文件。无颜色 / 尺寸 / 布局改动、无新增动画、不触发布局、不拦截手势。风险低：仅一个平台 Modifier，`keepScreenOn` 为稳定 API。
+
+**假设与待确认**
+- 上游常亮由「歌词页激活 / 横屏页进入」驱动（`showLyricRef.current` + AppState 可见性 + 评论页弹窗态），移植版为单页（封面与歌词同屏），本轮采用 `isPlaying` 为门禁：播放时常亮、暂停即熄屏省电。语义接近但非严格等价——上游暂停但停留歌词页仍常亮，本轮暂停即释放。这是功耗与「看歌词不熄屏」核心诉求的平衡；若需严格对齐「进页即常亮」，可改为无条件 `Modifier.keepScreenOn()`，代价是暂停停留时也常亮、更耗电。
+- GUI 运行验证未在沙箱执行（无真机 / 模拟器），已在 `reports/04_verification.md` 给出用户可执行命令与预期结果。
+- 云端「Build APK」Run `46677144058`（head_sha `29e5620`）`conclusion=success`，全 12 步骤 success，产物 16.2MB；本地 `assembleRelease` `BUILD SUCCESSFUL in 1m 29s`；selfcheck 退出码 0。已 commit 并推送 master，远端 SHA 校验一致。
+
 ## 第八十四轮执行状态（音源页补齐原版「当前启用音源初始化状态」常驻标签）
 
 > 对照上游 `lyswhut/lx-music-mobile` v1.9.3 设置页音源列表 `Setting/settings/Basic/Source.tsx:69-90,105`（`useStatus` + `getApiStatus`）做低风险功能对齐。仅修改 `SourceViewModel.kt`（+10）与 `SourceScreen.kt`（+29）两个源码文件，合计 +39/-0。

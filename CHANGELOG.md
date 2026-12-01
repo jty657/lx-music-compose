@@ -1,6 +1,27 @@
 # 更新日志
 
-## 第八十四轮：音源页补齐原版「当前启用音源初始化状态」常驻标签（本次）
+## 第八十五轮：播放页播放时保持屏幕常亮（本次）
+
+> 对照上游 `lyswhut/lx-music-mobile` v1.9.3 播放页 `screenkeepAwake` / `screenUnkeepAwake`（`PlayDetail/Vertical/index.tsx:36-43,46-71`、`Horizontal/index.tsx:25-52`）做低风险功能对齐。仅修改 `PlayerScreen.kt` 一个源码文件（+11/-1）；`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease` BUILD SUCCESSFUL；构建/云端结果见本轮「云端构建」小节。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。
+
+### 功能（播放页屏幕常亮）
+- **问题**：原版停留播放页（竖屏歌词页 / 横屏页）期间调用 `screenkeepAwake()` 保持屏幕常亮，切后台或离开页面 `screenUnkeepAwake()` 释放，避免看歌词时熄屏；移植版此前完全缺失该行为，看歌词需频繁点亮屏幕。
+- **处理**：播放页根 `BoxWithConstraints` 的 Modifier 链尾加 `.then(if (state.isPlaying) Modifier.keepScreenOn() else Modifier)`。声明式 Modifier 随 `isPlaying` attach/detach，Compose 在离页/切后台时自动释放，无需手动配对唤醒锁或生命周期监听；`keepScreenOn` 为已确认存在于现有 Compose 依赖（`ui-api.jar` 的 `androidx.compose.ui.KeepScreenOnKt`）的顶层扩展，零新增 import 依赖。
+
+### UI / 动效 / 可访问性
+- 无颜色、尺寸、圆角、阴影改动；不触发布局、不拦截手势。
+- 无新增动画，无需 `prefers-reduced-motion` / `LocalReduceMotion` 降级。
+- 不涉及读屏语义变更；屏幕常亮为播放页系统级行为，与 TalkBack 无关。
+
+### 验证
+- `scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（Java 20 + platform android-37.0）`BUILD SUCCESSFUL in 1m 29s`（48 tasks，`compileReleaseKotlin`/`assembleRelease` 均 executed）。
+- 云端 GitHub Actions「Build APK」Run `46677144058`（`https://github.com/jty657/lx-music-compose/actions/runs/46677144058`），head_sha `29e562080fdfec4fd4525ded3a8ab02317c6e843`，`status=completed`、`conclusion=success`，全 12 步骤 success（含静态自检与 Build release APK），产物 `lingxu-music-apk` 16,238,427 字节（≈16.2MB）。已 commit 并推送 master，远端 SHA 校验一致（本地=API=ls-remote=`29e5620`）。
+
+### 假设与待确认
+- 上游常亮由「歌词页激活 / 横屏页进入」驱动（`showLyricRef.current` + 页面可见性），移植版为单页（封面+歌词同屏），采用 `isPlaying` 为门禁：播放时常亮、暂停即熄屏省电。语义接近但非严格等价（上游暂停但停留歌词页仍常亮；本轮暂停即释放）。若需严格「进页即常亮」，可将条件改为无条件 `Modifier.keepScreenOn()`，代价是暂停停留时也常亮、更耗电。
+- GUI 未执行（无真机），验证命令与预期见 `reports/04_verification.md`。
+
+## 第八十四轮：音源页补齐原版「当前启用音源初始化状态」常驻标签
 
 > 对照上游 `lyswhut/lx-music-mobile` v1.9.3 设置页音源列表 `Source.tsx:69-90,105`（`useStatus` + `getApiStatus`）做低风险功能对齐。仅修改 `SourceViewModel.kt` / `SourceScreen.kt` 两个源码文件（+39/-0）；`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease` BUILD SUCCESSFUL；构建/云端结果见本轮小节。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界/切换/导入/删除逻辑。
 

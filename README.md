@@ -6,7 +6,11 @@
 
 ---
 
-## 本轮执行状态（第八十四轮 · 音源页补齐原版「当前启用音源初始化状态」常驻标签）
+## 本轮执行状态（第八十五轮 · 播放页播放时保持屏幕常亮，对齐原版 screenkeepAwake）
+
+对照上游 `lyswhut/lx-music-mobile` 播放页 `PlayDetail/Vertical/index.tsx:36-43,46-71` 与 `Horizontal/index.tsx:25-52` 的 `screenkeepAwake()` / `screenUnkeepAwake()`——原版停留播放页（尤歌词页/横屏）期间保持屏幕常亮，避免看歌词熄屏，离页或切后台自动释放；移植版此前完全缺失该行为。本轮仅修改 `PlayerScreen.kt` 一个源码文件（+11/-1）：新增 `androidx.compose.ui.keepScreenOn` import，在播放页根 `BoxWithConstraints` 的 Modifier 链尾以 `.then(if (state.isPlaying) Modifier.keepScreenOn() else Modifier)` 声明式保持常亮——随 `isPlaying` attach/detach，离页/切后台由 Compose 自动释放，无需手动配对唤醒锁；以 `isPlaying` 为门禁（暂停即熄屏省电）是单页移植版对上游「进页即常亮」的合理简化，假设详见 ANALYSIS.md。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界；`keepScreenOn` 为已验证存在于现有 Compose 依赖（ui-api.jar）的顶层扩展。无颜色/尺寸/布局改动、无新增动画、不触发布局。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（Java 20 + platform 37.0）`BUILD SUCCESSFUL in 1m 29s`（48 tasks，compileReleaseKotlin/assembleRelease 均 executed）；GitHub Actions「Build APK」Run `46677144058`（head_sha `29e5620`）`conclusion=success`（全 12 步骤 success，产物 lingxu-music-apk 16.2MB）。已 commit 并推送 master，远端 SHA 校验一致（本地=API=ls-remote=`29e5620`）。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
+
+## 上一轮执行状态（第八十四轮 · 音源页补齐原版「当前启用音源初始化状态」常驻标签）
 
 对照上游 `lyswhut/lx-music-mobile` 设置页音源列表 `Source.tsx:69-90,105`（`useStatus` + `getApiStatus`）——原版对当前启用的自定义音源在名字后拼 `[初始化成功/初始化中/初始化失败]` 常驻标签，切换完成/失败后一眼可见；移植版此前状态只在页尾 `statusMessage` 瞬时闪现、几秒后消失、无从回看。本轮修改 2 个源码文件（+39/-0）：`SourceViewModel.kt` 暴露引擎已有的 `status` StateFlow 为 `apiStatus`（零新增协程/偏好键）；`SourceScreen.kt` 在 `inUse` 自定义音源卡名字下新增 `[状态]` 标签，三态映射与上游逐字等价，`status=true` 主色、其余次要色，`liveRegion=Polite` + `contentDescription` 读屏播报，仅 `inUse` 时渲染避免内置源模式误显。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界/切换/导入/删除逻辑。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 44s`（48 tasks，compileReleaseKotlin/assembleRelease 均 executed）；GitHub Actions「Build APK」Run `46666106715`（head_sha `bda7924036b4`）`conclusion=success`（全 12 步骤 success，产物 lingxu-music-apk 16.2MB）。已 commit 并推送 master，远端 SHA 校验一致（本地=API=`bda7924036b4`）。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
 
