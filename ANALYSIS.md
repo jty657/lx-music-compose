@@ -6,6 +6,28 @@
 
 ---
 
+## 第八十七轮执行状态（system 分享曲名去空格：对齐原版 shareMusic）
+
+> 对照上游 `lyswhut/lx-music-mobile` `src/utils/tools.ts:337-346` 的 `shareMusic` 做低风险功能对齐。仅修改 `ShareRepository.kt` 一个源码文件（+12/-2）。零新增依赖、未改锁文件、不改路由/状态管理结构/播放内核/音源协议/采样边界。
+
+**差异与处理**
+
+| 项 | 上游 shareMusic | 移植版改动前 | 本轮处理 |
+|---|---|---|---|
+| system 分享曲名空白 | `musicTitle.replace(/\s/g, '')` 去所有空白后拼链接 | 两分支共用 `text`，保留模板空格 | ✅ 新增 `systemText`（`Regex("""\s""")` 去空白）供 `Intent.EXTRA_TEXT` |
+| clipboard 分享曲名空白 | 保留原样 | 保留原样 | ✅ 保持不变 |
+| 无详情页（local）换行 | `detailUrl ? '\n'+url : ''`，无尾随换行 | `trimEnd()` 去尾随换行 | ✅ 显式按段拼装，等价 |
+
+**改动要点**：先算 `detailUrl`，clipboard 用 `text`，system 用 `systemText = 去空白曲名 + 可选链接`。纯数据处理，无 UI/动效/深色模式/响应式改动，性能影响可忽略。
+
+**未触碰 / 风险**：不改 `EXTRA_SUBJECT`（沿用 `musicInfo.name`）、不改分享方式分发、不改 `formatMusicName` 模板替换、不改 `songPageUrl` 各平台拼链逻辑；零新增依赖。风险极低：仅一处字符串处理。
+
+**假设与待确认**
+- 原版 system 标题用 i18n 文案 `share_card_title_music`/`share_title_music`，移植版沿用既有 `musicInfo.name`（非本轮范围，保守不改）。
+- `Regex("""\s""")` 对齐原版 `/\s/g`，中文歌名空格同样去除，与原版一致。
+- GUI/真机未验证（无模拟器）。
+- 云端首次 Run `46699767429` 因插件仓库解析网络抖动 failure（`build.gradle.kts line 2` 的 `org.jetbrains.kotlin.plugin.compose:2.4.21` 无法解析，与本轮改动无关）；按约定重试：`workflow_dispatch` Run `46702147847`（head_sha `d1e1e53`）`conclusion=success`，全 12 步骤 success，产物 16,240,056 字节；本地 selfcheck 退出码 0、`assembleRelease` `BUILD SUCCESSFUL in 1m 12s`。已 commit 并推送 master，远端 SHA 校验一致。
+
 ## 第八十六轮执行状态（网络导入失败保留 URL 可改后重试：对齐原版 ScriptImportOnline）
 
 > 对照上游 `lyswhut/lx-music-mobile` 设置页音源网络导入 `UserApiEditModal/ScriptImportOnline.tsx:60-92` 的 `handleImport` 做低风险功能对齐。仅修改 `SourceViewModel.kt` / `SourceScreen.kt` 两个源码文件（+88/-33）。零新增依赖、未改锁文件、不改路由/状态管理结构/播放内核/音源协议/采样边界/校验下载导入逻辑。

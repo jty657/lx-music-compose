@@ -1,6 +1,28 @@
 # 更新日志
 
-## 第八十六轮：网络导入失败保留 URL 可改后重试（本次）
+## 第八十七轮：system 分享曲名去空格（本次）
+
+> 对照上游 `lyswhut/lx-music-mobile` `src/utils/tools.ts:337-346` 的 `shareMusic` 做低风险功能对齐。仅修改 `ShareRepository.kt` 一个源码文件（+12/-2）；`scripts/selfcheck.py` 退出码 0；本地编译 + 云端构建均通过（云端首次网络抖动失败、重试成功，详见验证）。零新增依赖、未改锁文件、不改路由/状态管理结构/播放内核/音源协议/采样边界。
+
+### 功能（system 分享文案去空格）
+- **问题**：原版 `shareMusic` 的 system 分支 `musicTitle.replace(/\s/g, '')` 去掉曲名模板所有空白字符后再拼详情页链接，clipboard 分支保留原样；移植版两分支共用同一 `text`，system 分享保留了模板空格，与原版观感不一致。
+- **处理**：拆出 `detailUrl = songPageUrl(musicInfo)`，clipboard 分支用显式按段拼装的 `text`（`detailUrl` 空时不产生尾随换行，等价原 `trimEnd()`）；新增 `systemText` 对 `musicTitle` 用 `Regex("""\s""")` 去空白后再拼链接，作为 `Intent.EXTRA_TEXT`。`EXTRA_SUBJECT` 与 UI 均不变。
+
+### UI / 动效 / 可访问性 / 性能
+- 纯数据处理改动，不涉及任何样式变量、组件结构、动画参数、深色模式、响应式布局与读屏语义。
+- 性能影响：一次单行模板字符串的 `replace`，无 IO、无协程、无重组，可忽略；无新增动画，无需减弱动效降级。
+
+### 验证
+- `scripts/selfcheck.py` 退出码 0（改动前后各一次）；逻辑复刻 4 组断言全通过。
+- 本地 `compileReleaseKotlin` `BUILD SUCCESSFUL in 59s`；`assembleRelease` `BUILD SUCCESSFUL in 1m 12s`（48 tasks，APK 19,666,087 字节）。
+- 云端首次 Run `46699767429`（head_sha `d1e1e53`）failure：`Build release APK` 步骤 `UnknownPluginException`（`org.jetbrains.kotlin.plugin.compose:2.4.21` 在 Google/MavenRepo/Gradle Plugin Portal 均无法解析，发生在 `build.gradle.kts line 2`，本轮未触碰）——判定为插件仓库网络抖动，非代码问题（同代码本地编译成功）。按约定重试一次：`workflow_dispatch` Run `46702147847`（https://github.com/jty657/lx-music-compose/actions/runs/46702147847）`conclusion=success`，全 12 步骤 success，产物 `lingxu-music-apk` 16,240,056 字节。已 commit 并推送 master，远端 SHA 校验一致（本地=ls-remote=`d1e1e53`）。
+
+### 假设与待确认
+- 原版 system 分享标题用 i18n 文案 `share_card_title_music` / `share_title_music`，移植版 `EXTRA_SUBJECT` 沿用既有 `musicInfo.name`（行为差异，非本轮范围，保守不改）。
+- 去空格用 Kotlin `Regex("""\s""")` 对齐原版 `/\s/g`，覆盖空格/Tab/换行等空白；中文歌名中的空格同样会被去除，与原版一致。
+- GUI/真机未验证（无模拟器），验证命令与预期见 `reports/04_verification.md`。
+
+## 第八十六轮：网络导入失败保留 URL 可改后重试
 
 > 对照上游 `lyswhut/lx-music-mobile` 设置页音源网络导入 `UserApiEditModal/ScriptImportOnline.tsx:60-92` 的 `handleImport` 做低风险功能对齐。仅修改 `SourceViewModel.kt` / `SourceScreen.kt` 两个源码文件（+88/-33）；`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease` BUILD SUCCESSFUL；构建/云端结果见本轮「云端构建」小节。零新增依赖、未改锁文件、不改路由/状态管理结构/播放内核/音源协议/采样边界/校验下载导入逻辑。
 

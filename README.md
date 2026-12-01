@@ -6,7 +6,11 @@
 
 ---
 
-## 本轮执行状态（第八十六轮 · 网络导入失败保留 URL 可改后重试，对齐原版 ScriptImportOnline）
+## 本轮执行状态（第八十七轮 · system 分享曲名去空格，对齐原版 shareMusic）
+
+对照上游 `lyswhut/lx-music-mobile` `src/utils/tools.ts:337-346` 的 `shareMusic`——`system` 分支对曲名 `musicTitle.replace(/\s/g, '')` 去掉所有空白字符后再拼详情页链接、`clipboard` 分支保留原样；移植版此前 `ShareRepository.kt` 两分支共用同一带空格 `text`，system 分享文案与原版观感不一致。本轮仅修改 `ShareRepository.kt` 一个源码文件（+12/-2）：拆出 `detailUrl` 显式按段拼装，新增 `systemText`（`Regex("""\s""")` 去空白后再拼链接）供 `Intent.EXTRA_TEXT` 使用，clipboard 分支保持原样。纯数据处理，零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界，无 UI/动效/深色模式/响应式改动。`scripts/selfcheck.py` 退出码 0；逻辑复刻 4 组断言全通过；本地 `compileReleaseKotlin` + `assembleRelease`（Java 20 + platform 37.0）`BUILD SUCCESSFUL`（48 tasks，APK 19.7MB）。云端首次 Run `46699767429` 因插件仓库解析网络抖动失败（`build.gradle.kts line 2` 的 `org.jetbrains.kotlin.plugin.compose:2.4.21` 无法解析，与本轮改动无关），按约定重试一次：`workflow_dispatch` Run `46702147847`（head_sha `d1e1e53`）`conclusion=success`，全 12 步骤 success，产物 lingxu-music-apk 16,240,056 字节。已 commit 并推送 master，远端 SHA 校验一致（本地=ls-remote=`d1e1e53`）。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
+
+## 上一轮执行状态（第八十六轮 · 网络导入失败保留 URL 可改后重试，对齐原版 ScriptImportOnline）
 
 对照上游 `lyswhut/lx-music-mobile` 设置页音源网络导入 `UserApiEditModal/ScriptImportOnline.tsx:60-92` 的 `handleImport`——失败仅 toast 提示、不关窗、保留 URL 可改后重试，仅成功才 `setVisible(false)`；移植版此前点「导入」无条件关窗并清空输入（`SourceScreen.kt:467-474`），失败信息只在被弹窗遮挡的页尾一闪而过，用户无法就地改链接重试。本轮修改 `SourceViewModel.kt` / `SourceScreen.kt` 两个源码文件（+88/-33）：`importFromUrl` 增加结果回调 `(Boolean, String?)`（默认空实现保证剪贴板导入等其它调用方行为不变），成功才关窗并清空；失败在输入框下方就地回显原因（`colorScheme.error` + `footnote1` + `liveRegion` 读屏），纯 alpha 淡入复用全站 `reduceMotion` 静帧降级，只动合成层、不触发布局。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界/校验下载导入逻辑。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（Java 20 + platform 37.0）`BUILD SUCCESSFUL in 2m`（48 tasks，仅既有 deprecation 警告，APK 19.7MB）；GitHub Actions「Build APK」Run `46688580436`（head_sha `607033f`）`conclusion=success`（全 12 步骤 success，产物 lingxu-music-apk 16.2MB）。已 commit 并推送 master，远端 SHA 校验一致（本地=ls-remote=`607033f`）。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
 
