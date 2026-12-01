@@ -92,8 +92,17 @@ class SourceViewModel : ViewModel() {
         }
     }
 
-    /** 网络导入（对应原版 ScriptImportOnline） */
-    fun importFromUrl(url: String) {
+    /**
+     * 网络导入（对应原版 ScriptImportOnline.handleImport）。
+     *
+     * 对齐原版「失败保留 URL、可改后重试；仅成功才关窗」的行为：本函数通过 [onResult]
+     * 把每次导入的最终结果回传给 UI（成功为 (true, null)，失败为 (false, 原因文案)），
+     * 由 UI 决定关窗时机。默认空实现保证剪贴板导入等其它调用方行为完全不变。
+     */
+    fun importFromUrl(
+        url: String,
+        onResult: (Boolean, String?) -> Unit = { _, _ -> },
+    ) {
         if (importing) return
         // 对齐原版 ScriptImportOnline 的 `getText(): text.trim()`：用户从聊天/网页复制
         // 链接时经常带上首尾空格或换行，此前直接 startsWith 判断会被误判为「无效的 URL」。
@@ -101,14 +110,17 @@ class SourceViewModel : ViewModel() {
         val targetUrl = url.trim()
         if (!targetUrl.startsWith("http://") && !targetUrl.startsWith("https://")) {
             setStatus("无效的 URL", isError = true)
+            onResult(false, "无效的 URL")
             return
         }
         importing = true
         viewModelScope.launch {
             // 对齐原版 ImportBtn：达到上限立即拦截，不做无谓的网络下载
             if (repo.count() >= ApiSourceRepository.MAX_COUNT) {
-                setStatus("最多只能添加 ${ApiSourceRepository.MAX_COUNT} 个自定义音源", isError = true)
+                val message = "最多只能添加 ${ApiSourceRepository.MAX_COUNT} 个自定义音源"
+                setStatus(message, isError = true)
                 importing = false
+                onResult(false, message)
                 return@launch
             }
             setStatus("正在下载脚本…")
@@ -133,11 +145,16 @@ class SourceViewModel : ViewModel() {
                     repo.importScript(script)
                 }.onSuccess { info ->
                     setStatus("导入成功：${info.name}")
+                    onResult(true, null)
                 }.onFailure { e ->
-                    setStatus("导入失败：${e.message}", isError = true)
+                    val message = "导入失败：${e.message}"
+                    setStatus(message, isError = true)
+                    onResult(false, message)
                 }
             }.onFailure { e ->
-                setStatus("下载失败：${e.message}", isError = true)
+                val message = "下载失败：${e.message}"
+                setStatus(message, isError = true)
+                onResult(false, message)
             }
             importing = false
         }

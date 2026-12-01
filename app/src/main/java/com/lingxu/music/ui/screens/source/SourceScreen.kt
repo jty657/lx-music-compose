@@ -81,6 +81,10 @@ fun SourceScreen(viewModel: SourceViewModel = viewModel()) {
     val navigator = LocalNavigator.current
     var importUrl by remember { mutableStateOf("") }
     var showUrlInput by remember { mutableStateOf(false) }
+    // 网络导入失败原因：对齐原版 ScriptImportOnline 失败后 toast 提示、保留 URL 可改后重试。
+    // 移植版此前点「导入」无条件关窗并清空输入，失败信息只在被弹窗遮挡的页尾一闪而过，
+    // 用户无法在不离开弹窗的情况下看到原因、更无法就地改链接重试。这里把结果回显在弹窗内。
+    var urlImportError by remember { mutableStateOf<String?>(null) }
     // 网络导入输入框焦点：对齐原版 ScriptImportOnline 打开弹窗后自动聚焦输入框，
     // 用户粘贴链接后可直接点「导入」，不必先点一下输入框。用 remember 保证重组后
     // 仍是同一个 FocusRequester；短延时等 Dialog 窗口完成组合，失败静默不影响导入。
@@ -152,7 +156,10 @@ fun SourceScreen(viewModel: SourceViewModel = viewModel()) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item {
-                Button(onClick = { showUrlInput = true }) {
+                Button(onClick = {
+                    urlImportError = null
+                    showUrlInput = true
+                }) {
                     Text("网络导入")
                 }
             }
@@ -432,49 +439,80 @@ fun SourceScreen(viewModel: SourceViewModel = viewModel()) {
     // 网络导入对话框
     if (showUrlInput) {
         GlassDialog(
-                onDismissRequest = {
+            onDismissRequest = {
                 showUrlInput = false
                 importUrl = ""
+                urlImportError = null
             },
-            ) {
-                Column(Modifier.padding(horizontal = 4.dp)) {
-                    Text(
-                        "网络导入音源",
-                        fontSize = MiuixTheme.textStyles.title1.fontSize,
+        ) {
+            Column(Modifier.padding(horizontal = 4.dp)) {
+                Text(
+                    "网络导入音源",
+                    fontSize = MiuixTheme.textStyles.title1.fontSize,
+                )
+                Spacer(Modifier.size(12.dp))
+                Column {
+                    Text("输入音源脚本 URL（http/https）", fontSize = MiuixTheme.textStyles.body2.fontSize)
+                    Spacer(Modifier.size(8.dp))
+                    OutlinedTextField(
+                        value = importUrl,
+                        onValueChange = { importUrl = it },
+                        placeholder = { Text("https://example.com/source.js") },
+                        singleLine = true,
+                        // 手机上弹出网址键盘（含斜杠与 .com），复制粘贴链接更顺手；
+                        // 纯视觉/输入体验调整，导入校验与请求链路完全不变（URL trim 在 ViewModel 完成）。
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                        modifier = Modifier.focusRequester(urlFocusRequester),
                     )
-                    Spacer(Modifier.size(12.dp))
-                    Column {
-                        Text("输入音源脚本 URL（http/https）", fontSize = MiuixTheme.textStyles.body2.fontSize)
-                        Spacer(Modifier.size(8.dp))
-                        OutlinedTextField(
-                            value = importUrl,
-                            onValueChange = { importUrl = it },
-                            placeholder = { Text("https://example.com/source.js") },
-                            singleLine = true,
-                            // 手机上弹出网址键盘（含斜杠与 .com），复制粘贴链接更顺手；
-                            // 纯视觉/输入体验调整，导入校验与请求链路完全不变（URL trim 在 ViewModel 完成）。
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                            modifier = Modifier.focusRequester(urlFocusRequester),
-                        )
+                    // 对齐原版 ScriptImportOnline：失败仅 toast 提示、不关窗、保留 URL 可改后重试。
+                    // 移植版此前失败信息只在被弹窗遮挡的页尾闪现，用户无从得知失败原因。这里在
+                    // 输入框下方就地回显原因；纯 alpha 淡入（复用全站 reduceMotion 静帧降级），
+                    // 只动合成层、不触发布局，不改任何校验/下载/导入逻辑。
+                    AnimatedVisibility(
+                        visible = urlImportError != null,
+                        enter = fadeIn(tween(if (reduceMotion) 0 else MotionFastMs)),
+                    ) {
+                        val message = urlImportError
+                        if (message != null) {
+                            Spacer(Modifier.size(8.dp))
+                            Text(
+                                message,
+                                fontSize = MiuixTheme.textStyles.footnote1.fontSize,
+                                color = MiuixTheme.colorScheme.error,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .semantics { liveRegion = LiveRegionMode.Polite },
+                            )
+                        }
                     }
-                    Spacer(Modifier.size(16.dp))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                }
+                Spacer(Modifier.size(16.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     Button(onClick = {
                         showUrlInput = false
                         importUrl = ""
+                        urlImportError = null
                     }) { Text("取消") }
-                        Spacer(Modifier.size(8.dp))
+                    Spacer(Modifier.size(8.dp))
                     Button(
                         enabled = !viewModel.importing,
                         onClick = {
-                            showUrlInput = false
-                            viewModel.importFromUrl(importUrl)
-                            importUrl = ""
+                            // 对齐原版 handleImport：导入进行中禁用确认键、失败保留 URL 就地改后重试，
+                            // 仅成功才关窗并清空。此前无条件关窗+清空，失败后必须重新打开、重新粘贴链接。
+                            viewModel.importFromUrl(importUrl) { ok, message ->
+                                if (ok) {
+                                    showUrlInput = false
+                                    importUrl = ""
+                                    urlImportError = null
+                                } else {
+                                    urlImportError = message
+                                }
+                            }
                         },
                     ) { Text(if (viewModel.importing) "导入中…" else "导入") }
-                    }
                 }
             }
+        }
     }
 
     // 管理音源（导出 / 删除）
