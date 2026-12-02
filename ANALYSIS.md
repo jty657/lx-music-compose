@@ -30,7 +30,7 @@
 - 替换队列项会重置该曲播放进度到 0（换源预期）；若用户期望保留进度需改播放内核，本轮不做。
 - 真机换源取链结果、各音源同名匹配命中率未验证（沙箱无设备）；命令与预期见 `reports/04_verification.md`。
 - 版本号沿用近轮惯例保持不变（`versionCode=49` / `1.9.2`），避免无关改动。
-- 本地无 Java，按 `AGENTS.md` 约定不做本地编译；`scripts/selfcheck.py` 退出码 0（基线 / 批次1 / 批次2 / 批次3 各一次），构建由 GitHub Actions 云端确认。
+- 本地无 Java，按 `AGENTS.md` 约定不做本地编译；`scripts/selfcheck.py` 退出码 0（基线 / 批次1 / 批次2 / 批次3 各一次）；云端「Build APK」Run `46949123858`（head_sha `1378f47…`）`conclusion=success`，`Static self-check` 与 `Build release APK` 均 success。
 
 ---
 

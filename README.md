@@ -16,9 +16,10 @@
 > 三态；点候选即在队列中替换同一首歌并重新取链播放（歌不在队列时退化为直接播放候选单曲）。
 > 仅改 `MusicRepository.kt` / `SongActionMenu.kt` 两个源码文件（+114/-8）。零新增依赖、未改锁文件、
 > 不改路由 / 状态管理 / 播放内核 / QuickJS 与音源协议 / Glass 采样边界。
-> `scripts/selfcheck.py` 退出码 0；本地无 Java，按 `AGENTS.md` 约定不做本地编译，构建由 GitHub
-> Actions 云端执行（推送 master 自动触发）。详见 [ANALYSIS.md](ANALYSIS.md) 与
-> [CHANGELOG.md](CHANGELOG.md)。
+> `scripts/selfcheck.py` 退出码 0；本地无 Java，按 `AGENTS.md` 约定不做本地编译；云端「Build APK」
+> Run `46949123858`（head_sha `1378f47…`）`conclusion=success`（静态自检 + 编译 release APK 均
+> success）。已 commit `1378f47` 并推送 master，本地=远端 SHA 一致。详见 [ANALYSIS.md](ANALYSIS.md)
+> 与 [CHANGELOG.md](CHANGELOG.md)。
 
 ---
 
