@@ -6,6 +6,29 @@
 
 ---
 
+## 第八十九轮执行状态（搜索结果行尾补齐独立「更多」按钮：对齐原版 dots-vertical moreButton）
+
+> 对照上游 `lyswhut/lx-music-mobile` `components/OnlineList/ListItem.tsx:32,48-56,79-81`（`moreButtonRef` + `handleShowMenu → onShowMenu(item,index,position)`，行尾 `TouchableOpacity` 渲染 `dots-vertical` size 12）与 `List.tsx:24,48,190`（透传 `onShowMenu`）做低风险「功能差异 + 可发现性/动效」补齐。仅修改 `SearchScreen.kt` 一个源码文件（+51/-0）。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。
+
+**差异与处理**
+
+| 现象 | 上游 lx-music-mobile | 移植版改动前 | 本轮处理 |
+|---|---|---|---|
+| 行尾更多入口 | `ListItem.tsx:79-81` 行尾独立 `dots-vertical` 按钮，`handleShowMenu` 单击 `onShowMenu` 直达歌曲操作菜单 | `SearchResultCard` 仅 onClick（播放）、onLongClick（弹菜单）、收藏按钮；无行尾更多按钮；全站在线列表只长按 | ✅ 增加 `onShowMenu` 回调 + 行尾 `MoreActionIcon`（`MiuixIcons.More`），单击直达同一 `SongActionMenu`，与长按共用 `actionTarget`、行为一致 |
+
+**改动要点**：`SearchResultCard` 新增 `onShowMenu: (() -> Unit)?`；调用处传 `onShowMenu = { actionTarget = music }`；行尾收藏按钮后新增 `MoreActionIcon`（仅 `onShowMenu != null` 渲染）。图标 20dp、`onSurfaceVariantSummary` 语义色；48dp 热区 + `animateFloatAsState(Motion.press())` 按压缩放（只动 `graphicsLayer` transform）+ `Role.Button` + `contentDescription="更多操作"`；`LocalReduceMotion` 时静帧；内层 `.clickable` 消费点击、不冒泡触发整卡播放（与既有收藏按钮同机制）。
+
+**未触碰 / 风险**：不改状态管理结构（`actionTarget` 既有）、播放内核、音源协议、Glass 采样边界；零新增依赖/协程/偏好键/IO。风险低：复用既有 `SongActionMenu` 与收藏按钮交互模式，仅多一个只读图标按钮。
+
+**假设与待确认**
+- 上游 `measure()` 按钮位置把菜单锚到按钮下方；移植版 `GlassDialog` 居中，行为一致、弹出位置不同（全站既定交互，非本轮引入）。
+- 上游在线列表行尾仅更多按钮、无收藏；移植版保留「收藏 + 更多」并列，符合「保持现有功能不被破坏」。若需严格 1:1 可隐藏收藏，但牺牲既有交互，未采用。
+- 本轮只对齐搜索页；歌单详情/榜单详情仍仅长按（需逐页传参，留作后续）。
+- GUI 未执行（无真机），验证命令与预期见 `reports/04_verification.md`。
+- 云端「Build APK」Run `46899730535`（head_sha `d4854e4`）`conclusion=success`，全 12 步骤 success，产物 16,241,069 字节；本地 `assembleRelease` 两次 `BUILD SUCCESSFUL`（改动后 1m 45s、rebase 后 1m 11s）；selfcheck 退出码 0。已 commit 并推送 master，远端 SHA 三处一致（`d4854e4`）；git HTTPS 502 经 `http.version=HTTP/1.1` 规避。
+
+---
+
 ## 第八十八轮执行状态（我的列表批量添加/移动补数量提示与成功 toast：对齐原版 MusicMultiAddModal）
 
 > 对照上游 `lyswhut/lx-music-mobile` 的 `components/MusicMultiAddModal/Title.tsx:7-17`、`MusicMultiAddModal.tsx:47-71` 做低风险功能对齐。仅修改 `MyListsScreen.kt` 一个源码文件（+11/-1）。零新增依赖、未改锁文件、不改路由/状态管理结构/播放内核/音源协议/采样边界。

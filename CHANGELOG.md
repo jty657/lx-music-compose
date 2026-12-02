@@ -1,5 +1,29 @@
 # 更新日志
 
+## 第八十九轮：搜索结果行尾补齐独立「更多」按钮（本次）
+
+> 对照上游 `lyswhut/lx-music-mobile` `OnlineList/ListItem.tsx:32,48-56,79-81`（行尾 `dots-vertical` moreButton，`handleShowMenu → onShowMenu` 单击直达歌曲操作菜单）与 `List.tsx:24,48,190`（透传 `onShowMenu`）做低风险功能对齐。仅修改 `SearchScreen.kt` 一个源码文件（+51/-0）；`scripts/selfcheck.py` 退出码 0；本地两次 `assembleRelease` 均 `BUILD SUCCESSFUL`；云端结果见下。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。
+
+### 功能（行尾更多入口）
+- **问题**：原版在线歌曲列表行尾有独立 `dots-vertical` 更多按钮，单击直达歌曲操作菜单；移植版此前在线列表仅长按卡片弹菜单、行尾只有收藏按钮，长按是隐藏手势，读屏/新用户难发现入口。
+- **处理**：`SearchResultCard` 增加 `onShowMenu` 回调，行尾收藏按钮后新增 `MoreActionIcon`（`MiuixIcons.More`），单击直达与长按完全相同的 `SongActionMenu`（共用 `actionTarget`），行为一致。
+
+### UI / 动效 / 可访问性
+- 20dp 图标、`onSurfaceVariantSummary` 语义色随主题自适应；48dp 热区 + `animateFloatAsState(Motion.press())` 按压缩放（`graphicsLayer` 只动 scaleX/scaleY，不触发布局）；`LocalReduceMotion` 时静帧。
+- `Role.Button` + `contentDescription="更多操作"` 读屏识别；内层 `.clickable` 消费点击、不冒泡触发整卡播放（与收藏按钮同机制）。
+
+### 验证
+- `scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（Java 20 + platform 37.0）改动后 `BUILD SUCCESSFUL in 1m 45s`、rebase 到最新远端后完整代码 `BUILD SUCCESSFUL in 1m 11s`（48 tasks）。
+- 云端「Build APK」Run `46899730535`（`https://github.com/jty657/lx-music-compose/actions/runs/46899730535`），head_sha `d4854e44838b3bad491f42aa19abf9357523e288`，`status=completed`、`conclusion=success`，全 12 步骤 success（含 Static self-check 与 Build release APK），产物 `lingxu-music-apk` 16,241,069 字节。已 commit 并推送 master，远端 SHA 校验一致（本地=ls-remote=API=`d4854e4`）。
+
+### 假设与待确认
+- 上游 `measure()` 把菜单锚到按钮下方，移植版 `GlassDialog` 居中，行为一致、位置不同（全站既定交互）。
+- 上游行尾仅更多按钮、无收藏；移植版保留「收藏 + 更多」并列，符合「保持现有功能不被破坏」。
+- 本轮只对齐搜索页；歌单详情/榜单详情仍仅长按，留作后续逐页小步对齐。GUI 未执行（无真机），验证命令与预期见 `reports/04_verification.md`。
+- 推送时 git HTTPS 端点两次 502、API 查询一次 502，均按任务要求重试；`git config --local http.version HTTP/1.1` 规避 502 后推送成功，令牌仅经环境变量/凭证助手使用、未入库、remote URL 干净。
+
+---
+
 ## 第八十八轮：我的列表批量添加/移动补数量提示与成功 toast（本次）
 
 > 对照上游 `lyswhut/lx-music-mobile` 的 `MusicMultiAddModal/Title.tsx` 与 `MusicMultiAddModal.tsx:47-71` 做低风险功能对齐。仅修改 `MyListsScreen.kt` 一个源码文件（+11/-1）；`scripts/selfcheck.py` 退出码 0；本地编译 + release 构建均通过；云端构建结果随提交后补记。零新增依赖、未改锁文件、不改路由/状态管理结构/播放内核/音源协议/采样边界。
