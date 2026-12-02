@@ -1,6 +1,31 @@
 # 更新日志
 
-## 第九十轮：歌单详情/榜单详情行尾补齐独立「更多」按钮（本次）
+## 第九十一轮：我的列表歌曲行尾补齐独立「更多」按钮（本次）
+
+> 逐页对齐在线列表行尾 `dots-vertical` 路线收官（前两轮：搜索页、歌单详情/榜单详情）。对照上游 `lyswhut/lx-music-mobile` `Mylist/MusicList/ListItem.tsx:76-81`（行尾 `dots-vertical`，`handleShowMenu → onShowMenu` 单击直达）做低风险功能对齐。仅修改 `MyListsScreen.kt` 一个源码文件（+8/-0）；`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease` `BUILD SUCCESSFUL in 1m 39s`（48 tasks）。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。
+
+### 功能（行尾更多入口）
+- **问题**：原版我的列表歌曲行尾有独立 `dots-vertical` 更多按钮；移植版此前该页仅长按整卡弹菜单、行尾只有一键「移除」，读屏/新用户难发现更多操作入口。
+- **处理**：保留删除按钮，最右并列新增共享 `MoreActionIcon(onClick = { actionTarget = music })`，单击直达与长按完全相同的 `SongActionMenu`（共用 `actionTarget`）；整卡点击播放与长按手势不变；`if (!selectMode)` 门禁内，多选态不显示。
+
+### UI / 动效 / 可访问性
+- 20dp `MiuixIcons.More`，tint 取 `onSurfaceVariantSummary` 语义色随主题/深色模式自适应。
+- 复用共享组件：48dp 热区 + `animateFloatAsState(Motion.press())` 按压缩放（仅 `graphicsLayer` transform，不触发布局）；`LocalReduceMotion` 时静帧。
+- `Role.Button` + `contentDescription="更多操作"` 读屏识别；内层 `.clickable` 消费点击不冒泡。
+
+### 验证
+- `scripts/selfcheck.py` 退出码 0（改动前/后）；本地 `assembleRelease`（Java 20 + platform 37.0）基线 `BUILD SUCCESSFUL in 57s`、改动后 `BUILD SUCCESSFUL in 1m 39s`（48 tasks）。
+- 已 commit `7e5a755` 并推送 master，本地 HEAD = origin/master = 远端 ref = `7e5a755ffaffebd8911cb7e19f107c7f6d017af9`（三处 SHA 一致）。云端「Build APK」Run `46922557856`（head_sha `7e5a755`）`status=completed`、`conclusion=success`，全 12 步骤 success（含 Static self-check、Build release APK、Upload APK artifact）。
+
+### 假设与待确认
+- 原版行尾仅「更多」（删除在菜单内）；移植版保留一键删除并并列新增更多，按「不破坏现有功能」未强行对齐上游菜单结构，功能只增不减。
+- 上游 `measure()` 把菜单锚到按钮下方，移植版 `GlassDialog` 居中，行为一致、位置不同（全站既定交互）。
+- 搜索页私有 `MoreActionIcon` 与共享组件短暂共存，后续可低风险统一；GUI 未执行（无真机），验证命令与预期见 `reports/04_verification.md`。
+- 令牌仅经环境变量/凭证助手使用、未入库、remote URL 干净；git HTTPS 用 `http.version=HTTP/1.1` 规避历史 502，一次成功，未伪造结果。
+
+---
+
+## 第九十轮：歌单详情/榜单详情行尾补齐独立「更多」按钮（上一轮）
 
 > 延续逐页对齐在线列表行尾 `dots-vertical` 路线（上轮搜索页）。对照上游 `lyswhut/lx-music-mobile` `OnlineList/ListItem.tsx:32,48-56,79-81`（`handleShowMenu → onShowMenu` 单击直达歌曲操作菜单）做低风险功能对齐。改 3 个源码文件（+78/-0）；`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease` `BUILD SUCCESSFUL in 1m 50s`（48 tasks）。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。
 

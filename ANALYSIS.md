@@ -6,6 +6,29 @@
 
 ---
 
+## 第九十一轮执行状态（我的列表歌曲行尾补齐独立「更多」按钮：对齐原版 dots-vertical；逐页路线收官）
+
+> 延续「逐页对齐在线列表行尾更多按钮」路线（第 89 轮搜索页、第 90 轮歌单详情/榜单详情）。本轮补齐最后一环——本地「我的列表」歌曲行。对照上游 `lyswhut/lx-music-mobile` `src/screens/Home/Views/Mylist/MusicList/ListItem.tsx:76-81`（`moreButtonRef` + `handleShowMenu → onShowMenu`，行尾 `TouchableOpacity` 渲染 `dots-vertical` 直达 `ListMenu`）做低风险「功能差异 + 可发现性/a11y」补齐。仅改 `MyListsScreen.kt` 一个源码文件（+8/-0）。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。
+
+**差异与处理**
+
+| 现象 | 上游 lx-music-mobile | 移植版改动前 | 本轮处理 |
+|---|---|---|---|
+| 行尾更多入口 | `ListItem.tsx:76-81` 行尾独立 `dots-vertical` 按钮（`onPress={handleShowMenu}` 直达歌曲操作菜单） | `MyListsScreen.kt:333-402` 歌曲行尾仅一键「移除」，弹菜单靠长按整卡——隐藏手势，读屏/新用户难发现 | ✅ 保留删除，最右并列新增共享 `MoreActionIcon(onClick = { actionTarget = music })`，单击直达与长按相同的 `SongActionMenu` |
+
+**改动要点**：import `ui/components/MoreActionIcon`；歌曲行尾 `if (!selectMode)` 块内，删除 Box 之后加 1 行 `MoreActionIcon(onClick = { actionTarget = music })`。复用第 90 轮提取的共享组件（20dp `MiuixIcons.More` + `onSurfaceVariantSummary` 语义色 + 48dp 热区 + `animateFloatAsState(Motion.press())` 按压缩放 `graphicsLayer` transform + `Role.Button` + `contentDescription="更多操作"` + `LocalReduceMotion` 静帧）。不新增协程/偏好键/IO，不改 `SongActionMenu`。
+
+**未触碰 / 风险**：不改状态管理（`actionTarget` 既有）、播放内核、音源协议、Glass 采样边界；风险低（复用既有共享组件与既有菜单，仅多一个只读图标按钮）。
+
+**假设与待确认**
+- 原版行尾仅「更多」（删除在菜单内）；移植版保留一键删除并并列新增，按「不破坏现有功能」未强行对齐上游菜单结构，功能只增不减。
+- 新增按钮与删除同在 `if (!selectMode)` 门禁，多选态不显示，避免与选中/范围选点击语义冲突。
+- 上游 `measure()` 锚按钮下方 vs 移植版 `GlassDialog` 居中，行为一致、位置不同（全站既定交互，非本轮引入）。
+- 搜索页私有 `MoreActionIcon` 与共享组件短暂共存，后续可低风险统一（不触碰已验证文件）；GUI 未执行（无真机），验证命令与预期见 `reports/04_verification.md`。
+- 本地 `assembleRelease`（Java 20 + platform 37.0）基线 `BUILD SUCCESSFUL in 57s`、改动后 `BUILD SUCCESSFUL in 1m 39s`（48 tasks）；selfcheck 退出码 0。已 commit `7e5a755` 并推送 master，本地=origin/master=远端 ref 一致；云端「Build APK」Run `46922557856`（head_sha `7e5a755`）`conclusion=success`（全 12 步骤 success）。
+
+---
+
 ## 第九十轮执行状态（歌单详情/榜单详情行尾补齐独立「更多」按钮：对齐原版 dots-vertical moreButton）
 
 > 延续逐页对齐在线列表行尾更多按钮路线（上轮搜索页）。对照上游 `lyswhut/lx-music-mobile` `components/OnlineList/ListItem.tsx:32,48-56,79-81`（`moreButtonRef` + `handleShowMenu → onShowMenu(item,index,position)`，行尾 `TouchableOpacity` 渲染 `dots-vertical`）做低风险「功能差异 + 可发现性/动效」补齐。改 3 个源码文件（+78/-0）。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。

@@ -6,7 +6,13 @@
 
 ---
 
-## 本轮执行状态（第九十轮 · 歌单详情/榜单详情行尾补齐独立「更多」按钮，对齐原版 dots-vertical）
+## 本轮执行状态（第九十一轮 · 我的列表歌曲行尾补齐独立「更多」按钮，对齐原版 dots-vertical；逐页路线收官）
+
+延续「逐页对齐在线列表行尾更多按钮」路线（第 89 轮搜索页、第 90 轮歌单详情/榜单详情），本轮补齐最后一环——**我的列表（本地歌单）**。对照上游 `lyswhut/lx-music-mobile` `src/screens/Home/Views/Mylist/MusicList/ListItem.tsx:76-81`（行尾 `TouchableOpacity` 渲染 `dots-vertical`，`handleShowMenu → onShowMenu` 单击直达歌曲操作菜单）——移植版此前该页歌曲行尾只有一键「移除」按钮，弹操作菜单仅靠长按整卡，读屏/新用户难发现「更多操作」（稍后播放/添加到列表/调整位置/分享等）入口。本轮仅修改 `MyListsScreen.kt` 一个源码文件（+8/-0）：保留删除按钮，最右并列新增共享 `MoreActionIcon(onClick = { actionTarget = music })`，单击直达与长按完全相同的 `SongActionMenu`（共用 `actionTarget`），整卡点击播放与长按手势均不变；沿用 `if (!selectMode)` 门禁，多选态不显示；tint 取 `onSurfaceVariantSummary` 语义色随主题自适应，`LocalReduceMotion` 静帧降级。零新增依赖、未改锁文件，不改路由/状态管理/播放内核/音源协议/采样边界，不涉及深色模式/响应式结构调整。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（Java 20 + platform 37.0）`BUILD SUCCESSFUL in 1m 39s`（48 tasks）。已 commit `7e5a755` 并推送 master，本地=origin/master=远端 ref SHA 一致；云端「Build APK」Run `46922557856`（head_sha `7e5a755`）`conclusion=success`（全 12 步骤 success）。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
+
+---
+
+## 上一轮执行状态（第九十轮 · 歌单详情/榜单详情行尾补齐独立「更多」按钮，对齐原版 dots-vertical）
 
 延续上一轮「逐页对齐在线列表行尾更多按钮」路线（第八十九轮完成搜索页），本轮对齐**歌单详情页**与**榜单详情页**。对照上游 `lyswhut/lx-music-mobile` `components/OnlineList/ListItem.tsx:32,48-56,79-81`（行尾 `dots-vertical` moreButton，`handleShowMenu → onShowMenu` 单击直达歌曲操作菜单）——移植版此前这两个详情页在线歌曲列表仅支持长按卡片弹菜单、行尾为空，长按是隐藏手势、读屏与新用户难发现入口。本轮新增共享组件 `MoreActionIcon.kt`（从搜索页私有实现逐字提取、零行为变化：48dp 热区 + `Motion.press()` 按压缩放 + `Role.Button` + 读屏描述「更多操作」+ `LocalReduceMotion` 静帧，tint 取 `onSurfaceVariantSummary` 语义色随主题自适应），在 `SongListDetailScreen.kt` / `BoardDetailScreen.kt` 卡片行尾各加 1 个按钮，单击直达与长按相同的 `SongActionMenu`（共用 `actionTarget`），整卡点击仍为播放、内层 `.clickable` 消费点击不冒泡。共改 3 个源码文件（+78/-0），零新增依赖、零升级、未改锁文件，不改路由/状态管理/播放内核/音源协议/采样边界，不涉及深色模式/响应式结构调整。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（Java 20 + platform 37.0）`BUILD SUCCESSFUL in 1m 50s`（48 tasks）。已 commit 为 `2a4f63b`（经 Git Data API 创建，因网络 502）并推送 master，本地=origin/master=远端 ref 三处 SHA 一致。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
 
