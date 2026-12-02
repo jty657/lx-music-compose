@@ -56,6 +56,7 @@ import com.lingxu.music.ui.components.ContentMaxWidth
 import com.lingxu.music.ui.components.EmptyHint
 import com.lingxu.music.ui.components.GlassSurface
 import com.lingxu.music.ui.components.GlassTopBar
+import com.lingxu.music.ui.components.MoreActionIcon
 import com.lingxu.music.ui.components.QualityBadge
 import com.lingxu.music.ui.components.FilterChip
 import com.lingxu.music.ui.components.TextActionButton
@@ -400,6 +401,13 @@ fun MyListsScreen(viewModel: MyListsViewModel = viewModel()) {
                                         modifier = Modifier.size(24.dp),
                                     )
                                 }
+                                // 行尾独立「更多」按钮：对齐原版 Mylist/MusicList/ListItem.tsx 的
+                                // dots-vertical，单击直达与长按相同的 SongActionMenu（读屏可发现、
+                                // 新用户无需猜长按手势）。复用共享 MoreActionIcon：48dp 热区 +
+                                // 按压缩放 + Role.Button + 读屏描述 + 减弱动效静帧；与搜索/歌单/
+                                // 榜单页逐页对齐路线一致。保留原一键移除入口不破坏现有功能，
+                                // 删除在前、「更多」置最右（与原版行尾位置一致）。
+                                MoreActionIcon(onClick = { actionTarget = music })
                             }
                         }
                     }
