@@ -6,7 +6,13 @@
 
 ---
 
-## 本轮执行状态（第八十九轮 · 搜索结果行尾补齐独立「更多」按钮，对齐原版 dots-vertical）
+## 本轮执行状态（第九十轮 · 歌单详情/榜单详情行尾补齐独立「更多」按钮，对齐原版 dots-vertical）
+
+延续上一轮「逐页对齐在线列表行尾更多按钮」路线（第八十九轮完成搜索页），本轮对齐**歌单详情页**与**榜单详情页**。对照上游 `lyswhut/lx-music-mobile` `components/OnlineList/ListItem.tsx:32,48-56,79-81`（行尾 `dots-vertical` moreButton，`handleShowMenu → onShowMenu` 单击直达歌曲操作菜单）——移植版此前这两个详情页在线歌曲列表仅支持长按卡片弹菜单、行尾为空，长按是隐藏手势、读屏与新用户难发现入口。本轮新增共享组件 `MoreActionIcon.kt`（从搜索页私有实现逐字提取、零行为变化：48dp 热区 + `Motion.press()` 按压缩放 + `Role.Button` + 读屏描述「更多操作」+ `LocalReduceMotion` 静帧，tint 取 `onSurfaceVariantSummary` 语义色随主题自适应），在 `SongListDetailScreen.kt` / `BoardDetailScreen.kt` 卡片行尾各加 1 个按钮，单击直达与长按相同的 `SongActionMenu`（共用 `actionTarget`），整卡点击仍为播放、内层 `.clickable` 消费点击不冒泡。共改 3 个源码文件（+78/-0），零新增依赖、零升级、未改锁文件，不改路由/状态管理/播放内核/音源协议/采样边界，不涉及深色模式/响应式结构调整。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（Java 20 + platform 37.0）`BUILD SUCCESSFUL in 1m 50s`（48 tasks）。已 commit 为 `2a4f63b`（经 Git Data API 创建，因网络 502）并推送 master，本地=origin/master=远端 ref 三处 SHA 一致。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
+
+---
+
+## 上一轮执行状态（第八十九轮 · 搜索结果行尾补齐独立「更多」按钮，对齐原版 dots-vertical）
 
 对照上游 `lyswhut/lx-music-mobile` `components/OnlineList/ListItem.tsx:32,48-56,79-81`（行尾 `dots-vertical` moreButton，`handleShowMenu → onShowMenu` 单击直达歌曲操作菜单）与 `List.tsx:24,48,190`（透传 `onShowMenu`）——移植版此前在线歌曲列表（搜索/歌单/榜单）仅支持长按卡片弹出菜单，行尾只有收藏按钮；长按是隐藏手势，读屏用户与新用户难发现「更多操作」入口。本轮仅修改 `SearchScreen.kt` 一个源码文件（+51/-0）：给 `SearchResultCard` 增加 `onShowMenu` 回调，行尾在收藏按钮之后新增 `MoreActionIcon`（`MiuixIcons.More`，48dp 热区 + 按压缩放 + `Role.Button` + 读屏描述「更多操作」），单击直达与长按完全相同的 `SongActionMenu`（共用 `actionTarget`）。tint 取 `onSurfaceVariantSummary` 语义色随主题自适应，`LocalReduceMotion` 开启时退化为静帧；内层 `.clickable` 消费点击、不冒泡触发整卡播放。零新增依赖、零新增偏好键/协程/IO、未改锁文件，不改路由/状态管理/播放内核/音源协议/采样边界，不涉及深色模式/响应式结构调整。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（Java 20 + platform 37.0）两次 `BUILD SUCCESSFUL`（改动后 1m 45s、rebase 后完整代码 1m 11s，48 tasks）。云端「Build APK」Run `46899730535`（head_sha `d4854e4`）`conclusion=success`，全 12 步骤 success（含 Static self-check 与 Build release APK），产物 lingxu-music-apk 16,241,069 字节。已 commit 并推送 master（`b6f4058..d4854e4`，git HTTPS 502 经 `http.version=HTTP/1.1` 规避后成功），远端 SHA 校验一致（本地=ls-remote=API=`d4854e4`）。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
 

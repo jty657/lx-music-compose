@@ -1,5 +1,30 @@
 # 更新日志
 
+## 第九十轮：歌单详情/榜单详情行尾补齐独立「更多」按钮（本次）
+
+> 延续逐页对齐在线列表行尾 `dots-vertical` 路线（上轮搜索页）。对照上游 `lyswhut/lx-music-mobile` `OnlineList/ListItem.tsx:32,48-56,79-81`（`handleShowMenu → onShowMenu` 单击直达歌曲操作菜单）做低风险功能对齐。改 3 个源码文件（+78/-0）；`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease` `BUILD SUCCESSFUL in 1m 50s`（48 tasks）。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。
+
+### 功能（行尾更多入口）
+- **问题**：原版在线歌曲列表行尾有独立 `dots-vertical` 更多按钮；移植版歌单详情/榜单详情此前仅长按卡片弹菜单、行尾为空，读屏/新用户难发现入口。
+- **处理**：新增共享组件 `MoreActionIcon.kt`（从搜索页私有实现逐字提取，零行为变化）；`SongListDetailScreen.kt` / `BoardDetailScreen.kt` 卡片行尾各加 1 个按钮，单击直达与长按相同的 `SongActionMenu`（共用 `actionTarget`）。
+
+### UI / 动效 / 可访问性
+- 20dp `MiuixIcons.More`，tint 取 `onSurfaceVariantSummary` 语义色随主题/深色模式自适应。
+- 48dp 热区 + `animateFloatAsState(Motion.press())` 按压缩放（仅 `graphicsLayer` transform，不触发布局）；`LocalReduceMotion` 时静帧。
+- `Role.Button` + `contentDescription="更多操作"` 读屏识别；内层 `.clickable` 消费点击、不冒泡触发整卡播放。
+
+### 验证
+- `scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（Java 20 + platform 37.0）`BUILD SUCCESSFUL in 1m 50s`（48 tasks）。
+- 已 commit `2a4f63b` 并推送 master；本地 HEAD = origin/master = 远端 ref = `2a4f63b`（三处 SHA 一致）。因 git HTTPS 全程 502，改经 Git Data API 推送（历史轮次验证过的备选通道），云端「Build APK」Run `46912464719`（head_sha `2a4f63b`）已触发，结论见下方补记。
+
+### 假设与待确认
+- 共享组件从搜索页私有实现提取、逐字一致；搜索页仍保留本地私有版本，两处短暂共存（避免触碰已验证文件），后续可低风险统一。
+- 上游 `measure()` 把菜单锚到按钮下方，移植版 `GlassDialog` 居中，行为一致、位置不同（全站既定交互）。
+- 本轮只对齐歌单详情/榜单详情；我的列表（本地）仍仅长按，留作后续逐页小步对齐。GUI 未执行（无真机），验证命令与预期见 `reports-round90/04_verification.md`。
+- 令牌仅经环境变量/凭证助手使用、未入库、remote URL 干净；git HTTPS 502 与 API 422（日期格式）均按任务要求重试/修正后成功，未伪造结果。
+
+---
+
 ## 第八十九轮：搜索结果行尾补齐独立「更多」按钮（本次）
 
 > 对照上游 `lyswhut/lx-music-mobile` `OnlineList/ListItem.tsx:32,48-56,79-81`（行尾 `dots-vertical` moreButton，`handleShowMenu → onShowMenu` 单击直达歌曲操作菜单）与 `List.tsx:24,48,190`（透传 `onShowMenu`）做低风险功能对齐。仅修改 `SearchScreen.kt` 一个源码文件（+51/-0）；`scripts/selfcheck.py` 退出码 0；本地两次 `assembleRelease` 均 `BUILD SUCCESSFUL`；云端结果见下。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。

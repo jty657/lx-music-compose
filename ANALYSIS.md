@@ -6,6 +6,29 @@
 
 ---
 
+## 第九十轮执行状态（歌单详情/榜单详情行尾补齐独立「更多」按钮：对齐原版 dots-vertical moreButton）
+
+> 延续逐页对齐在线列表行尾更多按钮路线（上轮搜索页）。对照上游 `lyswhut/lx-music-mobile` `components/OnlineList/ListItem.tsx:32,48-56,79-81`（`moreButtonRef` + `handleShowMenu → onShowMenu(item,index,position)`，行尾 `TouchableOpacity` 渲染 `dots-vertical`）做低风险「功能差异 + 可发现性/动效」补齐。改 3 个源码文件（+78/-0）。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。
+
+**差异与处理**
+
+| 现象 | 上游 lx-music-mobile | 移植版改动前 | 本轮处理 |
+|---|---|---|---|
+| 行尾更多入口 | `ListItem.tsx:79-81` 行尾独立 `dots-vertical` 按钮，`handleShowMenu` 单击 `onShowMenu` 直达歌曲操作菜单 | `SongListDetailScreen.kt:250-292` / `BoardDetailScreen.kt:200-245` 卡片仅 onClick（播放）、onLongClick（弹菜单），行尾为空，无更多按钮 | ✅ 新增共享 `MoreActionIcon`，两页卡片行尾各加 1 个按钮，单击直达同一 `SongActionMenu`，与长按共用 `actionTarget`、行为一致 |
+
+**改动要点**：新增 `ui/components/MoreActionIcon.kt`（从搜索页私有实现逐字提取为 public composable：20dp `MiuixIcons.More` + `onSurfaceVariantSummary` 语义色 + 48dp 热区 + `animateFloatAsState(Motion.press())` 按压缩放 `graphicsLayer` transform + `Role.Button` + `contentDescription="更多操作"` + `LocalReduceMotion` 静帧）；两页卡片 `Column(weight(1f))` 后加 `Spacer(4.dp)` + `MoreActionIcon(onClick = { actionTarget = music })`，内层 `.clickable` 消费点击不冒泡触发整卡播放。
+
+**未触碰 / 风险**：不改状态管理结构（`actionTarget` 既有）、播放内核、音源协议、Glass 采样边界；零新增依赖/协程/偏好键/IO。风险低：复用既有 `SongActionMenu` 与全站图标按钮交互模式，仅多一个只读图标按钮。
+
+**假设与待确认**
+- 共享组件从搜索页私有实现提取、逐字一致；搜索页仍保留本地私有版本，两处短暂共存（避免触碰已验证文件），后续可低风险统一。
+- 上游 `measure()` 按钮位置把菜单锚到按钮下方；移植版 `GlassDialog` 居中，行为一致、位置不同（全站既定交互，非本轮引入）。
+- 本轮只对齐歌单详情/榜单详情；我的列表（本地）仍仅长按（需逐页传参，留作后续）。
+- GUI 未执行（无真机），验证命令与预期见 `reports-round90/04_verification.md`。
+- 本地 `assembleRelease`（Java 20 + platform 37.0）`BUILD SUCCESSFUL in 1m 50s`（48 tasks）；selfcheck 退出码 0。已 commit `2a4f63b` 并推送 master，本地=origin/master=远端 ref SHA 一致；git HTTPS 全程 502，改经 Git Data API 推送（HTTP/1.1 + IPv4 亦 502），云端「Build APK」Run `46912464719` 已触发。
+
+---
+
 ## 第八十九轮执行状态（搜索结果行尾补齐独立「更多」按钮：对齐原版 dots-vertical moreButton）
 
 > 对照上游 `lyswhut/lx-music-mobile` `components/OnlineList/ListItem.tsx:32,48-56,79-81`（`moreButtonRef` + `handleShowMenu → onShowMenu(item,index,position)`，行尾 `TouchableOpacity` 渲染 `dots-vertical` size 12）与 `List.tsx:24,48,190`（透传 `onShowMenu`）做低风险「功能差异 + 可发现性/动效」补齐。仅修改 `SearchScreen.kt` 一个源码文件（+51/-0）。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。
