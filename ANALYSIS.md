@@ -6,6 +6,33 @@
 
 ---
 
+## 第九十三轮执行状态（列表页补齐「下拉刷新」：对齐原版 RefreshControl）
+
+> 对照上游 `lyswhut/lx-music-mobile` `screens/Home/Views/SongList/List.tsx:50-52,70-75`（`handleRefresh` → `getList(page=1, isRefresh)` → `setList` 替换）与 `screens/Home/Views/Leaderboard/MusicList.tsx:60-69`（`handleRefresh` → `getListDetail(page=1, true)`），移植版两个长列表此前均无下拉刷新入口，只能靠切标签/排序或「加载更多」间接更新。本轮用项目**已依赖**的 `material3:1.9.0` 内置 `PullToRefreshBox` 封装公共组件并接入两页，原版 `RefreshControl` 的 `page=1` 重新拉取语义完整对齐。改 3 个源码文件（新增 1 个公共组件 + 2 页各 11 行接线，+81/-2）。零新增依赖、未改锁文件/版本号/路由/状态管理/播放内核/音源协议/Glass 采样边界。
+
+**差异与处理**
+
+| 现象 | 上游 lx-music-mobile | 移植版改动前 | 本轮处理 |
+|---|---|---|---|
+| 歌单广场下拉刷新 | `SongList/List.tsx` `RefreshControl` → `handleRefresh(page=1)` 替换列表 | 无下拉入口，仅切标签/排序或加载更多 | ✅ 列表分支包 `PullRefresh(onRefresh={load(1)})`，`load(1)` 既有语义即替换列表 |
+| 榜单详情下拉刷新 | `Leaderboard/MusicList.tsx` `onRefresh` → `getListDetail(page=1,true)` | 同上 | ✅ 同一组件接线 `load(1)` |
+| 指示器视觉 | RN `RefreshControl` 系统指示器 | — | ✅ 封装 material3 `PullToRefreshDefaults.Indicator`，配色接 `MiuixTheme.colorScheme.primary`（图标）/`surface`（容器），深浅色自适应、无硬编码 |
+| 动效 | 系统刷新动画 | — | ✅ Material3 内部位移/旋转/回弹，遵循系统动画时长缩放；减弱动效自动静帧，与全站 `LocalReduceMotion` 一致 |
+
+**改动要点**：新增 `ui/components/PullRefresh.kt`（`@OptIn(ExperimentalMaterial3Api::class)` + `rememberPullToRefreshState()` + 主题色指示器）；两页各把 `LazyColumn` 的 `weight(1f)` 提到外层 `PullRefresh`，LazyColumn 改 `fillMaxSize()`，下拉手势由 `PullToRefreshBox` 与列表原生协调。刷新态直接读页面既有 `loading`，无新增订阅；`load()` 的 `requestId` 代次机制丢弃旧请求，下拉与在途翻页无竞态。
+
+**未触碰 / 风险**：不改 load/分页语义、不改状态管理结构、不改路由、播放内核、QuickJS 与音源协议；组件不含 backdrop，未触碰 Glass `layerBackdrop`/`drawBackdrop` 采样边界。风险低（复用已依赖组件 + 既有刷新链路）。
+
+**假设与待确认**
+- 上游下拉刷新还覆盖评论页等；本轮按「小步、低风险」先落地两个最典型的长列表（歌单广场、榜单详情），其余页面可后续低风险推广同一组件。
+- 歌单广场空态/首次加载（列表空）与榜单详情空态仍走原有 `return@Column`/item 分支，下拉刷新只在有可滚动列表时出现——与原版 RefreshControl 挂在列表上行为一致。
+- 真机下拉手感、各音源下刷新取数的实际结果未验证（沙箱无设备）；命令与预期见 `reports/04_verification.md`。
+- 版本号沿用近轮惯例保持不变（`versionCode=49` / `1.9.2`），避免无关改动。
+- 凭证仅经环境变量/凭证助手使用、未入库、remote URL 干净。
+- `scripts/selfcheck.py` 退出码 0（基线/批次1/批次2 各一次）；本地 `assembleRelease`（Java 20 + platform 37.0）基线 `BUILD SUCCESSFUL in 1m 49s`、全部改动后 `BUILD SUCCESSFUL in 1m 11s`（48 tasks），无新增告警。
+
+---
+
 ## 第九十二轮执行状态（歌单广场补齐「打开歌单」入口：对齐原版 OpenList）
 
 > 对照上游 `lyswhut/lx-music-mobile` `src/screens/Home/Views/SongList/HeaderBar/OpenList/index.tsx:32-55`（`handleOpenSonglist(id) → pushSonglistDetailScreen(homeId, {id, source, name:''})`）与 `Modal.tsx:71-108`（`handleConfirm`：trim、空不响应、>500 截断），移植版此前歌单广场无「打开歌单」入口。本轮做低风险功能差异补齐，仅改 `SongListScreen.kt` 一个源码文件（+59/-0）。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。

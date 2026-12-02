@@ -40,6 +40,7 @@ import com.lingxu.music.ui.components.QualityBadge
 import com.lingxu.music.ui.components.LoadMoreButton
 import com.lingxu.music.ui.components.LoadingHint
 import com.lingxu.music.ui.components.MoreActionIcon
+import com.lingxu.music.ui.components.PullRefresh
 import com.lingxu.music.ui.components.RetryHint
 import com.lingxu.music.ui.components.TopBarTitle
 import com.lingxu.music.ui.components.TrackCover
@@ -180,9 +181,16 @@ fun BoardDetailScreen(
         val listState = rememberSavedLazyListState(if (saveScroll) "boardDetail:$source:$bangId" else null)
         com.lingxu.music.ui.components.ReportScrollForMiniBar(listState)
 
+        // 下拉刷新（对齐原版 Leaderboard/MusicList.tsx 的 handleRefresh：page=1 重新拉取并替换列表）。
+        // 复用歌单广场同一公共组件，零新增依赖；weight 提到外层，LazyColumn 占满容器。
+        PullRefresh(
+            isRefreshing = loading,
+            onRefresh = { load(1) },
+            modifier = Modifier.weight(1f),
+        ) {
         LazyColumn(
             state = listState,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.fillMaxSize(),
         ) {
             // 首次加载中且暂无内容：给出明确的进度提示，避免分不清「加载中」还是「无数据」
             if (loading && musicList.isEmpty() && error == null) {
@@ -262,6 +270,7 @@ fun BoardDetailScreen(
                     )
                 }
             }
+        }
         }
         }
     }

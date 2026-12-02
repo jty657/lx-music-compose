@@ -1,5 +1,15 @@
 # 更新日志
 
+## 第九十三轮：列表页补齐「下拉刷新」（本次）
+
+> 对照上游 `lyswhut/lx-music-mobile` 的 `SongList/List.tsx:50-52,70-75` 与 `Leaderboard/MusicList.tsx:60-69`（`RefreshControl` → `handleRefresh(page=1)` 重新拉取并替换列表），移植版歌单广场、榜单详情此前无下拉刷新入口。新增公共组件 `ui/components/PullRefresh.kt`（封装项目已依赖的 `material3:1.9.0` 内置 `PullToRefreshBox`，零新增依赖），并接入两个列表页。共 3 个源码文件（+81/-2）；`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease` 基线 `BUILD SUCCESSFUL in 1m 49s`、改动后 `BUILD SUCCESSFUL in 1m 11s`（48 tasks）。不改版本号/路由/状态管理/播放内核/音源协议/采样边界。
+
+- **功能（下拉刷新）**：两个长列表下拉到阈值触发 `load(1)`，从第一页重新拉取并替换列表，复用既有 `requestId` 代次机制丢弃旧请求、无翻页竞态；空态/首次加载仍走原分支、行为不变。
+- **UI / 动效 / 深色模式**：指示器用 material3 `PullToRefreshDefaults.Indicator`，配色接 `MiuixTheme.colorScheme.primary`（图标）/`surface`（容器），深浅色自适应、无硬编码；位移/旋转/回弹由 Material3 内部动画驱动、遵循系统动画时长缩放，减弱动效自动静帧，与全站 `LocalReduceMotion` 语义一致；不含 backdrop，不触碰 Glass 采样边界。
+- **验证与假设**：本地编译无新增告警；真机下拉手感/各音源刷新取数未验证（沙箱无设备，命令与预期见 `reports/04_verification.md`）；上游下拉刷新还覆盖评论页等，本轮按小步低风险先落地两个最典型列表，其余可后续推广同一组件；版本号沿用近轮惯例保持不变。
+
+---
+
 ## 第九十二轮：歌单广场补齐「打开歌单」入口（本次）
 
 > 对照上游 `lyswhut/lx-music-mobile` `src/screens/Home/Views/SongList/HeaderBar/OpenList/`（`index.tsx:32-55` 顶栏「打开」按钮 + `Modal.tsx:71-108` 输入歌单链接/ID、空值不响应、>500 截断），移植版此前缺失该入口，用户无法按链接/ID 打开歌单。仅修改 `SongListScreen.kt` 一个源码文件（+59/-0）；`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease` `BUILD SUCCESSFUL in 2m 19s`（48 tasks）。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。

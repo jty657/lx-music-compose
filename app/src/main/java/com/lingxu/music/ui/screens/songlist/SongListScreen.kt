@@ -40,6 +40,7 @@ import com.lingxu.music.ui.components.GlassSurface
 import com.lingxu.music.ui.components.GlassTopBar
 import com.lingxu.music.ui.components.LoadingHint
 import com.lingxu.music.ui.components.LoadMoreButton
+import com.lingxu.music.ui.components.PullRefresh
 import com.lingxu.music.ui.components.RetryHint
 import com.lingxu.music.ui.components.TextActionButton
 import com.lingxu.music.ui.components.TopBarTitle
@@ -209,9 +210,17 @@ fun SongListScreen(
         val listState = rememberSavedLazyListState(if (saveScroll) "songListSquare:$source" else null)
         com.lingxu.music.ui.components.ReportScrollForMiniBar(listState)
 
+        // 下拉刷新（对齐原版 Songlist/List.tsx 的 handleRefresh：page=1 重新拉取并替换列表）。
+        // 用公共 PullRefresh 封装现有 material3 的 PullToRefreshBox，零新增依赖；weight 提到外层，
+        // LazyColumn fillMaxSize 占满容器，滚动与下拉手势由 PullToRefreshBox 协调。
+        PullRefresh(
+            isRefreshing = loading,
+            onRefresh = { load(1) },
+            modifier = Modifier.weight(1f),
+        ) {
         LazyColumn(
             state = listState,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.fillMaxSize(),
         ) {
             items(list, key = { "${it.source}_${it.id}" }) { item ->
                 GlassSurface(
@@ -257,6 +266,7 @@ fun SongListScreen(
                     )
                 }
             }
+        }
         }
         }
     }
