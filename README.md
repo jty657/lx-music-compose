@@ -6,7 +6,13 @@
 
 ---
 
-## 本轮执行状态（第九十一轮 · 我的列表歌曲行尾补齐独立「更多」按钮，对齐原版 dots-vertical；逐页路线收官）
+## 本轮执行状态（第九十二轮 · 歌单广场补齐「打开歌单」入口，对齐原版 OpenList）
+
+对照上游 `lyswhut/lx-music-mobile` `src/screens/Home/Views/SongList/HeaderBar/OpenList/`（`index.tsx:32-55` 顶栏「打开」按钮；`Modal.tsx:71-108` 输入歌单链接/ID、trim 后空不响应、>500 截断），移植版此前歌单广场无法按链接/ID 打开歌单。本轮仅修改 `SongListScreen.kt` 一个源码文件（+59/-0）：顶栏 `TopBarTitle` 后新增 `TextActionButton("打开")`，点击弹出 `GlassDialog` + `OutlinedTextField`（label「歌单链接或歌单 ID」，上限 500 字），确认后以当前音源 `navigator.push(Screen.SongListDetail(source, id.trim(), ""))` 直达详情；提示文案按原版 `songlist_open_input_tip` 浓缩三条（跨源/酷狗码/网易 Token 与企鹅公开主页）。原版不支持跨源（其 `SourceSelector` 已注释），故沿用当前页 source。复用全站既有组件与既有详情页加载链路（链接解析由内置 SDK bundle 负责，与原版同源），零新增依赖、未改锁文件，不改路由结构/状态管理/播放内核/音源协议/采样边界，无全局样式 token/动效参数改动，深色模式随主题自适应。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（Java 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 19s`（48 tasks）。已 commit `81e8c3e` 并推送 master，本地=远端 SHA 一致；云端「Build APK」Run `46932617782`（head_sha `81e8c3e1c64c`）`conclusion=success`（全 12 步骤 success，含 Static self-check 与 Build release APK，产物 lingxu-music-apk 已上传）。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
+
+---
+
+## 上一轮执行状态（第九十一轮 · 我的列表歌曲行尾补齐独立「更多」按钮，对齐原版 dots-vertical；逐页路线收官）
 
 延续「逐页对齐在线列表行尾更多按钮」路线（第 89 轮搜索页、第 90 轮歌单详情/榜单详情），本轮补齐最后一环——**我的列表（本地歌单）**。对照上游 `lyswhut/lx-music-mobile` `src/screens/Home/Views/Mylist/MusicList/ListItem.tsx:76-81`（行尾 `TouchableOpacity` 渲染 `dots-vertical`，`handleShowMenu → onShowMenu` 单击直达歌曲操作菜单）——移植版此前该页歌曲行尾只有一键「移除」按钮，弹操作菜单仅靠长按整卡，读屏/新用户难发现「更多操作」（稍后播放/添加到列表/调整位置/分享等）入口。本轮仅修改 `MyListsScreen.kt` 一个源码文件（+8/-0）：保留删除按钮，最右并列新增共享 `MoreActionIcon(onClick = { actionTarget = music })`，单击直达与长按完全相同的 `SongActionMenu`（共用 `actionTarget`），整卡点击播放与长按手势均不变；沿用 `if (!selectMode)` 门禁，多选态不显示；tint 取 `onSurfaceVariantSummary` 语义色随主题自适应，`LocalReduceMotion` 静帧降级。零新增依赖、未改锁文件，不改路由/状态管理/播放内核/音源协议/采样边界，不涉及深色模式/响应式结构调整。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（Java 20 + platform 37.0）`BUILD SUCCESSFUL in 1m 39s`（48 tasks）。已 commit `7e5a755` 并推送 master，本地=origin/master=远端 ref SHA 一致；云端「Build APK」Run `46922557856`（head_sha `7e5a755`）`conclusion=success`（全 12 步骤 success）。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
 

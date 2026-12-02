@@ -1,5 +1,23 @@
 # 更新日志
 
+## 第九十二轮：歌单广场补齐「打开歌单」入口（本次）
+
+> 对照上游 `lyswhut/lx-music-mobile` `src/screens/Home/Views/SongList/HeaderBar/OpenList/`（`index.tsx:32-55` 顶栏「打开」按钮 + `Modal.tsx:71-108` 输入歌单链接/ID、空值不响应、>500 截断），移植版此前缺失该入口，用户无法按链接/ID 打开歌单。仅修改 `SongListScreen.kt` 一个源码文件（+59/-0）；`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease` `BUILD SUCCESSFUL in 2m 19s`（48 tasks）。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。
+
+### 功能（打开歌单）
+- **问题**：原版歌单广场顶栏有「打开」按钮，输入歌单链接或 ID 即可用当前音源直达详情；移植版此前只能从榜单/推荐列表点进，无法按 ID/链接打开。
+- **处理**：顶栏新增 `TextActionButton("打开")`；`GlassDialog` + `OutlinedTextField` 输入弹窗，沿用当前 source（原版不支持跨源，`SourceSelector` 在原版已注释）；`trim()` 后非空才跳转、输入上限 500 字、跳转前关闭弹窗并清空输入；沿用 `Screen.SongListDetail` 既有加载链路，链接解析由内置 SDK bundle 负责。
+- **文案**：placeholder/label「歌单链接或歌单 ID」；提示按原版 `songlist_open_input_tip` 浓缩三条（跨源/酷狗码/网易 Token 与企鹅公开主页）。
+
+### UI / 动效 / 可访问性
+- 复用全站组件：`GlassDialog`（淡入 + 轻微放大进出场、`MotionFastMs` 退出、深浅双色 scrim）、`TextActionButton`（48dp 命中区、`Motion.press()` 0.9 缩放、`Role.Button`、`LocalReduceMotion` 静帧）、material3 `OutlinedTextField`（既有依赖）。
+- 未新增动画定义、未改全局 token（`MiuixTheme`/`Dimens`/`Motion`）；弹窗 `fillMaxWidth()` 窄屏自适应；深色模式随主题自适应无硬编码色。
+
+### 验证与提交
+- selfcheck 退出码 0；本地 `assembleRelease` BUILD SUCCESSFUL（48 tasks，仅既有 deprecation 警告）；commit `81e8c3e` 已推送 master，本地=远端 SHA 一致；云端「Build APK」Run `46932617782`（head_sha `81e8c3e1c64c`）`conclusion=success`（全 12 步骤 success，产物已上传）。
+
+---
+
 ## 第九十一轮：我的列表歌曲行尾补齐独立「更多」按钮（本次）
 
 > 逐页对齐在线列表行尾 `dots-vertical` 路线收官（前两轮：搜索页、歌单详情/榜单详情）。对照上游 `lyswhut/lx-music-mobile` `Mylist/MusicList/ListItem.tsx:76-81`（行尾 `dots-vertical`，`handleShowMenu → onShowMenu` 单击直达）做低风险功能对齐。仅修改 `MyListsScreen.kt` 一个源码文件（+8/-0）；`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease` `BUILD SUCCESSFUL in 1m 39s`（48 tasks）。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。

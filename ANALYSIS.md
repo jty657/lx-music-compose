@@ -6,6 +6,32 @@
 
 ---
 
+## 第九十二轮执行状态（歌单广场补齐「打开歌单」入口：对齐原版 OpenList）
+
+> 对照上游 `lyswhut/lx-music-mobile` `src/screens/Home/Views/SongList/HeaderBar/OpenList/index.tsx:32-55`（`handleOpenSonglist(id) → pushSonglistDetailScreen(homeId, {id, source, name:''})`）与 `Modal.tsx:71-108`（`handleConfirm`：trim、空不响应、>500 截断），移植版此前歌单广场无「打开歌单」入口。本轮做低风险功能差异补齐，仅改 `SongListScreen.kt` 一个源码文件（+59/-0）。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。
+
+**差异与处理**
+
+| 现象 | 上游 lx-music-mobile | 移植版改动前 | 本轮处理 |
+|---|---|---|---|
+| 按链接/ID 打开歌单 | 顶栏常驻「打开」按钮 → 输入链接/ID → 以当前源跳详情 | 只能从榜单/推荐列表点进，无按 ID/链接入口 | ✅ 顶栏加 `TextActionButton("打开")` + `GlassDialog` 输入弹窗，`navigator.push(Screen.SongListDetail(source, id, ""))` |
+| 输入校验 | trim、空不响应、>500 截断 | — | ✅ `openListText.trim()` 非空才跳转，`it.length<=500` |
+| 提示文案 | `songlist_open_input_tip` 四条跨源/酷狗/网易限制 | — | ✅ 浓缩三条读屏可读文本 |
+
+**改动要点**：import `GlassDialog`/`TextActionButton`；新增局部状态 `showOpenList`/`openListText`；顶栏 `TopBarTitle` 后加入口；页面顶层 `if (showOpenList)` 渲染弹窗（`OutlinedTextField` singleLine + label + 三条提示 + 取消/打开两按钮）。跳转沿用 `MusicRepository.getSongListDetail → SDK bundle`（含 `global_collection_id` 等链接解析，与原版同源）。
+
+**未触碰 / 风险**：不改路由定义（复用 `Screen.SongListDetail`）、状态管理（局部 state）、播放内核、音源协议、Glass 采样边界；风险低（复用既有组件与既有详情页加载链路，仅多一个输入入口）。
+
+**假设与待确认**
+- 链接解析由内置 SDK bundle 负责（原版同样把输入原样交给详情）；**无真机 GUI 验证各类链接实际可打开**，建议按原版 tip 场景实测。
+- 不提供源选择器：原版 `SourceSelector` 已注释，实际用当前页 source，移植版一致。
+- 目标歌单名传空串，由详情页加载回填（既有逻辑），与原版 `name:''` 一致。
+- 视觉层级/间距/圆角/阴影/配色/字体/动效 token 均未改全局；弹窗与按钮继承既有语言，深色模式随主题自适应；无新增动画、无性能敏感改动。
+- GUI 未执行（无真机），验证命令与预期见 `reports/04_verification.md`。
+- selfcheck 退出码 0；本地 `assembleRelease`（Java 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 19s`（48 tasks）；已 commit `81e8c3e` 并推送 master，本地=远端 SHA 一致；云端「Build APK」Run `46932617782`（head_sha `81e8c3e1c64c`）`conclusion=success`（全 12 步骤 success，Static self-check 与 Build release APK 均 success，产物 lingxu-music-apk 已上传）。
+
+---
+
 ## 第九十一轮执行状态（我的列表歌曲行尾补齐独立「更多」按钮：对齐原版 dots-vertical；逐页路线收官）
 
 > 延续「逐页对齐在线列表行尾更多按钮」路线（第 89 轮搜索页、第 90 轮歌单详情/榜单详情）。本轮补齐最后一环——本地「我的列表」歌曲行。对照上游 `lyswhut/lx-music-mobile` `src/screens/Home/Views/Mylist/MusicList/ListItem.tsx:76-81`（`moreButtonRef` + `handleShowMenu → onShowMenu`，行尾 `TouchableOpacity` 渲染 `dots-vertical` 直达 `ListMenu`）做低风险「功能差异 + 可发现性/a11y」补齐。仅改 `MyListsScreen.kt` 一个源码文件（+8/-0）。零新增依赖、未改锁文件、不改路由/状态管理/播放内核/音源协议/采样边界。
