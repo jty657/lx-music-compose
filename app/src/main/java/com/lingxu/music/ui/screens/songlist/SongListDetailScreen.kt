@@ -48,6 +48,7 @@ import com.lingxu.music.ui.components.GlassTopBar
 import com.lingxu.music.ui.components.QualityBadge
 import com.lingxu.music.ui.components.LoadMoreButton
 import com.lingxu.music.ui.components.LoadingHint
+import com.lingxu.music.ui.components.MoreActionIcon
 import com.lingxu.music.ui.components.RetryHint
 import com.lingxu.music.ui.components.TopBarTitle
 import com.lingxu.music.ui.components.TrackCover
@@ -288,6 +289,12 @@ fun SongListDetailScreen(
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
+                        // 行尾独立「更多」按钮：对齐原版在线列表行尾的 dots-vertical，
+                        // 单击直达同一歌曲操作菜单（与长按等价，但读屏可发现）。
+                        // 复用共享 MoreActionIcon：48dp 热区 + 按压缩放 + Role.Button + 减弱动效静帧。
+                        // 与搜索结果页行为一致；整卡点击仍为播放，内部 clickable 消费点击不冒泡。
+                        Spacer(Modifier.size(4.dp))
+                        MoreActionIcon(onClick = { actionTarget = music })
                     }
                 }
             }
