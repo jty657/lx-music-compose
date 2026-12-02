@@ -35,11 +35,13 @@ import com.lingxu.music.ui.components.BackIconButton
 import com.lingxu.music.ui.components.ContentMaxWidth
 import com.lingxu.music.ui.components.EmptyHint
 import com.lingxu.music.ui.components.FilterChip
+import com.lingxu.music.ui.components.GlassDialog
 import com.lingxu.music.ui.components.GlassSurface
 import com.lingxu.music.ui.components.GlassTopBar
 import com.lingxu.music.ui.components.LoadingHint
 import com.lingxu.music.ui.components.LoadMoreButton
 import com.lingxu.music.ui.components.RetryHint
+import com.lingxu.music.ui.components.TextActionButton
 import com.lingxu.music.ui.components.TopBarTitle
 import com.lingxu.music.ui.components.rememberSavedLazyListState
 import com.lingxu.music.ui.navigation.LocalNavigator
@@ -77,6 +79,10 @@ fun SongListScreen(
     var hasMore by remember { mutableStateOf(true) }
     // 请求代次：切标签/排序时旧请求的结果会被丢弃，且不再用 loading 早退（那样会吞掉新请求）
     var requestId by remember { mutableStateOf(0) }
+    // 「打开歌单」（对齐原版 SongList/HeaderBar/OpenList）：输入歌单链接或 ID，用当前音源直达详情。
+    // 原版不支持跨源打开，故沿用当前页 source，与 Chip 选中的来源一致。
+    var showOpenList by remember { mutableStateOf(false) }
+    var openListText by remember { mutableStateOf("") }
 
     fun load(next: Int) {
         val reqId = ++requestId
@@ -112,6 +118,9 @@ fun SongListScreen(
                 // 对齐榜单/歌单详情页：顶栏标题用 TopBarTitle 做 weight + 单行省略，
                 // 长来源名不再换行撑高顶栏（其余顶栏项仍始终可见）。
                 TopBarTitle(com.lingxu.music.core.model.SourceConst.displayName(source) + " 歌单")
+                // 对齐原版 SongList/HeaderBar/OpenList：顶栏常驻「打开」入口，
+                // 输入歌单链接或 ID 直达详情（不支持跨源，沿用当前 source）。
+                TextActionButton(text = "打开", onClick = { showOpenList = true })
             }
         }
         Column(
@@ -249,6 +258,56 @@ fun SongListScreen(
                 }
             }
         }
+        }
+    }
+
+    // 「打开歌单」弹窗（对齐原版 OpenList/Modal）：复用全站 GlassDialog + OutlinedTextField
+    // + TextActionButton，零新增依赖、不改路由结构/播放内核/音源协议。原版把输入原样作为
+    // id 交给详情页，链接解析由内置 SDK bundle 负责，移植版同样沿用 Screen.SongListDetail 的
+    // 既有加载链路，行为与原版一致。空值不响应、最多 500 字（与原版 handleConfirm 一致）。
+    if (showOpenList) {
+        GlassDialog(onDismissRequest = { showOpenList = false }) {
+            Column(Modifier.padding(horizontal = 4.dp)) {
+                Text("打开歌单", fontSize = MiuixTheme.textStyles.title1.fontSize)
+                Spacer(Modifier.size(4.dp))
+                Text(
+                    com.lingxu.music.core.model.SourceConst.displayName(source) + " 源 · 输入歌单链接或 ID",
+                    fontSize = MiuixTheme.textStyles.footnote1.fontSize,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                )
+                Spacer(Modifier.size(10.dp))
+                androidx.compose.material3.OutlinedTextField(
+                    value = openListText,
+                    onValueChange = { if (it.length <= 500) openListText = it },
+                    label = { Text("歌单链接或歌单 ID") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.size(10.dp))
+                Text(
+                    "1. 不支持跨源打开，请确认歌单与当前来源一致\n" +
+                        "2. 酷狗源不支持用 ID 或概念版链接打开，可用普通版链接或酷狗码\n" +
+                        "3. 网易「私人雷达」需 Token，企鹅个人歌单需公开主页",
+                    fontSize = MiuixTheme.textStyles.footnote1.fontSize,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                )
+                Spacer(Modifier.size(12.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextActionButton(text = "取消", onClick = { showOpenList = false })
+                    Spacer(Modifier.size(8.dp))
+                    TextActionButton(
+                        text = "打开",
+                        onClick = {
+                            val id = openListText.trim()
+                            if (id.isNotEmpty()) {
+                                showOpenList = false
+                                openListText = ""
+                                navigator.push(Screen.SongListDetail(source, id, ""))
+                            }
+                        },
+                    )
+                }
+            }
         }
     }
 }
