@@ -88,6 +88,7 @@ import top.yukonga.miuix.kmp.icon.extended.Search
 import top.yukonga.miuix.kmp.icon.extended.Play
 import top.yukonga.miuix.kmp.icon.extended.Favorites
 import top.yukonga.miuix.kmp.icon.extended.FavoritesFill
+import top.yukonga.miuix.kmp.icon.extended.More
 import top.yukonga.miuix.kmp.icon.extended.Layers
 import top.yukonga.miuix.kmp.icon.extended.Clear
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -621,6 +622,10 @@ fun SearchScreen(initialKeyword: String = "", viewModel: SearchViewModel = viewM
                     // 长按弹出歌曲操作菜单（对齐原版列表长按 Menu）：
                     // 此前搜索结果只有「点击播放」与「收藏」两个入口，无法稍后播放/复制歌名/看歌曲详情/不喜欢
                     onLongClick = { actionTarget = music },
+                    // 行尾独立「更多」按钮单击直达同一菜单（对齐原版 OnlineList/ListItem.tsx
+                    // 的 dots-vertical moreButton）。长按是隐藏手势，读屏/新用户难发现；
+                    // 显式按钮提升入口可发现性。二者共用 actionTarget，行为完全一致。
+                    onShowMenu = { actionTarget = music },
                 )
             }
             if (viewModel.hasMore) {
@@ -668,6 +673,7 @@ private fun SearchResultCard(
     showAlbumName: Boolean = false,
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
+    onShowMenu: (() -> Unit)? = null,
 ) {
     GlassSurface(
         modifier = modifier
@@ -719,7 +725,52 @@ private fun SearchResultCard(
             // 与播放页收藏键一致：48dp 热区 + 按压缩放反馈 + 收藏/取消图标淡变，
             // 消除此前「点下去毫无变化、图标硬切」的不一致。减弱动效时退化为静帧。
             FavoriteToggleIcon(isFavorite = isFavorite, onClick = onToggleFavorite)
+            // 行尾独立「更多」按钮：对齐原版 OnlineList/ListItem.tsx 的 dots-vertical
+            // moreButton，单击直达歌曲操作菜单。与长按共用 actionTarget、行为一致，
+            // 但显式图标可被读屏识别、新用户也能发现。复用收藏键同一交互模式。
+            if (onShowMenu != null) {
+                MoreActionIcon(onClick = onShowMenu)
+            }
         }
+    }
+}
+
+/**
+ * 搜索结果行尾的「更多」按钮：对齐原版在线列表行尾的 dots-vertical 图标，
+ * 单击直达歌曲操作菜单（与长按等价，但可发现性更好）。
+ *
+ * 复用 [FavoriteToggleIcon] 的同一交互语言：48dp 热区 + 按压缩放（只动
+ * 合成层 transform，不触发布局）+ Role.Button + 读屏描述；减弱动效时退化为静帧。
+ * 内部 `.clickable` 消费点击，不会冒泡到 GlassSurface 整卡的 onClick（播放）。
+ */
+@Composable
+private fun MoreActionIcon(onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val reduceMotion = LocalReduceMotion.current
+    val scale by animateFloatAsState(
+        targetValue = if (pressed && !reduceMotion) 0.85f else 1f,
+        animationSpec = Motion.press(),
+        label = "moreActionPress",
+    )
+    Box(
+        Modifier
+            .size(48.dp)
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .clickable(
+                indication = null,
+                interactionSource = interaction,
+                role = Role.Button,
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            MiuixIcons.More,
+            contentDescription = "更多操作",
+            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            modifier = Modifier.size(20.dp),
+        )
     }
 }
 
