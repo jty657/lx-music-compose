@@ -260,18 +260,28 @@ class MusicRepository(
         return url
     }
 
-    /** 换源搜索并尝试取 URL（原版 findMusic + getOnlineOtherSourceMusicUrl 简化实现） */
-    private suspend fun findAndGetOtherSourceUrl(musicInfo: MusicInfo, quality: String): String? {
+    /**
+     * 手动换源候选（对应原版 MusicToggleModal「音乐来源详情」）：在其它内置源搜索同名同歌手
+     * 歌曲，去重后返回供 UI 列出由用户挑选。只做搜索，不取链、不改播放状态；自动换源仍走
+     * [findAndGetOtherSourceUrl]，两条链路共用同一套筛选条件避免判定漂移。
+     */
+    suspend fun findOtherSourceCandidates(musicInfo: MusicInfo): List<MusicInfo> {
+        if (musicInfo.source == SourceConst.LOCAL) return emptyList()
         val searchText = "${musicInfo.name} ${musicInfo.singer}".trim()
-        if (searchText.isEmpty()) return null
+        if (searchText.isEmpty()) return emptyList()
         val otherSources = listOf("kw", "kg", "tx", "wy", "mg").filter { it != musicInfo.source }
-        val candidates = otherSources.flatMap { source ->
+        return otherSources.flatMap { source ->
             runCatching { search(searchText, 1, source, 25) }.getOrElse { emptyList() }
         }.filter { candidate ->
             // 必须曲名与歌手都对上；用 || 会把同名翻唱或该歌手的其它歌当成换源目标
             candidate.name == musicInfo.name && candidate.singer == musicInfo.singer
-        }
-        for (candidate in candidates.take(10)) {
+        }.distinctBy { "${it.source}:${it.id}" }.take(20)
+    }
+
+    /** 换源搜索并尝试取 URL（原版 findMusic + getOnlineOtherSourceMusicUrl 简化实现） */
+    private suspend fun findAndGetOtherSourceUrl(musicInfo: MusicInfo, quality: String): String? {
+        // 复用手动换源的候选筛选，自动换源仍只取前 10 个依次试链，原行为不变。
+        for (candidate in findOtherSourceCandidates(musicInfo).take(10)) {
             runCatching {
                 return getOnlineMusicUrl(candidate, quality)
             }.onFailure { Log.w(TAG, "other source url failed: ${it.message}") }

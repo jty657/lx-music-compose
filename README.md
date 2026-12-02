@@ -6,7 +6,23 @@
 
 ---
 
-## 本轮执行状态（第九十二轮 · 歌单广场补齐「打开歌单」入口，对齐原版 OpenList）
+## 本轮执行状态（第九十四轮 · 手动换源「音乐来源详情」：对齐原版 MusicToggleModal）
+
+> 对照上游 `lyswhut/lx-music-mobile` `screens/Home/Views/Mylist/MusicList/MusicToggleModal.tsx` 与
+> `components/OnlineList/listAction.ts` 的「音乐来源详情 / 手动换源」：原版用户可从其它平台挑一首
+> 同名歌曲替换当前播放源，移植版此前只有取链失败时的**自动** fallback，用户无法主动比较与选择。
+> 本轮在 `MusicRepository` 抽出可复用的换源候选搜索（与自动换源共用「同名同歌手」筛选，去重后
+> 最多 20 条），在公共 `SongActionMenu` 新增「更换音源」入口与候选面板：搜索中 / 无结果 / 列表
+> 三态；点候选即在队列中替换同一首歌并重新取链播放（歌不在队列时退化为直接播放候选单曲）。
+> 仅改 `MusicRepository.kt` / `SongActionMenu.kt` 两个源码文件（+114/-8）。零新增依赖、未改锁文件、
+> 不改路由 / 状态管理 / 播放内核 / QuickJS 与音源协议 / Glass 采样边界。
+> `scripts/selfcheck.py` 退出码 0；本地无 Java，按 `AGENTS.md` 约定不做本地编译，构建由 GitHub
+> Actions 云端执行（推送 master 自动触发）。详见 [ANALYSIS.md](ANALYSIS.md) 与
+> [CHANGELOG.md](CHANGELOG.md)。
+
+---
+
+## 上一轮执行状态（第九十二轮 · 歌单广场补齐「打开歌单」入口，对齐原版 OpenList）
 
 对照上游 `lyswhut/lx-music-mobile` `src/screens/Home/Views/SongList/HeaderBar/OpenList/`（`index.tsx:32-55` 顶栏「打开」按钮；`Modal.tsx:71-108` 输入歌单链接/ID、trim 后空不响应、>500 截断），移植版此前歌单广场无法按链接/ID 打开歌单。本轮仅修改 `SongListScreen.kt` 一个源码文件（+59/-0）：顶栏 `TopBarTitle` 后新增 `TextActionButton("打开")`，点击弹出 `GlassDialog` + `OutlinedTextField`（label「歌单链接或歌单 ID」，上限 500 字），确认后以当前音源 `navigator.push(Screen.SongListDetail(source, id.trim(), ""))` 直达详情；提示文案按原版 `songlist_open_input_tip` 浓缩三条（跨源/酷狗码/网易 Token 与企鹅公开主页）。原版不支持跨源（其 `SourceSelector` 已注释），故沿用当前页 source。复用全站既有组件与既有详情页加载链路（链接解析由内置 SDK bundle 负责，与原版同源），零新增依赖、未改锁文件，不改路由结构/状态管理/播放内核/音源协议/采样边界，无全局样式 token/动效参数改动，深色模式随主题自适应。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（Java 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 19s`（48 tasks）。已 commit `81e8c3e` 并推送 master，本地=远端 SHA 一致；云端「Build APK」Run `46932617782`（head_sha `81e8c3e1c64c`）`conclusion=success`（全 12 步骤 success，含 Static self-check 与 Build release APK，产物 lingxu-music-apk 已上传）。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
 

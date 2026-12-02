@@ -1,5 +1,15 @@
 # 更新日志
 
+## 第九十四轮：手动换源「音乐来源详情」（本次）
+
+> 对照上游 `lyswhut/lx-music-mobile` `screens/Home/Views/Mylist/MusicList/MusicToggleModal.tsx` 与 `components/OnlineList/listAction.ts` 的「音乐来源详情 / 手动换源」：原版用户可主动从其它平台挑一首同名歌曲替换当前播放源，移植版此前只有取链失败时的**自动** fallback，用户无从比较与选择。本轮仅改 `MusicRepository.kt` / `SongActionMenu.kt` 两个源码文件（+114/-8）；`scripts/selfcheck.py` 退出码 0；本地无 Java，按 `AGENTS.md` 约定不做本地编译，构建由 GitHub Actions 云端执行。零新增依赖、未改锁文件、不改路由 / 状态管理 / 播放内核 / QuickJS 与音源协议 / Glass 采样边界。
+
+- **功能（手动换源）**：`MusicRepository.findOtherSourceCandidates()` 抽出其它内置源的同名同歌手搜索（去重、上限 20），自动换源复用同一筛选，原取链行为不变；`SongActionMenu` 新增「更换音源」入口与候选面板（搜索中 / 无结果 / 候选列表三态），点候选在队列中替换同一首歌并重新取链播放，歌不在队列时退化为直接播放候选单曲。
+- **UI / 动效 / 可访问性**：候选列表复用全站 `GlassDialog` 与 `MenuRow`（48dp 热区、按压缩放、禁用态颜色过渡、读屏语义），新增一条 160ms alpha 淡入，`LocalReduceMotion` 开启时静帧；只动 alpha、不触发布局。本地歌曲不显示该入口；空态与搜索态给出明确文案。
+- **验证与假设**：`scripts/selfcheck.py` 退出码 0；真机换源取链/搜索结果未验证（沙箱无设备）；上游弹窗按来源分页并含「详情 / 播放」双按钮，本轮合并为单列候选（标注来源名）、点行即播，属低风险简化；候选只覆盖五个内置平台，用户音源无搜索能力不适用；替换队列项会重置该曲进度到 0（换源预期）；版本号沿用近轮惯例不变更。
+
+---
+
 ## 第九十三轮：列表页补齐「下拉刷新」（本次）
 
 > 对照上游 `lyswhut/lx-music-mobile` 的 `SongList/List.tsx:50-52,70-75` 与 `Leaderboard/MusicList.tsx:60-69`（`RefreshControl` → `handleRefresh(page=1)` 重新拉取并替换列表），移植版歌单广场、榜单详情此前无下拉刷新入口。新增公共组件 `ui/components/PullRefresh.kt`（封装项目已依赖的 `material3:1.9.0` 内置 `PullToRefreshBox`，零新增依赖），并接入两个列表页。共 3 个源码文件（+81/-2）；`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease` 基线 `BUILD SUCCESSFUL in 1m 49s`、改动后 `BUILD SUCCESSFUL in 1m 11s`（48 tasks）。不改版本号/路由/状态管理/播放内核/音源协议/采样边界。

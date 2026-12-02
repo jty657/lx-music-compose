@@ -1,7 +1,9 @@
 package com.lingxu.music.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,8 +12,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
@@ -93,8 +98,11 @@ fun SongActionMenu(
     val scope = rememberCoroutineScope()
     val app = LxApp.app
     val navigator = LocalNavigator.current
-    // 二级面板：null = 主菜单；非空 = 「添加到我的列表」的歌单选择
+    // 二级面板：pickingList = 「添加到我的列表」歌单选择；pickingSource = 「更换音源」候选列表
     var pickingList by remember { mutableStateOf(false) }
+    var pickingSource by remember { mutableStateOf(false) }
+    var sourceCandidates by remember { mutableStateOf<List<MusicInfo>>(emptyList()) }
+    var sourceSearching by remember { mutableStateOf(false) }
     var lists by remember { mutableStateOf<List<Playlist>>(emptyList()) }
     // 两阶段关闭：直接同时弹「菜单」与「提示」两个 Dialog 会让遮罩叠两层、
     // 关一个开一个时闪烁。这里先关菜单，等 GlassDialog 的退出动画走完（约 120ms）
@@ -167,7 +175,7 @@ fun SongActionMenu(
             }
             Spacer(Modifier.size(8.dp))
 
-            if (!pickingList) {
+            if (!pickingList && !pickingSource) {
                 MenuRow(MiuixIcons.Play, "播放") {
                     onPlay()
                     onDismiss()
@@ -205,6 +213,26 @@ fun SongActionMenu(
                                 android.net.Uri.parse(url),
                             ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
                         )
+                    }
+                }
+                // 手动换源（对齐原版 MusicToggleModal「音乐来源详情」）：自动 fallback 只在取链
+                // 失败时静默替用户选源，用户无法主动比较。这里搜索其它内置源的同名歌曲并列出，
+                // 由用户挑一个立即替换当前播放项。本地歌曲没有平台源，不显示该入口。
+                if (!isLocal) {
+                    MenuRow(
+                        MiuixIcons.Reset,
+                        "更换音源",
+                        summary = SourceConst.displayName(music.source),
+                    ) {
+                        pickingSource = true
+                        sourceCandidates = emptyList()
+                        scope.launch {
+                            sourceSearching = true
+                            sourceCandidates = runCatching {
+                                app.musicRepository.findOtherSourceCandidates(music)
+                            }.getOrDefault(emptyList())
+                            sourceSearching = false
+                        }
                     }
                 }
                 // 查看评论（对齐原版 PlayDetail 的评论入口）：
@@ -282,6 +310,74 @@ fun SongActionMenu(
                 Spacer(Modifier.size(12.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     Button(onClick = onDismiss) { Text("关闭") }
+                }
+            } else if (pickingSource) {
+                // ---- 二级面板：手动换源候选列表（对齐原版 MusicToggleModal） ----
+                Text("更换音源", fontSize = MiuixTheme.textStyles.title1.fontSize)
+                Spacer(Modifier.size(4.dp))
+                Text(
+                    "${music.name} - ${music.singer}",
+                    fontSize = MiuixTheme.textStyles.footnote1.fontSize,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.size(8.dp))
+                when {
+                    sourceSearching -> Text(
+                        "正在搜索其它音源…",
+                        fontSize = MiuixTheme.textStyles.body2.fontSize,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    )
+                    sourceCandidates.isEmpty() -> Text(
+                        "没有找到其它音源的同名歌曲",
+                        fontSize = MiuixTheme.textStyles.body2.fontSize,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    )
+                    else -> {
+                        // 候选列表加载完成后淡入：只动 alpha，不触发布局；减弱动效静帧降级。
+                        val reduceMotion = LocalReduceMotion.current
+                        AnimatedVisibility(
+                            visible = true,
+                            enter = fadeIn(tween(if (reduceMotion) 0 else MotionFastMs)),
+                        ) {
+                            Column(
+                                Modifier
+                                    .heightIn(max = 420.dp)
+                                    .verticalScroll(rememberScrollState()),
+                            ) {
+                                sourceCandidates.forEach { candidate ->
+                                    MenuRow(
+                                        MiuixIcons.Play,
+                                        "${SourceConst.displayName(candidate.source)} · ${candidate.name}",
+                                        summary = candidate.interval,
+                                    ) {
+                                        // 对齐原版 handleToggleSource：替换队列里的同一首歌；若这首歌
+                                        // 并不在队列里（如在搜索结果里长按），退化为直接播放候选单曲，
+                                        // 不打断用户当前正在听的队列。
+                                        val st = app.playerRepository.state.value
+                                        val idx = st.queue.indexOfFirst {
+                                            it.id == music.id && it.source == music.source
+                                        }
+                                        val newQueue = if (idx >= 0) {
+                                            st.queue.toMutableList().also { it[idx] = candidate }
+                                        } else listOf(candidate)
+                                        finishAsync("已切换到${SourceConst.displayName(candidate.source)}") {
+                                            if (idx >= 0) {
+                                                app.playerRepository.playQueue(newQueue, idx)
+                                            } else {
+                                                app.playerRepository.playSingle(candidate)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.size(12.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    Button(onClick = { pickingSource = false }) { Text("返回") }
                 }
             } else {
                 // ---- 二级面板：选择要添加到的本地歌单 ----

@@ -6,6 +6,34 @@
 
 ---
 
+## 第九十四轮执行状态（手动换源「音乐来源详情」：对齐原版 MusicToggleModal）
+
+> 对照上游 `lyswhut/lx-music-mobile` `screens/Home/Views/Mylist/MusicList/MusicToggleModal.tsx`（按来源分页展示同名歌曲，每行「详情 / 播放」）、`components/OnlineList/listAction.ts`（`handleToggleSource`）与 `core/player/player.ts` 的 `setMusicUrl`：原版用户可主动比较并切换到其它平台的同名歌曲；移植版此前只有 `findAndGetOtherSourceUrl()` 在取链失败时静默自动 fallback，用户无法主动选择。本轮把候选搜索抽成公开方法并在公共歌曲菜单加入口/面板，改 2 个源码文件（+114/-8）。零新增依赖、未改锁文件、不改路由 / 状态管理 / 播放内核 / QuickJS 与音源协议 / Glass 采样边界。
+
+**差异与处理**
+
+| 现象 | 上游 lx-music-mobile | 移植版改动前 | 本轮处理 |
+|---|---|---|---|
+| 手动换源入口 | 歌曲菜单「音乐来源详情」→ 弹窗按来源分页列出同名歌曲 | 无；仅取链失败自动 fallback | ✅ `SongActionMenu` 新增「更换音源」行（本地歌曲隐藏），打开候选面板 |
+| 候选筛选 | `searchMusic` 按源搜索后展示 | `findAndGetOtherSourceUrl` 内联筛选，不可复用 | ✅ 抽出 `findOtherSourceCandidates()`：同名同歌手、`distinctBy(source:id)`、上限 20；自动换源改调它，原 `take(10)` 试链行为不变 |
+| 选择后行为 | `handleToggleSource` 替换当前播放项并取新链 | — | ✅ 队列含该曲则替换同位置项并 `playQueue(newQueue, idx)`；不在队列则退化为 `playSingle(candidate)`，不打断当前队列 |
+| 三态与动效 | 弹窗内 loading / 空态 / 列表 | — | ✅ 搜索中 / 无结果 / 候选列表三态文案；候选列表 160ms alpha 淡入，`LocalReduceMotion` 静帧，只动 alpha 不触发布局 |
+| 读屏 / 热区 | RN TouchableOpacity | `MenuRow` 已有全站统一语言 | ✅ 候选行复用 `MenuRow`（48dp、`Role.Button`、按压缩放、禁用态颜色过渡），来源名写入行首文本 |
+
+**改动要点**：`MusicRepository.kt:268` 新增 `findOtherSourceCandidates()`，原 `findAndGetOtherSourceUrl()` 改为调用它（自动换源仍只取前 10 个依次试链）；`SongActionMenu.kt` 新增 `pickingSource/sourceCandidates/sourceSearching` 三个状态、主菜单「更换音源」行与 `else if (pickingSource)` 候选面板，点击候选按「队列含该曲则替换、否则单曲播放」两条路径执行，`finishAsync` 复用既有成功/失败提示。
+
+**未触碰 / 风险**：不改 `playQueue` 内核、`resolvePlayInfo`、QuickJS 引擎与音源协议；不改路由 / 状态管理结构；不新增偏好键；候选面板无 `drawBackdrop`，未触碰 Glass `layerBackdrop` 采样边界。风险低（复用既有搜索、播放与弹窗链路）。候选搜索为 5 源串行 `runCatching`，单源失败已吞掉并记录，不阻塞其它源；最多 20 条候选、弹窗内限高 420dp 可滚动。
+
+**假设与待确认**
+- 上游弹窗按来源分页、每行另有「查看详情」按钮；本轮合并为单列候选（行首标注来源名）、点行即播放，属低风险简化，未复刻分页与详情按钮。
+- 候选只覆盖 kw/kg/tx/wy/mg 五个内置平台，不含自定义音源（与原版自动换源一致；用户音源按 AGENTS.md 只提供 musicUrl，无搜索能力，不适用）。
+- 替换队列项会重置该曲播放进度到 0（换源预期）；若用户期望保留进度需改播放内核，本轮不做。
+- 真机换源取链结果、各音源同名匹配命中率未验证（沙箱无设备）；命令与预期见 `reports/04_verification.md`。
+- 版本号沿用近轮惯例保持不变（`versionCode=49` / `1.9.2`），避免无关改动。
+- 本地无 Java，按 `AGENTS.md` 约定不做本地编译；`scripts/selfcheck.py` 退出码 0（基线 / 批次1 / 批次2 / 批次3 各一次），构建由 GitHub Actions 云端确认。
+
+---
+
 ## 第九十三轮执行状态（列表页补齐「下拉刷新」：对齐原版 RefreshControl）
 
 > 对照上游 `lyswhut/lx-music-mobile` `screens/Home/Views/SongList/List.tsx:50-52,70-75`（`handleRefresh` → `getList(page=1, isRefresh)` → `setList` 替换）与 `screens/Home/Views/Leaderboard/MusicList.tsx:60-69`（`handleRefresh` → `getListDetail(page=1, true)`），移植版两个长列表此前均无下拉刷新入口，只能靠切标签/排序或「加载更多」间接更新。本轮用项目**已依赖**的 `material3:1.9.0` 内置 `PullToRefreshBox` 封装公共组件并接入两页，原版 `RefreshControl` 的 `page=1` 重新拉取语义完整对齐。改 3 个源码文件（新增 1 个公共组件 + 2 页各 11 行接线，+81/-2）。零新增依赖、未改锁文件/版本号/路由/状态管理/播放内核/音源协议/Glass 采样边界。
