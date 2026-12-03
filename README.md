@@ -6,7 +6,13 @@
 
 ---
 
-## 本轮执行状态（第九十八轮 · 评论页长评论折叠/展开：对齐原版 CommentText）
+## 本轮执行状态（第九十九轮 · 楼中楼长回复折叠/展开：对齐原版 CommentFloor 递归 CommentText）
+
+对照上游 `lyswhut/lx-music-mobile` `src/screens/Comment/components/CommentFloor.tsx:40-43,83`（每条回复递归渲染为 `CommentFloor`，正文用 `CommentText`，长回复同样按 160/192「视觉长度」阈值折叠并给出展开/收起）：移植版 `ReplyItem` 此前一律 `maxLines=2` 硬截断、无展开入口，长回复后半段无法查看。本轮仅改 1 个源码文件（+48/-14）：复用上轮纯函数 `commentFoldIndex(reply.text)` 按同一阈值折叠，长回复补「……」并右对齐新增「展开回复 / 收起回复」，复用全站 `TextActionButton`（48dp 热区、`Motion.press()` 按压缩放只动 transform、`Role.Button` 读屏语义、`LocalReduceMotion` 静帧），短回复保持原样零突变；`remember(reply.text)` 保证切换回复后展开态复位。零新增依赖、未改锁文件，不改路由/状态管理/播放内核/音源协议/Glass 采样边界。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 13s`（48 tasks，APK 19.7MB）。源码 commit `fce0a1e` 已推送 master（前 3 次 502、第 4 次成功，远端 SHA 校验一致）；云端「Build APK」Run `47171578462`（head `fce0a1e`）`conclusion=success`。回复文案 i18n、省略号次要色、短回复 1:1 差异为保守降级待确认项。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
+
+---
+
+## 上一轮执行状态（第九十八轮 · 评论页长评论折叠/展开：对齐原版 CommentText）
 
 对照上游 `lyswhut/lx-music-mobile` `src/screens/Comment/components/CommentText.tsx:7-45`（`TEXT_LIMIT=160` / `SUB_TEXT_LIMIT=192`，按换行加权的「视觉长度」超阈值截断并给出「展开评论/收起评论」）：移植版 `CommentScreen.kt` 此前一律全文显示，一条长评论会把列表撑满、把后续评论挤出屏幕。本轮仅改 1 个源码文件（+62/-2）：纯函数 `commentFoldIndex()` 逐字等价移植阈值算法，`CommentItem` 按截断点补「……」并新增右对齐「展开评论/收起评论」键，复用全站 `TextActionButton`（48dp 热区、`Motion.press()` 按压缩放只动 transform、`Role.Button` 读屏语义、`LocalReduceMotion` 静帧），深色模式随主题自适应。零新增依赖、未改锁文件，不改路由/状态管理/播放内核/音源协议/Glass 采样边界。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 1m 56s`（48 tasks，APK 19.7MB）。源码 commit `7849b0d` 已推送 master（推送第 5 次重试成功，远端 SHA 校验一致）；云端「Build APK」Run `47159657559`（head `7849b0d`）`conclusion=success`。楼中楼回复折叠、省略号次要色为保守降级待确认项。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
 

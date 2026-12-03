@@ -1,6 +1,17 @@
 # 更新日志
 
-## 第九十八轮：评论页长评论折叠/展开（本次）
+## 第九十九轮：楼中楼长回复折叠/展开（本次）
+
+> 对照上游 `screens/Comment/components/CommentFloor.tsx:40-43,83`（每条回复递归用 `CommentText`，长回复同样按 160/192 阈值折叠）：移植版 `ReplyItem` 此前仅 `maxLines=2` 硬截断、无展开入口。本轮改 1 个源码文件 `CommentScreen.kt`（+48/-14），复用上轮 `commentFoldIndex` 与全站 `TextActionButton`。零新增依赖、未改锁文件、未改路由/状态/播放内核/音源协议。
+
+- **功能**：`ReplyItem` 用 `remember(reply.text)` 缓存 `foldIndex` 与 `expanded`，长回复按同一阈值折叠并补「……」，右对齐新增「展开回复 / 收起回复」，点击切换全文/截断；短回复保持原样零突变；切换回复后展开态自动复位。
+- **UI / 动效 / 可访问性**：复用 `TextActionButton`（48dp 热区、`Motion.press()` 只动 transform、`Role.Button` + `contentDescription`、`LocalReduceMotion` 静帧）；颜色/字号走 Miuix 语义 token，深色自适应；外层 `Column` + 内层 `Row` 保证右对齐与有限宽度测量；文本直接切换不叠层、不触发布局动画；`expand` 为局部状态不触发 ViewModel 重组。
+- **验证与提交**：selfcheck 退出码 0；本地 `assembleRelease` BUILD SUCCESSFUL in 2m 13s（APK 19.7MB）；源码 commit `fce0a1e` 推送 master（前 3 次 502、第 4 次成功，远端 SHA 一致）；云端「Build APK」Run `47171578462`（head `fce0a1e`）`conclusion=success`。
+- **待确认**：回复文案 i18n、省略号次要色、短回复 2 行截断的 1:1 差异、大字号阈值动态调整；高风险差异项按默认策略继续跳过。
+
+---
+
+## 第九十八轮：评论页长评论折叠/展开
 
 > 对照上游 `screens/Comment/components/CommentText.tsx:7-45`：移植版评论正文此前全文直出，长评论会撑满列表。本轮改 1 个源码文件 `CommentScreen.kt`（+62/-2），逐字等价移植阈值算法并复用全站 `TextActionButton` 做展开/收起。零新增依赖、未改锁文件、未改路由/状态/播放内核/音源协议。
 

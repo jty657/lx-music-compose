@@ -6,6 +6,26 @@
 
 ---
 
+## 第九十九轮执行状态（楼中楼长回复折叠/展开：对齐原版 CommentFloor 递归 CommentText）
+
+> 上轮为主评论补齐了折叠/展开，但楼中楼回复仍是待确认低风险待办：上游 `screens/Comment/components/CommentFloor.tsx:40-43` 把每条 `comment.reply` 递归渲染为 `<CommentFloor>`，`:83` 每条正文用 `<CommentText text={comment.text}>`，故长回复同样按 160/192 阈值折叠。移植版 `CommentScreen.kt:372-393`（改动前）`ReplyItem` 一律 `maxLines=2` 硬截断、无展开入口，长回复后半段无法查看。本轮改 1 个源码文件（`CommentScreen.kt` +48/-14）。
+
+**差异与处理**
+- 折叠逻辑：`ReplyItem` 内复用上轮纯函数 `commentFoldIndex(reply.text)`（按 `remember(reply.text)` 缓存），阈值与上游完全一致（换行权重 24、`>160` 截断、`>=192` 停算）。折叠态 `substring(0, foldIndex) + "……"`，展开态显示全文。
+- 展开控件：长回复（foldIndex>0）右对齐新增「展开回复 / 收起回复」，复用全站 `TextActionButton`——48dp 热区、`Motion.press()` 仅缩放 transform、`Role.Button` + `contentDescription` 读屏、`LocalReduceMotion` 静帧；文案与主评论的「展开评论/收起评论」区分层级。
+- 短回复（无需折叠）保持原 `maxLines=2`，零视觉突变；`expanded` 用 `remember(reply.text)` 保证切换回复后状态复位。
+
+**未触碰 / 风险**
+- 不改评论数据、ViewModel、Tab/分页/刷新结构、路由/状态管理、播放内核与音源协议；无新增依赖、未改锁文件。
+- 折叠态省略号沿用正文色（与主评论同，规避 `AnnotatedString` 兼容性风险）；回复层文案未接 i18n，均为保守降级待确认项。
+
+**假设与待确认**
+- 外层 `Column` + 内层 `Row`：保证展开键 `fillMaxWidth` 在有限宽度约束下右对齐，避免 `Column` 嵌套 `Row` 触发无限宽度测量。
+- 长回复折叠/展开态不限行数（`Int.MAX_VALUE`），对齐上游 `CommentText`；仅短回复沿用 2 行截断，若追求 1:1 可去掉。
+- 验证：selfcheck 退出码 0；本地 `assembleRelease` `BUILD SUCCESSFUL in 2m 13s`（APK 19.7MB）；源码 commit `fce0a1e` 已推送 master（前 3 次 502、第 4 次成功，远端 SHA 校验一致）；云端「Build APK」Run `47171578462`（head `fce0a1e`）`conclusion=success`。
+
+---
+
 ## 第九十八轮执行状态（评论页长评论折叠/展开：对齐原版 CommentText）
 
 > 对照上游 `screens/Comment/components/CommentText.tsx:7-45` 与 `CommentFloor.tsx`：上游评论正文用 `TEXT_LIMIT=160` / `SUB_TEXT_LIMIT=192` 的「视觉长度」（换行按 24 倍权重）超阈值截断，并显示 `展开评论/收起评论`。移植版 `CommentScreen.kt:315`（改动前）全文直出，长评论撑满列表。本轮改 1 个源码文件（`CommentScreen.kt` +62/-2）。
