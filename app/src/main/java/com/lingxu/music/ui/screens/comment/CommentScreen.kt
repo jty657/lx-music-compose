@@ -30,7 +30,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,6 +60,7 @@ import com.lingxu.music.ui.components.LoadMoreButton
 import com.lingxu.music.ui.components.LoadingHint
 import com.lingxu.music.ui.components.RetryHint
 import com.lingxu.music.ui.components.ReportScrollForMiniBar
+import com.lingxu.music.ui.components.TextActionButton
 import com.lingxu.music.ui.components.TrackCover
 import com.lingxu.music.ui.navigation.LocalNavigator
 import com.lingxu.music.ui.theme.Dimens
@@ -86,6 +89,36 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  *
  * @param music 目标歌曲（由 SongActionMenu / PlayerScreen 传入）
  */
+
+/** 原版 CommentText 的长评论折叠阈值：视觉长度超过 160 截断，达到 192 即停止计数。 */
+private const val CommentTextLimit = 160
+private const val CommentSubTextLimit = 192
+
+/**
+ * 复刻原版 `screens/Comment/components/CommentText.tsx` 的「视觉长度」计数，返回应截断到的
+ * 字符下标（0 表示无需折叠）。原版把换行按 24 倍权重计入，避免一段长评论在窄屏上撑满整屏；
+ * 这里逐字等价移植，只决定「展示多少」，不改评论数据、不碰 ViewModel 与播放内核。
+ */
+private fun commentFoldIndex(text: String): Int {
+    var count = 0
+    var bCount = 0
+    var subLength = 0
+    for (i in text.indices) {
+        val ch = text[i]
+        if (ch == '\n') {
+            count += bCount * 24 + 20
+            bCount++
+        } else {
+            count++
+            // 对应原版 `if (char.trim() != '') bCount &&= 0`：连续非空字符时重置换行权重
+            if (!ch.isWhitespace()) bCount = 0
+        }
+        if (subLength == 0 && count > CommentTextLimit) subLength = i
+        if (count >= CommentSubTextLimit) return subLength
+    }
+    return 0
+}
+
 @Composable
 fun CommentScreen(
     music: MusicInfo,
@@ -279,14 +312,41 @@ private fun CommentItem(
                     }
                 }
             }
-            // 评论正文
+            // 评论正文（对齐原版 CommentText 的长评论折叠）：
+            // 原版按「视觉长度」超过 160 字即截断并给出「展开评论 / 收起评论」，换行权重更高；
+            // 移植版此前一律全文显示，一条长评论会把列表撑得很长、把后面的评论挤出屏幕。
+            // 这里只决定「展示多少」，不改评论数据、不碰状态管理与播放逻辑。
             if (comment.text.isNotBlank()) {
                 Spacer(Modifier.size(8.dp))
+                val foldIndex = remember(comment.text) { commentFoldIndex(comment.text) }
+                var expanded by remember(comment.text) { mutableStateOf(false) }
                 Text(
-                    comment.text,
+                    // 折叠态在截断点补「……」（原版用次要色省略号，这里保守地沿用正文色，
+                    // 避免为一段省略号引入 AnnotatedString 富文本，属视觉降级待确认项）。
+                    if (foldIndex > 0 && !expanded) {
+                        comment.text.substring(0, foldIndex) + "……"
+                    } else {
+                        comment.text
+                    },
                     fontSize = MiuixTheme.textStyles.body1.fontSize,
                     color = MiuixTheme.colorScheme.onSurface,
                 )
+                if (foldIndex > 0) {
+                    // 展开/收起键复用全站 TextActionButton：48dp 热区、按压缩放（只动
+                    // transform）、Role.Button 读屏语义、减弱动效静帧；右对齐与原版 toggle 一致。
+                    // 文字直接切换，不叠两层可点区域、不触发布局动画，保持小步低风险。
+                    TextActionButton(
+                        text = if (expanded) "收起评论" else "展开评论",
+                        onClick = { expanded = !expanded },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics {
+                                contentDescription = if (expanded) "收起评论" else "展开评论"
+                            },
+                        fontSize = MiuixTheme.textStyles.footnote1.fontSize,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                    )
+                }
             }
             // 楼中楼回复
             if (comment.reply.isNotEmpty()) {
