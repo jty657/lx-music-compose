@@ -6,7 +6,7 @@
 
 - **功能（下拉刷新）**：音乐结果与歌单结果两处 `LazyColumn` 下拉即触发 `page=1` 重新搜索并替换列表（对齐原版 `handleRefresh`）；`refresh()` 用 `lastQuery/lastSource`（上次搜索词/源），未搜索过时 no-op；复用既有并发守卫，不新增请求机制。
 - **UI / 动效 / 可访问性**：下拉指示器由 Material3 按系统动画时长缩放驱动、「移除动画」时静帧，与全站 `LocalReduceMotion` 一致；`primary/surface` 主题色深浅自适应，无硬编码色与新增逐帧调度；不含 backdrop，不触碰 Glass 采样边界。
-- **验证与提交**：selfcheck 退出码 0；本地 `assembleRelease` BUILD SUCCESSFUL；源码 commit `dfbd0bf`；云端构建与推送结果见下方汇总段落。
+- **验证与提交**：selfcheck 退出码 0；本地 `assembleRelease` `BUILD SUCCESSFUL in 2m 26s`（48 tasks，APK 19.7MB）；源码 commit `dfbd0bf` + docs `177c2fd` 已推送 master（`e7383d8..177c2fd`，远端 SHA 校验一致）；云端「Build APK」Run `47150954007`（head `177c2fd9`）`conclusion=success`；凭证已清理。
 
 ---
 

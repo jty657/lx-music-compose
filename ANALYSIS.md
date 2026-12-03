@@ -27,7 +27,7 @@
 - 指示器配色接 `MiuixTheme.colorScheme.primary/surface`，深浅色自适应，无硬编码色；无新增状态/协程/监听器。
 - 采样边界：仅用普通 Compose 绘制，不含 backdrop，不触碰 Glass 的 layerBackdrop/drawBackdrop 边界，无自采样递归风险；`selfcheck` 退出码 0。
 
-**验证**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 26s`（48 tasks，APK 19,698,855 字节，仅既有 deprecation 警告，无新增错误）。源码 commit `dfbd0bf`；云端构建结果以推送后 GitHub Actions 为准。
+**验证**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 26s`（48 tasks，APK 19,698,855 字节，仅既有 deprecation 警告，无新增错误）。源码 commit `dfbd0bf` + docs `177c2fd` 已推送 master（`e7383d8..177c2fd`，远端 SHA/tree/parent 校验一致）；云端「Build APK」Run `47150954007`（head `177c2fd9`）`conclusion=success`；凭证已清理。
 
 **假设与待确认**
 - 严格对齐原版「用上次搜索词/源刷新」语义（`refresh()` 用 `lastQuery`/`lastSource`），而非取输入框当前值：用户若在框内改了字未提交就下拉，刷新的是仍在显示的旧结果，与原版 `searchInfoRef` 一致；如需「刷新即采用当前输入」属行为变更，待确认。
