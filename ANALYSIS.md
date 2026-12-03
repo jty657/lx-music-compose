@@ -6,6 +6,31 @@
 
 ---
 
+## 第九十五轮执行状态（「添加到歌单」弹窗内直接新建歌单：对齐原版 CreateUserList）
+
+> 对照上游 `lyswhut/lx-music-mobile` `src/components/MusicAddModal/List.tsx:36-49`（`EditListItem` 渲染虚线「新建」按钮）与 `CreateUserList.tsx:20-53`（`handleSubmitEditing`：trim、空不创建、同名确认、`createUserList`），移植版此前两处「添加到歌单」入口只有"请先在「我的列表」新建"的死提示，路径断裂。本轮做低风险功能差异补齐，改 2 个源码文件（+130/-2）。零新增依赖、未改锁文件，不改路由/状态管理/播放内核/音源协议/Glass 采样边界。
+
+**差异与处理**
+
+| 现象 | 上游 lx-music-mobile | 移植版改动前 | 本轮处理 |
+|---|---|---|---|
+| 弹窗内新建歌单 | 「添加到歌单」列表末尾虚线「新建」按钮，输入名称即时创建 | 只有"请先到我的列表新建"提示，需跳出当前流程 | ✅ 两处列表末尾新增「新建歌单并添加」入口 + `GlassDialog` 输入弹窗 |
+| 创建后加入歌曲 | 原版仅创建空歌单，需再点一次目标歌单 | — | ✅ 增强为"创建并添加"一步完成（`create` → `addMusics`），明确提示结果 |
+| 空输入 | trim 后为空不创建 | — | ✅ `trim()` 非空才执行，按钮点击空值无反应 |
+
+**改动要点**：`SongActionMenu.kt`（二级面板）与 `PlayerScreen.kt`（`AddToListDialog`）各加局部状态 `showCreateList`/`newListName`；入口点击后 `menuVisible/listVisible=false` + `delay(150)` 再弹输入框（沿用同文件 `showTip` 错峰约定，避免两层遮罩闪烁）；输入框 `OutlinedTextField` singleLine + placeholder，下方说明"创建后会立即把「歌名」加入新歌单"；确认走 `myListsRepository.create(name)` → `addMusics(list.id, listOf(music), settings.addMusicLocation.first())`，`runCatching` 成功/失败分别提示。import 在 rebase 中与远端换源功能的 `rememberScrollState`/`verticalScroll` 三方合并，均保留。
+
+**未触碰 / 风险**：不改路由、状态管理、播放内核、QuickJS 与音源协议、Glass 采样边界；无全局样式 token/动效参数改动。风险低（复用既有组件与既有仓库方法）。
+
+**假设与待确认**
+- 同名歌单：原版有"同名确认"弹窗，移植版 `MyListsRepository.create` 本身允许同名（生成随机 id）。本轮沿用移植版既有语义，未加重名确认（避免叠加第二个弹窗）；如需严格对齐原版确认流程留待后续。
+- "创建并添加"比原版"仅创建"少一步，为保守体验增强；若需逐字复刻可去掉 `addMusics` 一行。
+- 深色模式：语义色随主题自适应，无硬编码色；响应式：输入框/按钮行 `fillMaxWidth()`、歌名单行省略；可访问性：入口 48dp 热区 + `Role.Button` + `LocalReduceMotion` 静帧；性能：仅局部 state + 复用既有协程/IO，动效只动 transform/opacity。
+- GUI 未执行（无真机），验证命令与预期见 `reports/04_验证记录.md`。
+- selfcheck 退出码 0；本地 `assembleRelease`（Java 20 + platform 37.0）rebase 后 `BUILD SUCCESSFUL in 1m 9s`（48 tasks）。源码 commit `344f120` 经 Git Data API 推送（git push 端点 502），远端 tree `b7d457e` 与本地内容校验一致。
+
+---
+
 ## 第九十四轮执行状态（手动换源「音乐来源详情」：对齐原版 MusicToggleModal）
 
 > 对照上游 `lyswhut/lx-music-mobile` `screens/Home/Views/Mylist/MusicList/MusicToggleModal.tsx`（按来源分页展示同名歌曲，每行「详情 / 播放」）、`components/OnlineList/listAction.ts`（`handleToggleSource`）与 `core/player/player.ts` 的 `setMusicUrl`：原版用户可主动比较并切换到其它平台的同名歌曲；移植版此前只有 `findAndGetOtherSourceUrl()` 在取链失败时静默自动 fallback，用户无法主动选择。本轮把候选搜索抽成公开方法并在公共歌曲菜单加入口/面板，改 2 个源码文件（+114/-8）。零新增依赖、未改锁文件、不改路由 / 状态管理 / 播放内核 / QuickJS 与音源协议 / Glass 采样边界。

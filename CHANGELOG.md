@@ -1,5 +1,15 @@
 # 更新日志
 
+## 第九十五轮：「添加到歌单」弹窗内直接新建歌单（本次）
+
+> 对照上游 `lyswhut/lx-music-mobile` `src/components/MusicAddModal/List.tsx:36-49`（虚线「新建」按钮）与 `CreateUserList.tsx:20-53`（输入名称 → `createUserList`），移植版此前两处「添加到歌单」入口只有"请先在「我的列表」新建"的死提示，用户需退出流程到「我的列表」页建好歌单再回来，路径断裂。改 `SongActionMenu.kt` / `PlayerScreen.kt` 两个源码文件（+130/-2）；`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease` rebase 后完整代码 `BUILD SUCCESSFUL in 1m 9s`（48 tasks）。零新增依赖、未改锁文件，不改路由/状态管理/播放内核/音源协议/Glass 采样边界。
+
+- **功能（弹窗内新建歌单）**：两处「添加到歌单」列表末尾新增「新建歌单并添加」入口；空态文案改为"可在下方直接新建"；点入口先收起当前弹窗（150ms 错峰），再弹 `GlassDialog` + `OutlinedTextField`（singleLine、歌单名称）；点「创建并添加」→ `myListsRepository.create(name)` + `addMusics`，明确提示"已新建「X」并添加歌曲"/"创建失败，请稍后重试"。比原版"仅创建空歌单"少一步（一步完成创建并加入歌曲）。
+- **UI / 动效 / 可访问性**：复用全站 `GlassDialog`（淡入+轻微放大、深浅双色 scrim、`MotionFastMs` 退出）与 `MenuRow`/`TextActionButton`（48dp 热区、按压缩放、`Role.Button`、`LocalReduceMotion` 静帧）；无新增动画定义、未改全局 token；输入框/按钮行 `fillMaxWidth()` 窄屏自适应，歌名单行省略；深色模式随主题自适应无硬编码色。
+- **验证与提交**：selfcheck 退出码 0（含 rebase 冲突解决后）；本地 `assembleRelease` 两次 BUILD SUCCESSFUL（仅本轮改动 2m41s、rebase 后完整代码 1m9s）；源码 commit `344f120` 已推送 master——git push 端点持续 502，经 Git Data API 降级推送，远端 tree `b7d457e` 与本地内容校验一致；云端构建结果见下方补充。
+
+---
+
 ## 第九十四轮：手动换源「音乐来源详情」（本次）
 
 > 对照上游 `lyswhut/lx-music-mobile` `screens/Home/Views/Mylist/MusicList/MusicToggleModal.tsx` 与 `components/OnlineList/listAction.ts` 的「音乐来源详情 / 手动换源」：原版用户可主动从其它平台挑一首同名歌曲替换当前播放源，移植版此前只有取链失败时的**自动** fallback，用户无从比较与选择。本轮仅改 `MusicRepository.kt` / `SongActionMenu.kt` 两个源码文件（+114/-8）；`scripts/selfcheck.py` 退出码 0；本地无 Java，按 `AGENTS.md` 约定不做本地编译；云端「Build APK」Run `46949123858`（head_sha `1378f47…`）`conclusion=success`（静态自检 + 编译 release APK 均 success）。零新增依赖、未改锁文件、不改路由 / 状态管理 / 播放内核 / QuickJS 与音源协议 / Glass 采样边界。

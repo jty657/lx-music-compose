@@ -6,7 +6,13 @@
 
 ---
 
-## 本轮执行状态（第九十四轮 · 手动换源「音乐来源详情」：对齐原版 MusicToggleModal）
+## 本轮执行状态（第九十五轮 · 「添加到歌单」弹窗内直接新建歌单：对齐原版 CreateUserList）
+
+对照上游 `lyswhut/lx-music-mobile` `src/components/MusicAddModal/List.tsx:36-49`（虚线「新建」按钮）与 `CreateUserList.tsx:20-53`（输入名称 → `createUserList`），移植版此前两处「添加到歌单」入口（`SongActionMenu.kt` 二级面板、`PlayerScreen.kt` 的 `AddToListDialog`）只有"请先在「我的列表」新建"的死提示，用户需退出当前流程到「我的列表」页建好歌单再回来，路径断裂。本轮改 2 个源码文件（+130/-2）：两处列表末尾各新增「新建歌单并添加」入口，点后先收起当前弹窗（150ms 错峰避免双层遮罩），再弹 `GlassDialog` + `OutlinedTextField`（singleLine），点「创建并添加」→ `myListsRepository.create(name)` + `addMusics(list.id, listOf(music), location)` → 明确成功/失败提示；比原版"仅创建空歌单"少一步（一步完成创建并加入）。空态文案改为"可在下方直接新建"。零新增依赖、未改锁文件，不改路由/状态管理/播放内核/音源协议/Glass 采样边界；深色模式随主题自适应，`LocalReduceMotion` 静帧，48dp 热区 + `Role.Button`。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（Java 20 + platform 37.0）rebase 后完整代码 `BUILD SUCCESSFUL in 1m 9s`（48 tasks）。源码 commit `344f120` 已推送 master（git push 端点持续 502，经 Git Data API 降级推送，远端 tree `b7d457e` 与本地内容校验一致）；云端构建结果见 [CHANGELOG.md](CHANGELOG.md)。详见 [ANALYSIS.md](ANALYSIS.md)。
+
+---
+
+## 上一轮执行状态（第九十四轮 · 手动换源「音乐来源详情」：对齐原版 MusicToggleModal）
 
 > 对照上游 `lyswhut/lx-music-mobile` `screens/Home/Views/Mylist/MusicList/MusicToggleModal.tsx` 与
 > `components/OnlineList/listAction.ts` 的「音乐来源详情 / 手动换源」：原版用户可从其它平台挑一首
