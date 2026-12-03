@@ -6,7 +6,13 @@
 
 ---
 
-## 本轮执行状态（第九十六轮 · 搜索联想新增「收起联想」入口：对齐原版 SearchTipList onPressBg）
+## 本轮执行状态（第九十七轮 · 音乐/歌单搜索结果补齐下拉刷新：对齐原版 handleRefresh）
+
+对照上游 `lyswhut/lx-music-mobile` `src/screens/Home/Views/Search/MusicList.tsx:55-66` 与 `SonglistList.tsx:56-66` 的 `handleRefresh`（下拉到第 1 页重新搜索并替换列表）：移植版 `SearchScreen` 此前只能靠音源 chip / 类型切换或「加载更多」间接更新，音乐/歌单结果列表均无下拉刷新入口，与原版搜索页交互不一致。本轮在两处结果 `LazyColumn` 外复用公共 `PullRefresh`（material3 `PullToRefreshBox`，零新增依赖，指示器接全站 Miuix 主题、深浅色自适应），`onRefresh` 走新增的 `viewModel.refresh()`——用**上次搜索的词/源**从第 1 页重搜而非输入框当前值，复用既有 `requestSeq` 版本锁、`loading` 同步置位、历史记录与结果重置。共改 2 个源码文件（`SearchScreen.kt` +25/-2、`SearchViewModel.kt` +10/-0）。零新增依赖、未升级、未改锁文件，不改路由/状态管理结构/播放器内核/音源协议/Glass 采样边界；无全局样式 token/动效参数改动。下拉指示器动画由 Material3 内部驱动并遵循系统动画时长缩放，`LocalReduceMotion` 语义一致。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 26s`（48 tasks，APK 19.7MB，仅既有 deprecation 警告）。云端构建由推送后 Actions 确认，详见 [CHANGELOG.md](CHANGELOG.md)。
+
+---
+
+## 上一轮执行状态（第九十六轮 · 搜索联想新增「收起联想」入口：对齐原版 SearchTipList onPressBg）
 
 对照上游 `lyswhut/lx-music-mobile` `src/components/SearchTipList/index.tsx` 的 `onPressBg`（点联想卡片外空白即 `setList([])` 收起下拉），移植版联想是内嵌于内容 Column 的卡片（`SearchScreen.kt:303-339`，历史 `ANALYSIS.md:367` 记为待确认项），点联想词或继续输入才能关闭，用户想放弃联想、露出下方热搜/历史/结果时没有明确动作。由于加全屏拦截层会牵动下方列表点击、属布局结构调整，本轮采用保守等价做法：改 1 个源码文件（+18/-0），在联想卡片末尾常驻一行「收起联想」动作，点击调用既有 `viewModel.clearSuggestions()` 关闭下拉，语义对齐原版，下方所有子项点击完全不受影响。复用 `TextActionButton`（48dp 热区、`Motion.press()` 按压缩放只动 transform、`Role.Button`、`LocalReduceMotion` 静帧），次要语义色 + 脚注字号拉开层级，补读屏描述「收起联想」；深色模式随主题自适应。零新增依赖、未改锁文件，不改布局结构/ViewModel/路由/状态管理/播放内核/音源协议。`scripts/selfcheck.py` 退出码 0，本地 `assembleRelease` `BUILD SUCCESSFUL in 59s`（48 tasks）。源码 commit `7110a30` 已标准 `git push` 推送 master（远端 SHA/tree/parent 校验一致；本轮 git push 可用，无需 API 降级）；云端构建 Run `47139461516` `conclusion=success`。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
 

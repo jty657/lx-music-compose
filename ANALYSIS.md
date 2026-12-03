@@ -6,6 +6,37 @@
 
 ---
 
+## 第九十七轮执行状态（音乐/歌单搜索结果补齐下拉刷新：对齐原版 handleRefresh）
+
+> 对照上游 `lyswhut/lx-music-mobile` `src/screens/Home/Views/Search/MusicList.tsx:55-66`（`handleRefresh`：`listRef.setStatus('refreshing')` → `search(text, page=1, source)` → `setList(list, false, ...)` 替换列表）与 `SonglistList.tsx:56-66` 同款逻辑。移植版 `SearchScreen` 的音乐/歌单结果 `LazyColumn` 此前无下拉刷新，用户想重新拉取只能切源/切类型或滚到底点「加载更多」，无法像原版那样「下拉即从头刷新」。第 93 轮已为歌单广场/榜单详情补过 `PullRefresh` 组件，本轮把同一能力复用到搜索结果页。改 2 个源码文件（`SearchScreen.kt` +25/-2、`SearchViewModel.kt` +10/-0）。
+
+**功能差异对比（搜索结果下拉刷新）**
+
+| 现象 | 上游 lx-music-mobile | 移植版改动前 | 本轮处理 |
+|---|---|---|---|
+| 下拉刷新搜索结果 | `MusicList/SonglistList` 挂 `RefreshControl`，`handleRefresh` 用 page=1 重新 `search` 并 `setList(false)` 替换 | 两处结果列表均无下拉入口，只能切源/切类型/加载更多 | ✅ 两处 `LazyColumn` 外包公共 `PullRefresh`，`onRefresh` 走 `viewModel.refresh()` 从第 1 页重搜并替换 |
+| 刷新用词/源 | `searchInfoRef.current.text/source`（上次搜索信息） | 无对应概念 | ✅ ViewModel 新增 `refresh()` 用私有 `lastQuery`/`lastSource`，不用输入框当前未提交的字 |
+| 请求并发/loading | RN 组件 setStatus 管理 | ViewModel `requestSeq` 版本锁 + loading 同步置位已存在 | ✅ 复用 `search()` 全部守卫，未新增并发机制 |
+
+**改动要点**
+1. `SearchViewModel.refresh()`：`if (lastQuery.isBlank()) return` 后调用 `search(lastQuery, lastSource)`，复用 `search()` 的 `++requestSeq` 版本锁（过期回调丢弃）、`loading=true` 同步置位、`recordHistory`、`page=1` 结果与 hasMore 重置——与原版 `handleRefresh` 语义一致，未搜索过时为 no-op。
+2. `SearchScreen`：新增 `import PullRefresh`；歌单结果分支（`songLists.isNotEmpty()`）与音乐结果分支两处 `LazyColumn(state=..., modifier=Modifier.weight(1f))` 各包一层 `PullRefresh(isRefreshing = viewModel.loading, onRefresh = { viewModel.refresh() }, modifier = Modifier.weight(1f))`，内层 `LazyColumn` 改 `fillMaxSize()`。与 `SongListScreen.kt:216` 已验证的包裹模式逐字一致。
+
+**动效 / 性能 / 可访问性**
+- 下拉指示器旋转/回弹由 Material3 `PullToRefreshBox` 内部动画驱动，遵循系统动画时长缩放，开启「移除动画」时自动静帧，与全站 `LocalReduceMotion` 语义一致；未新增逐帧调度，未改任何全局动效 token。
+- 指示器配色接 `MiuixTheme.colorScheme.primary/surface`，深浅色自适应，无硬编码色；无新增状态/协程/监听器。
+- 采样边界：仅用普通 Compose 绘制，不含 backdrop，不触碰 Glass 的 layerBackdrop/drawBackdrop 边界，无自采样递归风险；`selfcheck` 退出码 0。
+
+**验证**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 26s`（48 tasks，APK 19,698,855 字节，仅既有 deprecation 警告，无新增错误）。源码 commit `dfbd0bf`；云端构建结果以推送后 GitHub Actions 为准。
+
+**假设与待确认**
+- 严格对齐原版「用上次搜索词/源刷新」语义（`refresh()` 用 `lastQuery`/`lastSource`），而非取输入框当前值：用户若在框内改了字未提交就下拉，刷新的是仍在显示的旧结果，与原版 `searchInfoRef` 一致；如需「刷新即采用当前输入」属行为变更，待确认。
+- `PullRefresh` 用 `viewModel.loading` 作 isRefreshing：翻页加载时指示器也可能短暂旋转（与原版 OnlineList 共用 status 的行为接近），不阻塞刷新触发（`search()` 的 requestSeq 守卫保证正确性）；如需区分「刷新中/加载更多中」需新增状态，属状态管理改动，本轮不做。
+- 视觉沿用 Miuix 主题变量与 LX Music 交互习惯；依赖/重构按默认策略：零新增依赖、未升级、未改锁文件、未做大范围重构。
+- 无真机 GUI 验证下拉手势命中、指示器深浅观感、减弱动效静帧；用户可按下方命令自行构建验证。
+
+---
+
 ## 第九十六轮执行状态（搜索联想新增「收起联想」入口：对齐原版 SearchTipList onPressBg）
 
 > 对照上游 `lyswhut/lx-music-mobile` `src/components/SearchTipList/index.tsx` 的 `onPressBg={() => setList([])}`（联想覆盖层下方 `styles.blank` 的 `onTouchStart`，点空白收起下拉）与 `src/screens/Home/Views/Search/TipList.tsx`。移植版联想内嵌于内容 Column（`SearchScreen.kt:303-339`），此前只能点联想词或继续输入关闭，无明确"放弃联想"动作；历史 `ANALYSIS.md`（原第九十三轮附近）已把"点击空白收起联想"记为待确认项并跳过，理由是加全屏拦截层会牵动下方热搜/历史/结果列表点击、属布局结构调整。

@@ -1,6 +1,16 @@
 # 更新日志
 
-## 第九十六轮：搜索联想新增「收起联想」入口（本次）
+## 第九十七轮：音乐/歌单搜索结果补齐下拉刷新（本次）
+
+> 对照上游 `lyswhut/lx-music-mobile` `src/screens/Home/Views/Search/MusicList.tsx:55-66`、`SonglistList.tsx:56-66` 的 `handleRefresh`（下拉到第 1 页重新搜索并替换列表）：移植版 `SearchScreen` 的音乐/歌单结果此前无下拉刷新入口。本轮复用第 93 轮已建的公共 `PullRefresh`（material3 `PullToRefreshBox`，零新增依赖、指示器接全站 Miuix 主题），两处结果列表各包一层；新增 `viewModel.refresh()` 用上次搜索的词/源从第 1 页重搜，复用 `requestSeq` 守卫。改 2 个源码文件（`SearchScreen.kt` +25/-2、`SearchViewModel.kt` +10/-0）；`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 26s`（48 tasks，APK 19.7MB）。零新增依赖、未改锁文件，不改路由/状态结构/播放内核/音源协议/Glass 采样边界。
+
+- **功能（下拉刷新）**：音乐结果与歌单结果两处 `LazyColumn` 下拉即触发 `page=1` 重新搜索并替换列表（对齐原版 `handleRefresh`）；`refresh()` 用 `lastQuery/lastSource`（上次搜索词/源），未搜索过时 no-op；复用既有并发守卫，不新增请求机制。
+- **UI / 动效 / 可访问性**：下拉指示器由 Material3 按系统动画时长缩放驱动、「移除动画」时静帧，与全站 `LocalReduceMotion` 一致；`primary/surface` 主题色深浅自适应，无硬编码色与新增逐帧调度；不含 backdrop，不触碰 Glass 采样边界。
+- **验证与提交**：selfcheck 退出码 0；本地 `assembleRelease` BUILD SUCCESSFUL；源码 commit `dfbd0bf`；云端构建与推送结果见下方汇总段落。
+
+---
+
+## 第九十六轮：搜索联想新增「收起联想」入口
 
 > 对照上游 `lyswhut/lx-music-mobile` `src/components/SearchTipList/index.tsx` 的 `onPressBg`（点联想覆盖层下方空白即 `setList([])` 收起下拉），移植版联想内嵌于内容 Column（`SearchScreen.kt:303-339`），此前只能点联想词或继续输入关闭，无明确"放弃联想"动作。改 1 个源码文件 `SearchScreen.kt`（+18/-0）；`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease` `BUILD SUCCESSFUL in 59s`（48 tasks）。零新增依赖、未改锁文件，不改布局结构/ViewModel/路由/状态管理/播放内核/音源协议/Glass 采样边界。
 
