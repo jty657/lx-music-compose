@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
@@ -104,6 +105,10 @@ fun SongActionMenu(
     var sourceCandidates by remember { mutableStateOf<List<MusicInfo>>(emptyList()) }
     var sourceSearching by remember { mutableStateOf(false) }
     var lists by remember { mutableStateOf<List<Playlist>>(emptyList()) }
+    // 对齐原版 MusicAddModal/CreateUserList：在「添加到歌单」二级面板内直接新建歌单，
+    // 成功后立即把当前歌曲写进去，省去退出到「我的列表」再手动新建的两步操作。
+    var showCreateList by remember { mutableStateOf(false) }
+    var newListName by remember { mutableStateOf("") }
     // 两阶段关闭：直接同时弹「菜单」与「提示」两个 Dialog 会让遮罩叠两层、
     // 关一个开一个时闪烁。这里先关菜单，等 GlassDialog 的退出动画走完（约 120ms）
     // 再弹提示；提示关闭即回调 onDismiss。用 150ms 略长于退出动画，保证不重叠。
@@ -383,7 +388,7 @@ fun SongActionMenu(
                 // ---- 二级面板：选择要添加到的本地歌单 ----
                 if (lists.isEmpty()) {
                     Text(
-                        "还没有本地歌单，请先在「我的列表」新建",
+                        "还没有本地歌单，可在下方直接新建",
                         fontSize = MiuixTheme.textStyles.body2.fontSize,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         modifier = Modifier.padding(vertical = 8.dp),
@@ -395,6 +400,16 @@ fun SongActionMenu(
                             val location = app.settings.addMusicLocation.first()
                             app.myListsRepository.addMusics(list.id, listOf(music), location)
                         }
+                    }
+                }
+                // 对齐原版 MusicAddModal/List 的虚线「新建」入口：不用退出到「我的列表」页。
+                // 先收起菜单（让退出动画走完），再弹输入框，避免两层遮罩叠加闪烁。
+                MenuRow(MiuixIcons.AddFolder, "新建歌单并添加") {
+                    menuVisible = false
+                    scope.launch {
+                        kotlinx.coroutines.delay(150)
+                        newListName = ""
+                        showCreateList = true
                     }
                 }
                 Spacer(Modifier.size(12.dp))
@@ -413,6 +428,54 @@ fun SongActionMenu(
                 Spacer(Modifier.size(12.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     Button(onClick = { tip = null; onDismiss() }) { Text("好") }
+                }
+            }
+        }
+    }
+
+    // 弹窗内新建歌单（对齐原版 MusicAddModal/CreateUserList）：
+    // 创建成功后立即把当前歌曲写入新列表，比原版「先建再点一次」少一步；
+    // 只复用既有 myListsRepository.create/addMusics 与 settings.addMusicLocation，
+    // 不新增偏好键、状态结构或路由，也不碰播放内核与音源协议。
+    if (showCreateList) {
+        GlassDialog(onDismissRequest = { showCreateList = false; onDismiss() }) {
+            Column(Modifier.padding(horizontal = 4.dp)) {
+                Text("新建歌单", fontSize = MiuixTheme.textStyles.title1.fontSize)
+                Spacer(Modifier.size(12.dp))
+                OutlinedTextField(
+                    value = newListName,
+                    onValueChange = { newListName = it },
+                    placeholder = { Text("歌单名称") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.size(16.dp))
+                Text(
+                    "创建后会立即把「${music.name}」加入新歌单",
+                    fontSize = MiuixTheme.textStyles.footnote1.fontSize,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.size(12.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    Button(onClick = { showCreateList = false; onDismiss() }) { Text("取消") }
+                    Spacer(Modifier.size(8.dp))
+                    Button(onClick = {
+                        val name = newListName.trim()
+                        if (name.isNotBlank()) {
+                            showCreateList = false
+                            scope.launch {
+                                val ok = runCatching {
+                                    val list = app.myListsRepository.create(name)
+                                    val location = app.settings.addMusicLocation.first()
+                                    app.myListsRepository.addMusics(list.id, listOf(music), location)
+                                }.isSuccess
+                                kotlinx.coroutines.delay(150)
+                                tip = if (ok) "已新建「$name」并添加歌曲" else "创建失败，请稍后重试"
+                            }
+                        }
+                    }) { Text("创建并添加") }
                 }
             }
         }
