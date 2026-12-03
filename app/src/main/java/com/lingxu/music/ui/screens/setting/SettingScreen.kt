@@ -184,6 +184,7 @@ fun SettingScreen(
     val isZoomActiveLrc by viewModel.isZoomActiveLrc.collectAsState(initial = false)
     val lyricFontShadow by viewModel.lyricFontShadow.collectAsState(initial = false)
     val showLyricProgress by viewModel.showLyricProgress.collectAsState(initial = false)
+    val isS2t by viewModel.isS2t.collectAsState(initial = false)
     // 桌面歌词（原版 desktopLyric.enable）：字号的本地值用于拖动时即时反馈
     val desktopLyricEnabled by viewModel.desktopLyricEnabled.collectAsState(initial = false)
     val desktopLyricLocked by viewModel.desktopLyricLocked.collectAsState(initial = false)
@@ -592,6 +593,12 @@ fun SettingScreen(
             summary = "手动滑动歌词时显示时间刻度线，点播放键跳到该句（对齐原版）",
             checked = showLyricProgress,
             onCheckedChange = { viewModel.setShowLyricProgress(it) },
+        )
+        SwitchPreference(
+            title = "歌词简繁转换",
+            summary = "把歌词转换为繁体显示，使用系统内置字典，关闭即还原（对齐原版 player.isS2t）",
+            checked = isS2t,
+            onCheckedChange = { viewModel.setIsS2t(it) },
         )
         // 桌面歌词（对应原版 desktopLyric.enable）：悬浮在其它应用之上显示当前歌词。
         // 未授权时先引导去系统页授权，返回后由窗口焦点复检自动打开开关。

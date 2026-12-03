@@ -182,6 +182,10 @@ class LxApp : Application() {
         appScope.launch {
             settings.desktopLyricShadowColor.catch { }.collect { DesktopLyric.setShadowColor(it) }
         }
+        // 歌词简繁转换（原版 player.isS2t）：下发到歌词解析层，播放页与桌面歌词共享结果。
+        appScope.launch {
+            settings.isS2t.catch { }.collect { playerRepository.setS2t(it) }
+        }
 
         // 初始化内置 SDK
         appScope.launch {

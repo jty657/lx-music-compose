@@ -79,6 +79,8 @@ class SettingsRepository(private val context: Context) {
         val KEY_IS_LYRIC_FONT_SHADOW = booleanPreferencesKey("theme.fontShadow")
         // 原版 playDetail.isShowLyricProgressSetting：滚动歌词时显示逐句定位线
         val KEY_SHOW_LYRIC_PROGRESS = booleanPreferencesKey("playDetail.isShowLyricProgressSetting")
+        // 原版 player.isS2t：歌词简繁转换（移植版在歌词解析层统一处理）
+        val KEY_IS_S2T = booleanPreferencesKey("player.isS2t")
         // search
         val KEY_IS_SHOW_HOT_SEARCH = booleanPreferencesKey("search.isShowHotSearch")
         val KEY_IS_SHOW_HISTORY_SEARCH = booleanPreferencesKey("search.isShowHistorySearch")
@@ -204,6 +206,8 @@ class SettingsRepository(private val context: Context) {
     val lyricFontShadow: Flow<Boolean> = context.dataStore.data.map { it[KEY_IS_LYRIC_FONT_SHADOW] ?: false }
     // 默认 false 与原版 defaultSetting 一致：手动滚动歌词时是否显示逐句定位线
     val showLyricProgress: Flow<Boolean> = context.dataStore.data.map { it[KEY_SHOW_LYRIC_PROGRESS] ?: false }
+    // 原版 player.isS2t：默认 false，老用户升级零突变
+    val isS2t: Flow<Boolean> = context.dataStore.data.map { it[KEY_IS_S2T] ?: false }
 
     // ================= search =================
 
@@ -313,6 +317,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setStartupAutoPlay(value: Boolean) = context.dataStore.edit { it[KEY_STARTUP_AUTO_PLAY] = value }
     suspend fun setStartupPushPlayDetail(value: Boolean) = context.dataStore.edit { it[KEY_STARTUP_PUSH_PLAY_DETAIL] = value }
     suspend fun setIsSavePlayTime(value: Boolean) = context.dataStore.edit { it[KEY_IS_SAVE_PLAY_TIME] = value }
+    suspend fun setIsS2t(value: Boolean) = context.dataStore.edit { it[KEY_IS_S2T] = value }
     suspend fun setIsHandleAudioFocus(value: Boolean) = context.dataStore.edit { it[KEY_IS_HANDLE_AUDIO_FOCUS] = value }
     suspend fun setEnableAudioOffload(value: Boolean) = context.dataStore.edit { it[KEY_ENABLE_AUDIO_OFFLOAD] = value }
     suspend fun setIsShowNotificationImage(value: Boolean) = context.dataStore.edit { it[KEY_IS_SHOW_NOTIFICATION_IMAGE] = value }

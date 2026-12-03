@@ -93,6 +93,8 @@ class SettingViewModel : ViewModel() {
     val lyricFontShadow: StateFlow<Boolean> = state(settings.lyricFontShadow, false)
     // 原版 playDetail.isShowLyricProgressSetting：滚动歌词时显示逐句定位线
     val showLyricProgress: StateFlow<Boolean> = state(settings.showLyricProgress, false)
+    // 原版 player.isS2t：歌词简繁转换
+    val isS2t: StateFlow<Boolean> = state(settings.isS2t, false)
     // 原版 desktopLyric.enable：桌面歌词悬浮窗
     val desktopLyricEnabled: StateFlow<Boolean> = state(settings.desktopLyricEnabled, false)
     // 原版 desktopLyric.isLock：位置锁定（写入后由 LxApp 的 Flow 监听同步给悬浮窗）
@@ -306,6 +308,7 @@ class SettingViewModel : ViewModel() {
     fun setIsZoomActiveLrc(value: Boolean) = launch { settings.setIsZoomActiveLrc(value) }
     fun setLyricFontShadow(value: Boolean) = launch { settings.setLyricFontShadow(value) }
     fun setShowLyricProgress(value: Boolean) = launch { settings.setShowLyricProgress(value) }
+    fun setIsS2t(value: Boolean) = launch { settings.setIsS2t(value) }
 
     /**
      * 桌面歌词开关：写设置的同时立即建/拆悬浮窗。

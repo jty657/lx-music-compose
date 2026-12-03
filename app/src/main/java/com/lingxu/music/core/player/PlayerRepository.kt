@@ -102,6 +102,24 @@ class PlayerRepository(private val context: Context) {
     val state: StateFlow<PlayState> = _state.asStateFlow()
 
     /**
+     * 歌词简繁转换（原版 `player.isS2t`）：由 LxApp 收集偏好后下发。
+     * 保存未转换的原始歌词行，保证用户关闭开关时能立即还原简体，无需重新取歌词。
+     */
+    @Volatile
+    private var s2tEnabled = false
+    private var rawLyricLines: List<LyricLine> = emptyList()
+
+    fun setS2t(enabled: Boolean) {
+        if (s2tEnabled == enabled) return
+        s2tEnabled = enabled
+        _state.update { it.copy(lyricLines = displayLyricLines(rawLyricLines)) }
+    }
+
+    /** 按当前开关决定展示原文还是繁体；无变化时原样返回同一 list。 */
+    private fun displayLyricLines(lines: List<LyricLine>): List<LyricLine> =
+        if (s2tEnabled) lines.map(S2t::convertLine) else lines
+
+    /**
      * 播放缓存容量（原版 `player.cacheSize`，单位 KB，默认 1024）。
      * 只决定数据源链是否套一层 [PlaybackCache]，不改任何播放逻辑。
      */
@@ -881,7 +899,9 @@ class PlayerRepository(private val context: Context) {
             val info = runCatching { loader(musicInfo) }.getOrNull()
             // 若期间已切歌则丢弃结果
             if (_state.value.current?.id != musicInfo.id) return@launch
-            _state.update { it.copy(lyricLines = LrcParser.parse(info)) }
+            val parsed = LrcParser.parse(info)
+            rawLyricLines = parsed
+            _state.update { it.copy(lyricLines = displayLyricLines(parsed)) }
         }
     }
 
