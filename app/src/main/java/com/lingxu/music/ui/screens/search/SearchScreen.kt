@@ -332,6 +332,24 @@ fun SearchScreen(initialKeyword: String = "", viewModel: SearchViewModel = viewM
                                 maxLines = 1,
                             )
                         }
+                        // 对齐原版 SearchTipList 的 onPressBg「点击空白收起联想」：原版联想是
+                        // 绝对定位覆盖层，点联动图外空白即 setList([]) 收起；移植版联想是内嵌
+                        // 在内容 Column 中的卡片，加全屏拦截层会牵动下方热搜/历史/结果列表的点击，
+                        // 属布局结构调整。这里用更保守的等价做法：在卡片末尾常驻一行明确的
+                        // 「收起联想」动作，用户点它即可关闭下拉、露出下方内容，语义与原版一致，
+                        // 但不改任何布局结构、不碰 ViewModel，也不影响任何已有子项点击。
+                        // 仅用次要色 + 脚注字号与词条拉开层级，复用全站 TextActionButton 的
+                        // 48dp 热区 / 按压缩放（只动 transform）/ Role.Button / 静帧降级。
+                        TextActionButton(
+                            text = "收起联想",
+                            onClick = { viewModel.clearSuggestions() },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .semantics { contentDescription = "收起联想" },
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            fontSize = MiuixTheme.textStyles.footnote1.fontSize,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Start,
+                        )
                     }
                 }
                 Spacer(Modifier.height(8.dp))
