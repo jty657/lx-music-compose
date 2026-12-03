@@ -6,7 +6,22 @@
 
 ---
 
-## 第九十五轮执行状态（「添加到歌单」弹窗内直接新建歌单：对齐原版 CreateUserList）
+## 第九十六轮执行状态（搜索联想新增「收起联想」入口：对齐原版 SearchTipList onPressBg）
+
+> 对照上游 `lyswhut/lx-music-mobile` `src/components/SearchTipList/index.tsx` 的 `onPressBg={() => setList([])}`（联想覆盖层下方 `styles.blank` 的 `onTouchStart`，点空白收起下拉）与 `src/screens/Home/Views/Search/TipList.tsx`。移植版联想内嵌于内容 Column（`SearchScreen.kt:303-339`），此前只能点联想词或继续输入关闭，无明确"放弃联想"动作；历史 `ANALYSIS.md`（原第九十三轮附近）已把"点击空白收起联想"记为待确认项并跳过，理由是加全屏拦截层会牵动下方热搜/历史/结果列表点击、属布局结构调整。
+
+**本轮处理（小步、低风险、可回滚）**：不触碰布局结构，在联想卡片末尾常驻一行「收起联想」动作，点击调用既有 `viewModel.clearSuggestions()`（`SearchViewModel.kt:186`）关闭下拉。语义与原版 `onPressBg` 一致（放弃联想、露出下方内容），但不新增覆盖层、不改 ViewModel、不影响任何已有子项点击。改 1 个源码文件 `SearchScreen.kt`（+18/-0）。
+
+- **视觉/动效**：复用 `TextActionButton`（48dp 热区、`Motion.press()` 按压缩放只动 transform、`Role.Button`、`LocalReduceMotion` 静帧）；`onSurfaceVariantSummary` 语义色 + `footnote1` 字号与词条（`onSurface`/`body1`）拉开层级；补 `contentDescription="收起联想"`。深色模式随主题自适应，无硬编码色。
+- **性能/响应式**：零新增状态/协程/监听器；`fillMaxWidth()` 窄屏自适应；动效只动 transform/opacity，不触发布局抖动。
+- **验证**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（Java 20 + platform 37.0）`BUILD SUCCESSFUL in 59s`（48 tasks，8 executed）。
+- **提交/推送**：源码 commit `7110a30fbb309862fb53a78276b11f70ea30ffd6`，标准 `git push` 成功推送 master（`4e7d3ca..7110a30`）；远端 SHA/tree(`adaaa56`)/parent(`4e7d3ca`) 与本地一致；云端构建 Run `47139461516` `conclusion=success`。
+- **未触碰 / 风险**：不改路由/状态管理/播放器核心/移植适配/音源协议/Glass 采样边界。原版"点任意空白收起"需重构为绝对定位覆盖层（中高风险），本轮未做，留待确认。
+- **假设与待确认**：明确"收起行"替代"点空白"为保守等价实现；「收起联想」为中文硬编码（全站做法一致）；无真机 GUI 验证命中/键盘联动/深色观感/减弱动效静帧。
+
+---
+
+## 上一轮执行状态（第九十五轮 · 「添加到歌单」弹窗内直接新建歌单：对齐原版 CreateUserList）
 
 > 对照上游 `lyswhut/lx-music-mobile` `src/components/MusicAddModal/List.tsx:36-49`（`EditListItem` 渲染虚线「新建」按钮）与 `CreateUserList.tsx:20-53`（`handleSubmitEditing`：trim、空不创建、同名确认、`createUserList`），移植版此前两处「添加到歌单」入口只有"请先在「我的列表」新建"的死提示，路径断裂。本轮做低风险功能差异补齐，改 2 个源码文件（+130/-2）。零新增依赖、未改锁文件，不改路由/状态管理/播放内核/音源协议/Glass 采样边界。
 

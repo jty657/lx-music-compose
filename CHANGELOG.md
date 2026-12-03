@@ -1,6 +1,16 @@
 # 更新日志
 
-## 第九十五轮：「添加到歌单」弹窗内直接新建歌单（本次）
+## 第九十六轮：搜索联想新增「收起联想」入口（本次）
+
+> 对照上游 `lyswhut/lx-music-mobile` `src/components/SearchTipList/index.tsx` 的 `onPressBg`（点联想覆盖层下方空白即 `setList([])` 收起下拉），移植版联想内嵌于内容 Column（`SearchScreen.kt:303-339`），此前只能点联想词或继续输入关闭，无明确"放弃联想"动作。改 1 个源码文件 `SearchScreen.kt`（+18/-0）；`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease` `BUILD SUCCESSFUL in 59s`（48 tasks）。零新增依赖、未改锁文件，不改布局结构/ViewModel/路由/状态管理/播放内核/音源协议/Glass 采样边界。
+
+- **功能（收起联想）**：联想卡片末尾常驻一行「收起联想」动作，点击调用既有 `viewModel.clearSuggestions()` 关闭下拉、露出下方热搜/历史/引导页；语义对齐原版 `onPressBg`，下方所有子项点击完全不受影响。
+- **UI / 动效 / 可访问性**：复用全站 `TextActionButton`（48dp 热区、`Motion.press()` 按压缩放只动 transform、`Role.Button`、`LocalReduceMotion` 静帧）；`onSurfaceVariantSummary` 语义色 + `footnote1` 字号与词条拉开层级；补 `contentDescription="收起联想"`。深色模式随主题自适应无硬编码色；`fillMaxWidth()` 窄屏自适应。
+- **验证与提交**：selfcheck 退出码 0；本地 `assembleRelease` BUILD SUCCESSFUL；源码 commit `7110a30` 已标准 `git push` 推送 master（`4e7d3ca..7110a30`，远端 SHA/tree/parent 校验一致，本轮无需 API 降级）；云端构建 Run `47139461516` `conclusion=success`。
+
+---
+
+## 第九十五轮：「添加到歌单」弹窗内直接新建歌单
 
 > 对照上游 `lyswhut/lx-music-mobile` `src/components/MusicAddModal/List.tsx:36-49`（虚线「新建」按钮）与 `CreateUserList.tsx:20-53`（输入名称 → `createUserList`），移植版此前两处「添加到歌单」入口只有"请先在「我的列表」新建"的死提示，用户需退出流程到「我的列表」页建好歌单再回来，路径断裂。改 `SongActionMenu.kt` / `PlayerScreen.kt` 两个源码文件（+130/-2）；`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease` rebase 后完整代码 `BUILD SUCCESSFUL in 1m 9s`（48 tasks）。零新增依赖、未改锁文件，不改路由/状态管理/播放内核/音源协议/Glass 采样边界。
 
