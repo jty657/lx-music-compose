@@ -47,13 +47,14 @@ import kotlin.math.abs
  *   `TYPE_APPLICATION_OVERLAY` 时只记录日志，绝不让播放流程崩溃。
  *
  * ### 交互（对齐手机版习惯）
- * - 上下拖动移动位置，松手记住位置；
+ * - 上下 / 左右拖动移动位置，松手记住位置（对齐原版 desktopLyric.position.x/y 双向持久化）；
  * - 轻点切换播放/暂停（与原版悬浮条点按语义一致）；
  * - 暂停时降低不透明度，恢复播放时淡入，动效只动 alpha，不触发布局。
  */
 object DesktopLyric {
 
     private const val PREFS = "desktop_lyric"
+    private const val KEY_X = "windowX"
     private const val KEY_Y = "windowY"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -67,6 +68,8 @@ object DesktopLyric {
 
     /** 屏幕高度（px），用于把窗口钳制在可视区域内 */
     private var screenHeightPx: Int = 0
+    /** 屏幕宽度（px），用于把窗口 X 位移钳制在可视区域内 */
+    private var screenWidthPx: Int = 0
     private var accentColor: Int = Color.WHITE
     /** 当前行颜色覆盖（原版 desktopLyric.style.lyricPlayedColor）；null = 跟随主题主色 */
     private var playedColorOverride: Int? = null
@@ -337,6 +340,7 @@ object DesktopLyric {
         fun dp(value: Int): Int = (value * density).toInt()
 
         screenHeightPx = context.resources.displayMetrics.heightPixels
+        screenWidthPx = context.resources.displayMetrics.widthPixels
         // 悬浮窗宽度占屏幕百分比（原版 desktopLyric.width，默认 100）
         val width = computeWidth(context)
 
@@ -392,12 +396,18 @@ object DesktopLyric {
             PixelFormat.TRANSLUCENT,
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = dp(12)
+            // 对齐原版 desktopLyric.position.x/y：X 也持久化，默认仍是左内边距 12dp。
+            // 钳制保证升级/换设备后旧值不会把窗口推出屏幕（宽度上限由 computeWidth 决定）。
+            val maxX = (screenWidthPx - width).coerceAtLeast(0)
+            x = prefs.getInt(KEY_X, dp(12)).coerceIn(0, maxX)
             y = prefs.getInt(KEY_Y, screenHeightPx * 11 / 16)
         }
 
         // 拖动移动 + 轻点播放/暂停。用原始坐标差计算，避免窗口自身位移带来的抖动。
+        // X/Y 双轴都可拖动（对齐原版 desktopLyric.position.x/y），松手一并持久化。
+        var downRawX = 0f
         var downRawY = 0f
+        var startX = 0
         var startY = 0
         var downAt = 0L
         var dragged = false
@@ -405,7 +415,9 @@ object DesktopLyric {
             val current = params
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
+                    downRawX = event.rawX
                     downRawY = event.rawY
+                    startX = current?.x ?: 0
                     startY = current?.y ?: 0
                     downAt = SystemClock.uptimeMillis()
                     dragged = false
@@ -416,11 +428,15 @@ object DesktopLyric {
                     // 锁定时不移动窗口（对齐原版 isLock）；dragged 保持 false，
                     // 抬手时仍可按「轻点」语义切换播放/暂停，只是位置不会改变。
                     if (!locked) {
-                        val delta = (event.rawY - downRawY).toInt()
-                        if (!dragged && abs(delta) > dp(4)) dragged = true
+                        val deltaX = (event.rawX - downRawX).toInt()
+                        val deltaY = (event.rawY - downRawY).toInt()
+                        // 任轴超过触摸容差即视为拖动，避免斜向拖动被判为轻点。
+                        if (!dragged && (abs(deltaX) > dp(4) || abs(deltaY) > dp(4))) dragged = true
                         if (dragged && current != null) {
+                            val maxX = (screenWidthPx - view.width).coerceAtLeast(0)
                             val maxY = (screenHeightPx - view.height).coerceAtLeast(0)
-                            current.y = (startY + delta).coerceIn(0, maxY)
+                            current.x = (startX + deltaX).coerceIn(0, maxX)
+                            current.y = (startY + deltaY).coerceIn(0, maxY)
                             runCatching { windowManager?.updateViewLayout(view, current) }
                         }
                     }
@@ -431,7 +447,11 @@ object DesktopLyric {
                     if (!dragged && SystemClock.uptimeMillis() - downAt < 300) {
                         runCatching { LxApp.app.playerRepository.togglePlay() }
                     } else if (current != null) {
-                        prefs.edit().putInt(KEY_Y, current.y).apply()
+                        // 双轴一并保存：对齐原版 onDesktopLyricPositionChange 同时写 x/y。
+                        prefs.edit()
+                            .putInt(KEY_X, current.x)
+                            .putInt(KEY_Y, current.y)
+                            .apply()
                     }
                     true
                 }
