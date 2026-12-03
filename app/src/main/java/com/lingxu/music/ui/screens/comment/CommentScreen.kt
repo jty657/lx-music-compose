@@ -367,26 +367,60 @@ private fun CommentItem(
     }
 }
 
-/** 楼中楼回复项：缩进 + 用户名: 内容 */
+/**
+ * 楼中楼回复项：缩进 + 用户名: 内容。
+ *
+ * 上游 `CommentFloor` 对每条回复递归使用 `CommentText`，因此长回复同样有折叠/展开；
+ * 移植版此前一律 `maxLines=2` 硬截断、无展开入口。这里复用主评论的 [commentFoldIndex]
+ * 纯函数与全站 [TextActionButton]，按同一视觉长度阈值折叠，补齐「展开回复 / 收起回复」，
+ * 不碰评论数据、ViewModel 与播放内核；短回复（无需折叠）保持原样，零视觉突变。
+ */
 @Composable
 private fun ReplyItem(reply: Comment) {
-    Row(
+    val foldIndex = remember(reply.text) { commentFoldIndex(reply.text) }
+    var expanded by remember(reply.text) { mutableStateOf(false) }
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 2.dp),
     ) {
-        Spacer(Modifier.size(12.dp))
-        Text(
-            buildString {
-                append(reply.userName.ifBlank { "匿名用户" })
-                append("：")
-                append(reply.text)
-            },
-            fontSize = MiuixTheme.textStyles.footnote1.fontSize,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Row {
+            Spacer(Modifier.size(12.dp))
+            Text(
+                buildString {
+                    append(reply.userName.ifBlank { "匿名用户" })
+                    append("：")
+                    append(
+                        if (foldIndex > 0 && !expanded) {
+                            reply.text.substring(0, foldIndex) + "……"
+                        } else {
+                            reply.text
+                        },
+                    )
+                },
+                fontSize = MiuixTheme.textStyles.footnote1.fontSize,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                // 长回复的折叠态已由 commentFoldIndex 截断（视觉长度≤192）、展开态显示全文，
+                // 两者都不再限行数，与原版 CommentText 一致；无需折叠的短回复沿用原 2 行截断。
+                maxLines = if (foldIndex > 0) Int.MAX_VALUE else 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (foldIndex > 0) {
+            // 展开/收起键复用全站 TextActionButton：48dp 热区、按压缩放（只动 transform）、
+            // Role.Button 读屏语义、减弱动效静帧；字号比主评论小一档，右对齐与原版一致。
+            TextActionButton(
+                text = if (expanded) "收起回复" else "展开回复",
+                onClick = { expanded = !expanded },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics {
+                        contentDescription = if (expanded) "收起回复" else "展开回复"
+                    },
+                fontSize = MiuixTheme.textStyles.footnote1.fontSize,
+                textAlign = androidx.compose.ui.text.style.TextAlign.End,
+            )
+        }
     }
 }
 
