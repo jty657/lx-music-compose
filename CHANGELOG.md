@@ -1,6 +1,17 @@
 # 更新日志
 
-## 第一百轮：歌词简繁转换 player.isS2t（本次）
+## 第一百零一轮：桌面歌词水平位置拖动与持久化（本次）
+
+> 对照上游 `src/config/defaultSetting.ts:51-52`、`src/core/desktopLyric.ts:46-47`、`src/core/init/player/lyric.ts:43-47`（拖动后同时持久化 `position.x/y`）：移植版桌面歌词此前仅 Y 可拖动保存、X 固定 `dp(12)`。本轮改 1 个源码文件 `DesktopLyric.kt`（+26/-6），零新增依赖、未升级、未改锁文件、未改路由/状态/播放内核/音源协议/Glass 采样边界。
+
+- **功能**：新增 `KEY_X`/`screenWidthPx`，窗口初始 X 改读 `prefs.getInt(KEY_X, dp(12))` 并按屏宽钳制；`ACTION_DOWN` 记录 rawX/startX，`ACTION_MOVE` 以 rawX/rawY 双轴位移同时更新 `current.x/current.y`（任轴超 4dp 判为拖动，避免斜拖误判轻点），`ACTION_UP` 一次 `edit()` 原子写 x/y；锁定时整段拖动跳过、轻点仍切播放/暂停。
+- **UI / 动效 / 可访问性**：拖动只改 `WindowManager.LayoutParams`（transform 语义，无布局重排、无 Compose 重组），无逐帧动画、符合 `LocalReduceMotion`；初始 X 默认 12dp 老用户零突变，双轴各自钳制在 `[0, 屏宽/屏高-窗尺寸]` 保证窗口完整可见；权限/窗口异常沿用 `runCatching` 兜底。
+- **验证与提交**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 34s`（48 tasks，APK 19MB）；源码 commit `28385ee` 待推送 master。
+- **待确认**：X 钳制上界取「屏宽-窗宽」与原版绝对位置语义略有差异；屏幕旋转后 X 仍按旧屏宽钳制（低频场景保守不引入配置变更监听）；未触发云端 Actions 构建。
+
+---
+
+## 第一百轮：歌词简繁转换 player.isS2t
 
 > 对照上游 `src/config/defaultSetting.ts:34`、`src/core/music/utils.ts:77-105`（buildLyricInfo 统一 langS2T）、`src/core/desktopLyric.ts:53-55`：移植版此前缺失 `player.isS2t` 偏好键、开关与歌词转换链路。本轮改 6 个源码文件（新增 `S2t.kt`，其余 +40/-1），零新增依赖、未改锁文件、未改路由/状态/播放内核/音源协议。
 

@@ -6,6 +6,23 @@
 
 ---
 
+## 第一百零一轮执行状态（桌面歌词水平位置拖动与持久化：对齐原版 desktopLyric.position.x）
+
+**功能差异定位**：上游 `lx-music-mobile` `src/config/defaultSetting.ts:51-52` 定义 `desktopLyric.position.x/y: 0`；`src/core/desktopLyric.ts:46-47` 把 `positionX/positionY` 传给 `showDesktopLyricView`；`src/core/init/player/lyric.ts:43-47` 的 `onDesktopLyricPositionChange` 在拖动后**同时**写回 `position.x` 与 `position.y`，实现水平+垂直双向位置记忆。移植版 `core/system/DesktopLyric.kt` 此前窗口 X 恒为 `dp(12)`、`ACTION_MOVE` 仅按 `rawY` 改 Y、`ACTION_UP` 仅 `putInt(KEY_Y)`——水平位置不可调、也不持久化，与原版不一致。
+
+**本轮改动（1 个文件，+26/-6）**：
+| 文件 | 改动 |
+| --- | --- |
+| `core/system/DesktopLyric.kt` | 新增 `KEY_X="windowX"`、`screenWidthPx`；`start()` 记录屏宽、X 读 `prefs.getInt(KEY_X, dp(12)).coerceIn(0, maxX)`；拖动以 rawX/rawY 双轴位移同时更新 `current.x/current.y` 并各自钳制；任轴超 4dp 判为拖动；`ACTION_UP` 一次 `edit()` 原子写 x/y；KDoc 同步更新 |
+
+**设计取舍**：X/Y 用原始坐标差（`event.rawX/rawY - downRaw*`）计算，避免窗口自移动引起的抖动累加；双轴共用 `dragged` 判定，斜向拖动任轴越界即生效，避免被误判为「轻点」。初始 X 默认仍是 12dp（老用户零突变），并按 `屏宽-窗宽` 钳制，防止升级旧设备或换屏后窗口跑出可视区。锁定时（`isLock`）拖动逻辑整段跳过，轻点仍可切播放/暂停，与原版一致。持久化沿用同一 `SharedPreferences`，`edit().putInt().putInt().apply()` 一次提交，无中间态。
+
+**验证**：`scripts/selfcheck.py` 退出码 0；`./gradlew assembleRelease --no-daemon` `BUILD SUCCESSFUL in 2m 34s`（48 tasks，9 executed，APK 19MB）。源码 commit `28385ee` 待推送 master。
+
+**待确认 / 假设**：① 移植版悬浮窗宽度由 `desktopLyric.width` 决定，X 钳制上界取「屏宽-窗宽」，与原版按位置绝对值的语义略有差异，但可保证窗口始终完整可见；② 屏幕旋转后 `screenWidthPx` 不会在 `start()` 之外刷新，旋转场景下 X 仍按旧屏宽钳制（悬浮窗为常驻 Window，旋转属低频场景，保守不引入配置变更监听）；③ 未触发云端 Actions 构建（本轮先以本地 release 构建验证编译正确性）。
+
+---
+
 ## 第一百轮执行状态（歌词简繁转换：对齐原版 player.isS2t）
 
 **功能差异定位**：上游 `lx-music-mobile` `src/config/defaultSetting.ts:34` 定义 `player.isS2t: false`；`src/screens/Home/Views/Setting/settings/Player/IsS2T.tsx` 提供 `CheckBoxItem` 开关；`src/core/music/utils.ts:77-105` 的 `buildLyricInfo` 对 lyric/tlyric/rlyric/lxlyric 四路统一 `langS2T`；`src/core/desktopLyric.ts:53-55` 对桌面歌词同样转换。移植版此前既无偏好键也无开关，歌词链路完全缺失。
