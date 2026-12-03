@@ -6,7 +6,13 @@
 
 ---
 
-## 本轮执行状态（第九十七轮 · 音乐/歌单搜索结果补齐下拉刷新：对齐原版 handleRefresh）
+## 本轮执行状态（第九十八轮 · 评论页长评论折叠/展开：对齐原版 CommentText）
+
+对照上游 `lyswhut/lx-music-mobile` `src/screens/Comment/components/CommentText.tsx:7-45`（`TEXT_LIMIT=160` / `SUB_TEXT_LIMIT=192`，按换行加权的「视觉长度」超阈值截断并给出「展开评论/收起评论」）：移植版 `CommentScreen.kt` 此前一律全文显示，一条长评论会把列表撑满、把后续评论挤出屏幕。本轮仅改 1 个源码文件（+62/-2）：纯函数 `commentFoldIndex()` 逐字等价移植阈值算法，`CommentItem` 按截断点补「……」并新增右对齐「展开评论/收起评论」键，复用全站 `TextActionButton`（48dp 热区、`Motion.press()` 按压缩放只动 transform、`Role.Button` 读屏语义、`LocalReduceMotion` 静帧），深色模式随主题自适应。零新增依赖、未改锁文件，不改路由/状态管理/播放内核/音源协议/Glass 采样边界。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 1m 56s`（48 tasks，APK 19.7MB）。源码 commit `7849b0d` 已推送 master（推送第 5 次重试成功，远端 SHA 校验一致）；云端「Build APK」Run `47159657559`（head `7849b0d`）`conclusion=success`。楼中楼回复折叠、省略号次要色为保守降级待确认项。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
+
+---
+
+## 上一轮执行状态（第九十七轮 · 音乐/歌单搜索结果补齐下拉刷新：对齐原版 handleRefresh）
 
 对照上游 `lyswhut/lx-music-mobile` `src/screens/Home/Views/Search/MusicList.tsx:55-66` 与 `SonglistList.tsx:56-66` 的 `handleRefresh`（下拉到第 1 页重新搜索并替换列表）：移植版 `SearchScreen` 此前只能靠音源 chip / 类型切换或「加载更多」间接更新，音乐/歌单结果列表均无下拉刷新入口，与原版搜索页交互不一致。本轮在两处结果 `LazyColumn` 外复用公共 `PullRefresh`（material3 `PullToRefreshBox`，零新增依赖，指示器接全站 Miuix 主题、深浅色自适应），`onRefresh` 走新增的 `viewModel.refresh()`——用**上次搜索的词/源**从第 1 页重搜而非输入框当前值，复用既有 `requestSeq` 版本锁、`loading` 同步置位、历史记录与结果重置。共改 2 个源码文件（`SearchScreen.kt` +25/-2、`SearchViewModel.kt` +10/-0）。零新增依赖、未升级、未改锁文件，不改路由/状态管理结构/播放器内核/音源协议/Glass 采样边界；无全局样式 token/动效参数改动。下拉指示器动画由 Material3 内部驱动并遵循系统动画时长缩放，`LocalReduceMotion` 语义一致。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 26s`（48 tasks，APK 19.7MB，仅既有 deprecation 警告）。源码 commit `dfbd0bf` + docs `177c2fd` 已推送 master（远端 SHA 校验一致，`e7383d8..177c2fd`）；云端「Build APK」Run `47150954007`（head `177c2fd9`）`conclusion=success`，凭证已清理。详见 [CHANGELOG.md](CHANGELOG.md)。
 

@@ -1,6 +1,17 @@
 # 更新日志
 
-## 第九十七轮：音乐/歌单搜索结果补齐下拉刷新（本次）
+## 第九十八轮：评论页长评论折叠/展开（本次）
+
+> 对照上游 `screens/Comment/components/CommentText.tsx:7-45`：移植版评论正文此前全文直出，长评论会撑满列表。本轮改 1 个源码文件 `CommentScreen.kt`（+62/-2），逐字等价移植阈值算法并复用全站 `TextActionButton` 做展开/收起。零新增依赖、未改锁文件、未改路由/状态/播放内核/音源协议。
+
+- **功能**：`commentFoldIndex()` 复刻上游「视觉长度」（换行 `bCount*24+20`、连续非空重置）计数，`>160` 截断、`>=192` 停算；`CommentItem` 折叠态补「……」并新增右对齐「展开评论/收起评论」，点击切换全文/截断。
+- **UI / 动效 / 可访问性**：复用 `TextActionButton`（48dp 热区、`Motion.press()` 只动 transform、`Role.Button`、减弱动效静帧）；颜色/字号走 Miuix 语义 token，深色自适应；文本直接切换不叠层、不触发布局动画；`remember(comment.text)` 缓存、提前返回，零新增逐帧调度。
+- **验证与提交**：selfcheck 退出码 0；本地 `assembleRelease` BUILD SUCCESSFUL in 1m 56s（APK 19.7MB）；源码 commit `7849b0d` 推送 master（前 4 次 502、第 5 次成功，远端 SHA 一致）；云端「Build APK」Run `47159657559`（head `7849b0d`）`conclusion=success`。
+- **待确认**：楼中楼回复折叠、省略号次要色、大字号阈值动态调整；高风险差异项按默认策略继续跳过。
+
+---
+
+## 第九十七轮：音乐/歌单搜索结果补齐下拉刷新
 
 > 对照上游 `lyswhut/lx-music-mobile` `src/screens/Home/Views/Search/MusicList.tsx:55-66`、`SonglistList.tsx:56-66` 的 `handleRefresh`（下拉到第 1 页重新搜索并替换列表）：移植版 `SearchScreen` 的音乐/歌单结果此前无下拉刷新入口。本轮复用第 93 轮已建的公共 `PullRefresh`（material3 `PullToRefreshBox`，零新增依赖、指示器接全站 Miuix 主题），两处结果列表各包一层；新增 `viewModel.refresh()` 用上次搜索的词/源从第 1 页重搜，复用 `requestSeq` 守卫。改 2 个源码文件（`SearchScreen.kt` +25/-2、`SearchViewModel.kt` +10/-0）；`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 26s`（48 tasks，APK 19.7MB）。零新增依赖、未改锁文件，不改路由/状态结构/播放内核/音源协议/Glass 采样边界。
 

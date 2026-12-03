@@ -6,6 +6,29 @@
 
 ---
 
+## 第九十八轮执行状态（评论页长评论折叠/展开：对齐原版 CommentText）
+
+> 对照上游 `screens/Comment/components/CommentText.tsx:7-45` 与 `CommentFloor.tsx`：上游评论正文用 `TEXT_LIMIT=160` / `SUB_TEXT_LIMIT=192` 的「视觉长度」（换行按 24 倍权重）超阈值截断，并显示 `展开评论/收起评论`。移植版 `CommentScreen.kt:315`（改动前）全文直出，长评论撑满列表。本轮改 1 个源码文件（`CommentScreen.kt` +62/-2）。
+
+**功能差异对比**
+
+| 现象 | 上游 lx-music-mobile | 移植版改动前 | 本轮处理 |
+|---|---|---|---|
+| 长评论折叠 | 视觉长度 >160 截断、>=192 停算 | 全文显示，撑满屏幕 | ✅ 纯函数 `commentFoldIndex()` 逐字等价移植 |
+| 展开/收起 | TouchableOpacity + 主色文字右对齐 | 无 | ✅ `TextActionButton` 右对齐，48dp 热区/按压缩放/读屏语义/静帧降级 |
+| 省略号颜色 | 次要色 `c-font-label` | 无 | ⚠️ 正文同色（不引入 AnnotatedString，待确认） |
+| 楼中楼回复 | 递归 `CommentText` 同样折叠 | `maxLines=2` 截断无展开 | ⚠️ 范围外待确认 |
+
+**改动结构**：`commentFoldIndex()` 为无副作用纯函数，`remember(comment.text)` 缓存、达到 192 提前返回；`CommentItem` 仅按 `foldIndex` 决定展示文本与是否显示展开键，不改 ViewModel / Tab / 分页 / 刷新 / 导航。
+
+**动效与可访问性**：复用 `TextActionButton` 的 `Motion.press()`（仅 transform 缩放）、`LocalReduceMotion` 静帧、`Role.Button` + `contentDescription`；文本直接切换不叠层、不触发布局动画，避免 `LazyColumn` 抖动。颜色/字号全走 Miuix 语义 token，深色模式自适应。
+
+**验证与提交**：selfcheck 0；`assembleRelease` BUILD SUCCESSFUL in 1m 56s（48 tasks，APK 19.7MB）；commit `7849b0d` 推送 master（第 5 次重试成功，远端 SHA 一致）；云端 Run `47159657559` `conclusion=success`。零新增依赖、未改锁文件、未改核心逻辑。
+
+**待确认**：楼中楼回复折叠、省略号次要色、大字号阈值动态调整；高风险项（isS2t / 蓝牙歌词 / 同步 / 逐字歌词 / 音源更新检测）继续跳过。
+
+---
+
 ## 第九十七轮执行状态（音乐/歌单搜索结果补齐下拉刷新：对齐原版 handleRefresh）
 
 > 对照上游 `lyswhut/lx-music-mobile` `src/screens/Home/Views/Search/MusicList.tsx:55-66`（`handleRefresh`：`listRef.setStatus('refreshing')` → `search(text, page=1, source)` → `setList(list, false, ...)` 替换列表）与 `SonglistList.tsx:56-66` 同款逻辑。移植版 `SearchScreen` 的音乐/歌单结果 `LazyColumn` 此前无下拉刷新，用户想重新拉取只能切源/切类型或滚到底点「加载更多」，无法像原版那样「下拉即从头刷新」。第 93 轮已为歌单广场/榜单详情补过 `PullRefresh` 组件，本轮把同一能力复用到搜索结果页。改 2 个源码文件（`SearchScreen.kt` +25/-2、`SearchViewModel.kt` +10/-0）。
