@@ -6,6 +6,28 @@
 
 ---
 
+## 第一百轮执行状态（歌词简繁转换：对齐原版 player.isS2t）
+
+**功能差异定位**：上游 `lx-music-mobile` `src/config/defaultSetting.ts:34` 定义 `player.isS2t: false`；`src/screens/Home/Views/Setting/settings/Player/IsS2T.tsx` 提供 `CheckBoxItem` 开关；`src/core/music/utils.ts:77-105` 的 `buildLyricInfo` 对 lyric/tlyric/rlyric/lxlyric 四路统一 `langS2T`；`src/core/desktopLyric.ts:53-55` 对桌面歌词同样转换。移植版此前既无偏好键也无开关，歌词链路完全缺失。
+
+**本轮改动（6 个文件，+78/-1）**：
+| 文件 | 改动 |
+| --- | --- |
+| `core/player/S2t.kt`（新增） | `object S2t`：`Transliterator.getInstance("Simplified-Traditional"/"Hans-Hant")` 双 id 回退，`@Synchronized convert()` 与 `convertLine()`；空串/缺 transform 时原样降级 |
+| `core/repository/SettingsRepository.kt` | `KEY_IS_S2T = booleanPreferencesKey("player.isS2t")` + `isS2t` Flow（默认 false）+ `setIsS2t()` |
+| `core/player/PlayerRepository.kt` | `s2tEnabled`/`rawLyricLines` 字段 + `setS2t()` + `displayLyricLines()`；`loadLyric` 解析后保存原文并按开关转换 |
+| `LxApp.kt` | `appScope.launch { settings.isS2t.collect { playerRepository.setS2t(it) } }` 独立协程 + catch 兜底 |
+| `ui/screens/setting/SettingViewModel.kt` | `isS2t: StateFlow<Boolean>` + `setIsS2t()` |
+| `ui/screens/setting/SettingScreen.kt` | 歌词设置区新增「歌词简繁转换」`SwitchPreference` |
+
+**设计取舍**：转换放在歌词解析层而非 UI 层，`PlayerScreen.LyricView` 与 `DesktopLyric` 共享 `state.lyricLines`，一处改动两端生效；保存 `rawLyricLines` 使关闭开关即时还原，无需重新取歌词。使用 Android 系统 ICU 替代原版 JS `simplify-chinese-main`，零新增依赖；少数 ROM 缺 transform 时静默降级。默认 false 与原版一致，老用户升级零突变。
+
+**验证**：`scripts/selfcheck.py` 退出码 0；`./gradlew assembleRelease --no-daemon` `BUILD SUCCESSFUL in 2m 39s`（48 tasks，9 executed）。源码 commit `21ba04c` 已推送 master（第 1 次 502、第 2 次成功），远端 SHA 与本地一致。
+
+**待确认 / 假设**：① 采用 Android ICU transform，字表与原版 `simplify-chinese-main` 可能存在个别字差异；② 按原版语义只转换歌词（含翻译/罗马音行），不转换歌曲名/歌手；③ 桌面歌词在开关切换后随下一次播放状态刷新更新（非即时重绘）；④ 未触发云端 Actions 构建验证（git 端点间歇 502，已通过本地 release 构建验证编译正确性）。
+
+---
+
 ## 第九十九轮执行状态（楼中楼长回复折叠/展开：对齐原版 CommentFloor 递归 CommentText）
 
 > 上轮为主评论补齐了折叠/展开，但楼中楼回复仍是待确认低风险待办：上游 `screens/Comment/components/CommentFloor.tsx:40-43` 把每条 `comment.reply` 递归渲染为 `<CommentFloor>`，`:83` 每条正文用 `<CommentText text={comment.text}>`，故长回复同样按 160/192 阈值折叠。移植版 `CommentScreen.kt:372-393`（改动前）`ReplyItem` 一律 `maxLines=2` 硬截断、无展开入口，长回复后半段无法查看。本轮改 1 个源码文件（`CommentScreen.kt` +48/-14）。

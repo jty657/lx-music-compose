@@ -6,7 +6,13 @@
 
 ---
 
-## 本轮执行状态（第九十九轮 · 楼中楼长回复折叠/展开：对齐原版 CommentFloor 递归 CommentText）
+## 本轮执行状态（第一百轮 · 歌词简繁转换：对齐原版 player.isS2t）
+
+对照上游 `lyswhut/lx-music-mobile` `src/config/defaultSetting.ts:34`（`player.isS2t=false`）、`src/core/music/utils.ts:77-105`（`buildLyricInfo` 对 lyric/tlyric/rlyric/lxlyric 统一 `langS2T`）与 `src/core/desktopLyric.ts:53-55`（桌面歌词同样转换），移植版此前完全缺失该偏好键、设置开关与歌词转换链路。本轮改 6 个源码文件（新增 `S2t.kt` 38 行，其余 +40/-1）：新增 `core/player/S2t.kt` 用 Android 系统 ICU（`Transliterator`，API 24+，零新增依赖）做简→繁转换，少数裁剪 ROM 缺 transform 时 `runCatching` 原样降级；`SettingsRepository` 补 `player.isS2t` 偏好键/Flow/setter（默认 false，老用户零突变）；`PlayerRepository` 在歌词解析层统一转换并保存未转换原文，关闭开关即时还原简体；`LxApp` 下发偏好到播放仓库；`SettingViewModel`/`SettingScreen` 在「歌词设置」分区补「歌词简繁转换」开关（`SwitchPreference`，随 Miuix 主题深浅色自适应）。播放页与桌面歌词共享同一份 `state.lyricLines`，天然一致、无需各改一处。零新增依赖、未升级、未改锁文件，不改路由/状态管理结构/播放内核/音源协议/Glass 采样边界；开关本身无逐帧动画，符合 `LocalReduceMotion` 语义。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 39s`（48 tasks）。源码 commit `21ba04c` 已推送 master（第 1 次 502、第 2 次成功，远端 SHA 校验一致）。ICU transform 在部分 ROM 的可用性、繁体字表与原版 `simplify-chinese-main` 的差异、仅歌词转换（不含歌曲名/歌手，原版同样如此）为保守降级待确认项。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
+
+---
+
+## 上一轮执行状态（第九十九轮 · 楼中楼长回复折叠/展开：对齐原版 CommentFloor 递归 CommentText）
 
 对照上游 `lyswhut/lx-music-mobile` `src/screens/Comment/components/CommentFloor.tsx:40-43,83`（每条回复递归渲染为 `CommentFloor`，正文用 `CommentText`，长回复同样按 160/192「视觉长度」阈值折叠并给出展开/收起）：移植版 `ReplyItem` 此前一律 `maxLines=2` 硬截断、无展开入口，长回复后半段无法查看。本轮仅改 1 个源码文件（+48/-14）：复用上轮纯函数 `commentFoldIndex(reply.text)` 按同一阈值折叠，长回复补「……」并右对齐新增「展开回复 / 收起回复」，复用全站 `TextActionButton`（48dp 热区、`Motion.press()` 按压缩放只动 transform、`Role.Button` 读屏语义、`LocalReduceMotion` 静帧），短回复保持原样零突变；`remember(reply.text)` 保证切换回复后展开态复位。零新增依赖、未改锁文件，不改路由/状态管理/播放内核/音源协议/Glass 采样边界。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 13s`（48 tasks，APK 19.7MB）。源码 commit `fce0a1e` 已推送 master（前 3 次 502、第 4 次成功，远端 SHA 校验一致）；云端「Build APK」Run `47171578462`（head `fce0a1e`）`conclusion=success`。回复文案 i18n、省略号次要色、短回复 1:1 差异为保守降级待确认项。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
 

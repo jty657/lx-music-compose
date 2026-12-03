@@ -1,6 +1,17 @@
 # 更新日志
 
-## 第九十九轮：楼中楼长回复折叠/展开（本次）
+## 第一百轮：歌词简繁转换 player.isS2t（本次）
+
+> 对照上游 `src/config/defaultSetting.ts:34`、`src/core/music/utils.ts:77-105`（buildLyricInfo 统一 langS2T）、`src/core/desktopLyric.ts:53-55`：移植版此前缺失 `player.isS2t` 偏好键、开关与歌词转换链路。本轮改 6 个源码文件（新增 `S2t.kt`，其余 +40/-1），零新增依赖、未改锁文件、未改路由/状态/播放内核/音源协议。
+
+- **功能**：新增 `core/player/S2t.kt` 用 Android 系统 ICU（`Transliterator`，API 24+）简→繁转换，多个 transform id 回退、`runCatching` 降级；`SettingsRepository` 补 `player.isS2t` 键/Flow/setter（默认 false）；`PlayerRepository` 在 `loadLyric` 解析层统一转换并保存 `rawLyricLines`，`setS2t` 开/关即时切繁体或还原简体；`LxApp` 注册偏好监听下发；`SettingViewModel`/`SettingScreen` 在歌词设置区新增「歌词简繁转换」开关。播放页与桌面歌词共享同一份 `state.lyricLines`，天然一致。
+- **UI / 动效 / 可访问性**：复用 Miuix `SwitchPreference`（随主题深浅色自适应、标准 48dp 热区与读屏语义）；开关无逐帧动画，符合 `LocalReduceMotion`；文本切换不触发布局动画。`convertLine` 在无变化时复用原对象，避免歌词列表无谓重组。
+- **验证与提交**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 39s`（48 tasks）；源码 commit `21ba04c` 推送 master（第 1 次 502、第 2 次成功），远端 SHA 校验一致。
+- **待确认**：部分裁剪 ROM 的 ICU transform 可用性；繁体字表与原版 `simplify-chinese-main` 的差异；仅歌词转换（歌曲名/歌手不转换，与原版一致）；切换开关时桌面歌词随下一次状态刷新更新（非即时重绘）。
+
+---
+
+## 第九十九轮：楼中楼长回复折叠/展开
 
 > 对照上游 `screens/Comment/components/CommentFloor.tsx:40-43,83`（每条回复递归用 `CommentText`，长回复同样按 160/192 阈值折叠）：移植版 `ReplyItem` 此前仅 `maxLines=2` 硬截断、无展开入口。本轮改 1 个源码文件 `CommentScreen.kt`（+48/-14），复用上轮 `commentFoldIndex` 与全站 `TextActionButton`。零新增依赖、未改锁文件、未改路由/状态/播放内核/音源协议。
 
