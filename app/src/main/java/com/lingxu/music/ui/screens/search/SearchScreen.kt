@@ -68,6 +68,7 @@ import com.lingxu.music.ui.components.GlassTopBar
 import com.lingxu.music.ui.components.QualityBadge
 import com.lingxu.music.ui.components.LoadMoreButton
 import com.lingxu.music.ui.components.LoadingHint
+import com.lingxu.music.ui.components.PullRefresh
 import com.lingxu.music.ui.components.RetryHint
 import com.lingxu.music.ui.components.TextActionButton
 import com.lingxu.music.ui.components.TrackCover
@@ -502,7 +503,16 @@ fun SearchScreen(initialKeyword: String = "", viewModel: SearchViewModel = viewM
             com.lingxu.music.ui.components.ReportScrollForMiniBar(songListState)
             // 滚到接近底部时自动加载下一页（留 4 项余量，用户不必伸手点按钮）
             AutoLoadMore(songListState, viewModel.hasMore, viewModel.loading) { viewModel.loadMore() }
-            LazyColumn(state = songListState, modifier = Modifier.weight(1f)) {
+            // 下拉刷新（对齐原版 SonglistList.tsx handleRefresh：page=1 重新拉取并替换列表）。
+            // 复用公共 PullRefresh（material3 PullToRefreshBox，零新增依赖，指示器接全站 Miuix 主题），
+            // onRefresh 走 viewModel.refresh()（用上次搜索的词/源重搜，不用输入框当前值）。
+            // weight 提到外层容器，LazyColumn fillMaxSize 占满，滚动与下拉手势由容器协调。
+            PullRefresh(
+                isRefreshing = viewModel.loading,
+                onRefresh = { viewModel.refresh() },
+                modifier = Modifier.weight(1f),
+            ) {
+            LazyColumn(state = songListState, modifier = Modifier.fillMaxSize()) {
                 items(songLists, key = { "${it.source}_${it.id}" }) { item ->
                     GlassSurface(
                         modifier = animateListItem().fillMaxWidth().padding(vertical = Dimens.ItemGap),
@@ -567,6 +577,7 @@ fun SearchScreen(initialKeyword: String = "", viewModel: SearchViewModel = viewM
                     item(key = "__list_end__") { ListEndHint() }
                 }
             }
+            }
             return@Column
         } else if (viewModel.searchType == SearchType.SONGLIST &&
             !viewModel.loading && viewModel.hasSearched && viewModel.errorMessage == null
@@ -622,7 +633,16 @@ fun SearchScreen(initialKeyword: String = "", viewModel: SearchViewModel = viewM
                 }
             }
         }
-        LazyColumn(state = resultState, modifier = Modifier.weight(1f)) {
+        // 下拉刷新（对齐原版 MusicList.tsx handleRefresh：page=1 重新拉取并替换列表）。
+        // 与歌单结果分支、歌单广场/榜单详情共用公共 PullRefresh（material3 PullToRefreshBox，
+        // 零新增依赖，指示器接全站 Miuix 主题，深浅色自适应）；onRefresh 走 viewModel.refresh()
+        // 复用上次搜索的词/源与既有 requestSeq 守卫，只动合成层、不改搜索/播放内核。
+        PullRefresh(
+            isRefreshing = viewModel.loading,
+            onRefresh = { viewModel.refresh() },
+            modifier = Modifier.weight(1f),
+        ) {
+        LazyColumn(state = resultState, modifier = Modifier.fillMaxSize()) {
             items(results, key = { it.id }) { music ->
                 SearchResultCard(
                     modifier = animateListItem(),
@@ -666,6 +686,7 @@ fun SearchScreen(initialKeyword: String = "", viewModel: SearchViewModel = viewM
             if (!viewModel.hasMore && !viewModel.loading && viewModel.errorMessage == null && results.isNotEmpty()) {
                 item(key = "__list_end__") { ListEndHint() }
             }
+        }
         }
         }
     }

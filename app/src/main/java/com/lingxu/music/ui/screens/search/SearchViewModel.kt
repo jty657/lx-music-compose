@@ -307,6 +307,16 @@ class SearchViewModel : ViewModel() {
         }
     }
 
+    /**
+     * 下拉刷新（对齐原版 MusicList/SonglistList 的 handleRefresh：page=1 重新拉取并替换列表）。
+     * 复用 [search] 的全部守卫（requestSeq 版本锁、loading 同步置位、历史记录、重置到第 1 页），
+     * 使用最近一次搜索的词/源，避免把用户正在输入但未提交的字当成刷新条件。未搜索过时为 no-op。
+     */
+    fun refresh() {
+        if (lastQuery.isBlank()) return
+        search(lastQuery, lastSource)
+    }
+
     fun setType(type: SearchType) {
         if (searchType == type) return
         searchType = type
