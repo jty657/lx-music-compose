@@ -7,7 +7,7 @@
 
 ## 本轮执行状态（第一百零七轮 · 歌曲操作菜单图标辨识度统一：消除相邻操作同图标）
 
-`SongActionMenu` 的「下一首播放」与「加入播放队列」此前共用 `MiuixIcons.Playlist`、「移动到其它列表」与「调整位置」共用 `MiuixIcons.Layers`——两组相邻操作图标完全相同，用户无法靠图标区分，只能逐字读文案。本轮改 1 个源码文件（`SongActionMenu.kt` +8/-2）：「加入播放队列」改用 `MiuixIcons.Add`（添加语义，与「添加到我的列表」的 `AddFolder` 同族）、「调整位置」改用 `MiuixIcons.MoveFile`（列表内挪动语义）；「下一首播放」保留 `Playlist`（队列位置）、「移动到其它列表」保留 `Layers`（跨列表），两组相邻操作图标各不相同。零新增依赖（两个图标均来自项目已有的 Miuix icons 0.9.3）、未升级、未改锁文件，不改 ViewModel/播放/持久化/路由/状态管理/播放器内核/音源协议/Glass 采样边界，也不改任何交互回调与动画——纯图标资源替换 + 注释。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 1m 36s`（48 tasks，8 executed，`compileReleaseKotlin` 实跑通过）。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
+`SongActionMenu` 的「下一首播放」与「加入播放队列」此前共用 `MiuixIcons.Playlist`、「移动到其它列表」与「调整位置」共用 `MiuixIcons.Layers`——两组相邻操作图标完全相同，用户无法靠图标区分，只能逐字读文案。本轮改 1 个源码文件（`SongActionMenu.kt` +8/-2）：「加入播放队列」改用 `MiuixIcons.Add`（添加语义，与「添加到我的列表」的 `AddFolder` 同族）、「调整位置」改用 `MiuixIcons.MoveFile`（列表内挪动语义）；「下一首播放」保留 `Playlist`（队列位置）、「移动到其它列表」保留 `Layers`（跨列表），两组相邻操作图标各不相同。零新增依赖（两个图标均来自项目已有的 Miuix icons 0.9.3）、未升级、未改锁文件，不改 ViewModel/播放/持久化/路由/状态管理/播放器内核/音源协议/Glass 采样边界，也不改任何交互回调与动画——纯图标资源替换 + 注释。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 1m 36s`（48 tasks，8 executed，`compileReleaseKotlin` 实跑通过）；源码 commit `feaa919` 已推送 master（第 1 次 502、第 2 次成功，远端 SHA 经 git 与 API 双通道校验一致），凭证已清理无泄露；云端「Build APK」Run `47418699649`（#282，head `feaa919`）`conclusion=success`（约 4 分钟）。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
 
 ---
 

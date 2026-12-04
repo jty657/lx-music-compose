@@ -4,7 +4,7 @@
 
 - **功能（视觉辨识度）**：`MenuRow(MiuixIcons.Add, "加入播放队列")`（添加语义，与「添加到我的列表」的 `AddFolder` 同族）；`MenuRow(MiuixIcons.MoveFile, "调整位置")`（列表内挪动语义）。「下一首播放」保留 `Playlist`（队列位置）、「移动到其它列表」保留 `Layers`（跨列表）。改后两组相邻操作图标两两不同。所有点击回调、toast 文案、动画、显隐条件、48dp 热区与读屏语义一律不动。
 - **UI / 动效 / 可访问性 / 性能**：纯图标 drawable 替换，不改变菜单结构、动画 token、热区或读屏播报；图标本身随 Miuix 主题 `onSurface` 着色，深浅色自适应；无新增逐帧动画、无布局抖动、无重组热点。原版 ListMenu 为纯文字菜单、无图标，本轮图标语义为移植版自主设计的一致性收敛。
-- **验证与提交**：`scripts/selfcheck.py` 退出码 0（含 MiuixIcons 符号 import 检查，`Add`/`MoveFile` 均已 import）；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 1m 36s`（48 tasks，8 executed，`compileReleaseKotlin` 实跑通过）；改动前基线构建同样 `BUILD SUCCESSFUL in 38s`。凭证未入库、无泄露。
+- **验证与提交**：`scripts/selfcheck.py` 退出码 0（含 MiuixIcons 符号 import 检查，`Add`/`MoveFile` 均已 import）；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 1m 36s`（48 tasks，8 executed，`compileReleaseKotlin` 实跑通过）；改动前基线构建同样 `BUILD SUCCESSFUL in 38s`。源码 commit `feaa919` 已推送 master（第 1 次 502、第 2 次成功，`52bfbf5..feaa919`，远端 SHA 经 git 与 API 双通道校验一致）；云端「Build APK」Run `47418699649`（#282，head `feaa919`）`conclusion=success`（约 4 分钟，20:27:02→20:31:05 UTC）。凭证已清理、无泄露。
 - **待确认**：真机视觉未验证（沙箱无 GUI）；`Add`/`MoveFile` 两个图标的具体造型以 miuix-icons 0.9.3 为准，如需与某套设计稿完全一致可再微调；高风险差异（蓝牙歌词、云同步、自动主题、写文件、逐字歌词、明暗分设皮肤、首页横滑、抽屉位置、系统文件选择器、状态栏留白、自动清除已播放列表）按默认策略维持跳过。
 
 

@@ -8,7 +8,7 @@
 
 **假设与待确认**：真机视觉未验证（沙箱无 GUI）；`Add`/`MoveFile` 具体造型以 miuix-icons 0.9.3 为准；高风险差异（蓝牙歌词、云同步、自动主题、元数据写文件、逐字歌词、明暗分设皮肤、首页横滑、抽屉位置、系统文件选择器、状态栏留白 `alwaysKeepStatusbarHeight`、自动清除已播放列表 `isAutoCleanPlayedList`）经评估或涉及全局窗口/播放内核、或移植版无对应数据模型，按「小步低风险」默认策略维持跳过，未纳入本轮。
 
-**验证**：`scripts/selfcheck.py` 退出码 0；改动前基线 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 38s`；改动后 `assembleRelease` `BUILD SUCCESSFUL in 1m 36s`（48 tasks，8 executed，`compileReleaseKotlin` 实跑通过）。
+**验证与提交**：`scripts/selfcheck.py` 退出码 0；改动前基线 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 38s`；改动后 `assembleRelease` `BUILD SUCCESSFUL in 1m 36s`（48 tasks，8 executed，`compileReleaseKotlin` 实跑通过）。源码 commit `feaa919` 已推送 master（502 重试后成功，远端 SHA 双通道校验一致）；云端「Build APK」Run `47418699649`（#282，head `feaa919`）`conclusion=success`；凭证已清理、无泄露。
 
 ---
 
