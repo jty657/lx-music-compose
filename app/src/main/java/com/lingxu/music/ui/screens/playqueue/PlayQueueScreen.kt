@@ -18,7 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -60,6 +60,7 @@ import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.icon.extended.Play
@@ -85,6 +86,21 @@ fun PlayQueueScreen(viewModel: PlayQueueViewModel = viewModel()) {
     var showClearConfirm by remember { mutableStateOf(false) }
     // 长按歌曲弹出的操作菜单目标（null = 未打开）
     var actionTarget by remember { mutableStateOf<MusicInfo?>(null) }
+    // 列表内搜索（对齐原版 ListSearchBar 与全站收藏页/歌单详情/我的列表三处同款交互）：
+    // 播放队列此前是唯一没有搜索框的列表页，曲库一大就找不到想跳转的曲目。这里复用
+    // TextFieldState + 纯本地内存过滤（按歌名/歌手），零 IO、零新增依赖、不改队列数据本身。
+    // 关键：保留每首歌在完整队列中的原始下标（shown 携带原始 index，而非过滤后的序号），
+    // 否则搜索态下点「播放/上移/下移/移除」会作用到错误位置的行——队列操作全部按 index 定位。
+    val searchState = remember { androidx.compose.foundation.text.input.TextFieldState() }
+    val keyword = searchState.text.toString()
+    // shown 是 (原始下标, 歌曲) 对：过滤只影响可见行，index 恒为完整队列中的真实位置，
+    // 供 playAt/moveUp/moveDown/removeAt 与「正在播放」高亮判断使用，确保搜索态语义正确。
+    val shown = remember(queue, keyword) {
+        queue.mapIndexed { idx, music -> idx to music }.filter { (_, music) ->
+            keyword.isBlank() || music.name.contains(keyword, ignoreCase = true) ||
+                music.singer.contains(keyword, ignoreCase = true)
+        }
+    }
     // 副标题字段由设置开关决定（对齐原版 list.isShowSource / isShowInterval / isShowAlbumName），
     // 与收藏页/搜索页等其它列表页一致。此前本页固定显示「歌手 · 来源」，
     // 用户在设置里关掉「显示来源/时长/专辑名」后队列页仍强制显示，属全站唯一未接入该设置的列表页。
@@ -118,12 +134,28 @@ fun PlayQueueScreen(viewModel: PlayQueueViewModel = viewModel()) {
                         .size(Dimens.TouchTarget)
                         .queueActionClickable {
                             scope.launch {
+                                // 搜索态下 shown 只含匹配项，currentIndex 是完整队列下标，
+                                // 直接 scrollToItem(currentIndex) 会错位/越界。先算当前歌曲在
+                                // 可见列表中的位置：能在 shown 中找到就用该可见位置；
+                                // 找不到（被搜索过滤掉）则清空搜索恢复全表，此时目标就是原始下标。
+                                // 目标在协程内一次算定，不依赖 delay 后重组的 shown 快照。
+                                val visiblePos = shown.indexOfFirst { it.first == currentIndex }
+                                val target: Int
+                                if (visiblePos >= 0) {
+                                    target = visiblePos
+                                } else {
+                                    if (keyword.isNotBlank()) {
+                                        searchState.edit { replace(0, length, "") }
+                                    }
+                                    target = currentIndex
+                                }
+                                if (target < 0) return@launch
                                 // 用可视区偏移让当前行落在屏幕中部，而非贴着顶栏
                                 val offset = -listState.layoutInfo.viewportSize.height / 3
                                 if (topBarReduceMotion) {
-                                    listState.scrollToItem(currentIndex, offset)
+                                    listState.scrollToItem(target, offset)
                                 } else {
-                                    listState.animateScrollToItem(currentIndex, offset)
+                                    listState.animateScrollToItem(target, offset)
                                 }
                             }
                         },
@@ -155,12 +187,30 @@ fun PlayQueueScreen(viewModel: PlayQueueViewModel = viewModel()) {
             return@Column
         }
 
+        // 列表内搜索框（与收藏页/歌单详情/我的列表三处一致的入口位置与文案风格，
+        // 全站唯一的例外——播放队列——在此补齐）。队列为空时不显示，与收藏页同规则。
+        TextField(
+            state = searchState,
+            label = "在播放队列内搜索",
+            useLabelAsPlaceholder = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.size(8.dp))
+
+        // 搜索无结果：复用全站空态组件（含入场淡入与减弱动效降级），文案与其它列表页一致。
+        // 此时仍保留搜索框，用户可直接改词重试。
+        if (shown.isEmpty()) {
+            EmptyHint(icon = MiuixIcons.Play, text = "没有匹配的歌曲")
+            return@Column
+        }
+
         // 列表滚动上报，供迷你播放条自动隐藏（设置项 common.autoHidePlayBar）
         // listState / saveScroll 已提升到顶栏作用域，供「定位当前播放」按钮共用
         com.lingxu.music.ui.components.ReportScrollForMiniBar(listState)
         LazyColumn(state = listState, modifier = Modifier.weight(1f)) {
-            // key 只用稳定的歌曲 id：带上 index 会在排序/移除后导致整表重组与封面重载
-            itemsIndexed(queue, key = { _, item -> item.id }) { index, music ->
+            // key 只用稳定的歌曲 id：带上 index 会在排序/移除后导致整表重组与封面重载。
+            // shown 携带原始下标，故 filter 后 index 仍是完整队列中的真实位置。
+            items(shown, key = { it.second.id }) { (index, music) ->
                 // 切歌时「正在播放」的视觉反馈（卡片淡染、歌名着色、左侧图标）统一做平滑过渡，
                 // 与全站色值切换同一语言。此前卡片底色由 GlassSurface 内部 tween 淡入淡出，
                 // 但歌名颜色与左侧图标仍是硬切——两处不同步，切歌瞬间会看到文字/图标「跳变」。
