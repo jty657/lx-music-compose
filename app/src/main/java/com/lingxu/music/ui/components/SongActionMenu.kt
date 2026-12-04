@@ -87,6 +87,8 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * @param onDismiss 关闭菜单
  * @param onChangePosition 点「调整位置」时回调（仅本地歌单页传入，对齐原版 changePosition）。
  *   为 null 时不显示该菜单行，故搜索/榜单/歌单/播放队列等调用点零变化。
+ * @param onMove 点「移动到其它列表」时回调（仅本地歌单页传入，对齐原版 MusicList/ListMenu 的 move_to）。
+ *   为 null 时不显示该菜单行；页面复用既有「移动到」对话框，只选中当前这首，不进入多选模式。
  */
 @Composable
 fun SongActionMenu(
@@ -94,6 +96,7 @@ fun SongActionMenu(
     onPlay: () -> Unit,
     onDismiss: () -> Unit,
     onChangePosition: (() -> Unit)? = null,
+    onMove: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -260,6 +263,20 @@ fun SongActionMenu(
                 }
                 MenuRow(MiuixIcons.AddFolder, "添加到我的列表") {
                     pickingList = true
+                }
+                // 单曲移动到其它列表（对齐原版 MusicList/ListMenu 的 move_to）：
+                // 与上方「添加到我的列表」的区别是「移动」会先从当前列表移除再写入目标列表。
+                // 只有「我的列表」页传入回调；其它页面为 null，此行不显示，零视觉变化。
+                // 与「调整位置」一致：先关菜单（播退出动画），稍后让页面复用既有移动对话框，
+                // 避免两层遮罩叠加闪烁。页面侧只选中当前这首，不会进入多选模式。
+                if (onMove != null) {
+                    MenuRow(MiuixIcons.Layers, "移动到其它列表") {
+                        menuVisible = false
+                        scope.launch {
+                            kotlinx.coroutines.delay(150)
+                            onMove()
+                        }
+                    }
                 }
                 // 调整歌曲在列表中的位置（对齐原版 MusicList/ListMenu 的 changePosition）。
                 // 只有「我的列表」页传入回调；其它页面为 null，此行不显示，零视觉变化。

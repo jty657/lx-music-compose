@@ -515,6 +515,16 @@ fun MyListsScreen(viewModel: MyListsViewModel = viewModel()) {
                 positionTarget = music
                 positionText = (musics.indexOfFirst { it.id == music.id } + 1).toString()
             },
+            onMove = {
+                // 单曲「移动到其它列表」（对齐原版 MusicList/ListMenu 的 move_to）。
+                // 菜单在 SongActionMenu 内部已延迟关闭：这里只选中当前这首、设为「移动」模式，
+                // 复用底部多选已有的「移动到」对话框（targetLists 已排除当前列表）。
+                // 关键：不置 selectMode=true，避免单曲移动误显示多选底栏；对话框完成后
+                // exitSelect() 会把 selected 清空、selectMode 复位，无残留状态。
+                selected = setOf(music.id)
+                targetModeAdd = false
+                moveTargets = true
+            },
         )
     }
 
