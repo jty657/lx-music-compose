@@ -6,7 +6,7 @@
 
 - **功能**：`SongActionMenu` 新增可选回调 `onMove`，在「添加到我的列表」之后补「移动到其它列表」行（为 null 不显示，6 个其它调用点零变化）；`MyListsScreen` 传入回调，只选中当前这首、设为移动模式、复用既有「移动到」对话框（`targetLists` 已排除当前列表）。与「添加到」的区别：`moveMusics` 先加后删、源列表同步移除。两阶段关闭（先播退出动画、150ms 后回调）沿用「调整位置」同构写法。
 - **UI / 动效 / 可访问性**：复用 `MenuRow` + `dialogOptionClickable`（按压缩放只动 transform、48dp 热区、`Role.Button`、`LocalReduceMotion` 静帧），`animateColorAsState` 管颜色过渡，随 Miuix 主题深浅色自适应；`MiuixIcons.Layers` 已 import，零新 import。刻意不置 `selectMode=true` 以免误显示多选底栏，对话框完成后 `exitSelect()` 复位全部状态。
-- **验证与提交**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 48s`（48 tasks，9 executed，APK 19MB）；源码 commit `6b88332` 待推送 master。
+- **验证与提交**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 48s`（48 tasks，9 executed，APK 19MB）；源码 commit `6b88332` + docs `c584911` 已推送 master（第 1 次凭证问题、第 2 次成功，远端 SHA 一致），云端「Build APK」Run `47362226020`（head `c584911`）`conclusion=success`；凭证已清理。
 - **待确认**：仅「我的列表」页有单曲移动入口（与原版 MusicList 场景一致，搜索/榜单等无此菜单）；不进入多选模式属保守取舍。
 
 ---

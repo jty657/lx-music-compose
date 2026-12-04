@@ -20,7 +20,7 @@
 
 **视觉 / 动效 / 可访问性 / 性能**：新菜单行复用 `MenuRow`，其 `dialogOptionClickable` 提供按压缩放（只动 transform、无布局抖动）、48dp+ 热区、`Role.Button` 读屏语义、`LocalReduceMotion` 静帧，`animateColorAsState` 管可用/禁用态颜色过渡；图标 `MiuixIcons.Layers` 已在文件内 import，零新 import。深色模式随 Miuix `colorScheme` 自适应。两阶段关闭沿用既有 150ms（略长于 GlassDialog 退出动画）避免两层遮罩叠加闪烁。无逐帧动画、无重组热点、无新偏好键。
 
-**验证**：`scripts/selfcheck.py` 退出码 0；`./gradlew assembleRelease --no-daemon` `BUILD SUCCESSFUL in 2m 48s`（48 tasks，9 executed，APK 19MB）。源码 commit `6b88332` 待推送 master。
+**验证**：`scripts/selfcheck.py` 退出码 0；`./gradlew assembleRelease --no-daemon` `BUILD SUCCESSFUL in 2m 48s`（48 tasks，9 executed，APK 19MB）。源码 commit `6b88332` + docs `c584911` 已推送 master（第 1 次凭证问题、第 2 次成功，远端 SHA 网页校验一致）；云端「Build APK」Run `47362226020`（head `c584911`）`conclusion=success`（3m 27s）。凭证已清理。
 
 ---
 
