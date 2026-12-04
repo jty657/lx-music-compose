@@ -1,5 +1,20 @@
 # 聆序（LX Music Compose）全量源码分析报告
 
+## 第一百零三轮执行状态（列表排序补齐专辑降序与音源升/降序：对齐原版 ListMusicSort source 字段）
+
+**功能差异定位**：上游 `src/screens/Home/Views/Mylist/MyList/ListMusicSort.tsx:25` 定义 `fieldNames = ['name','singer','album','time','source']`，`fieldTypes = ['up','down','random']`；`utils.ts:24-90` 的 `sortListMusicInfo` 对 name/singer/source 走 `a[fieldName].localeCompare(b[fieldName], localeId)` 并同时支持 up/down。移植版 `MyListsScreen.kt` 的排序对话框此前有歌曲名（升/降）、歌手（升/降）、专辑（仅升序）、时长（升/降）、随机，缺「专辑降序」与整个「音源」排序字段——用户无法按来源分组整理本地歌单。
+
+**改动**（1 个源码文件，+10/-0）：`MyListsScreen.kt` 的 `options` 列表在「专辑 升序」后补「专辑 降序」(album,desc)、「音源 升序」(source)、「音源 降序」(source,desc)；排序 `when(opt.key)` 补 `"source" -> musics.sortedBy { it.source }`，按原始 source id 字典序（与原版 localeCompare 语义一致），降序复用既有 `let { if (opt.desc) it.reversed() else it }`。排序结果仍走 `viewModel.setMusics(openList, sorted)` 覆盖写回，与既有排序项零差异。
+
+**UI / 动效 / 可访问性 / 性能**：新选项复用同一 `GlassDialog` + `dialogOptionClickable`（按压缩放只动 transform、48dp 热区、`LocalReduceMotion` 静帧），随 Miuix 主题深浅色自适应；无新增逐帧动画、无布局抖动、无重组热点。`sortedBy` 为 O(N log N)、`reversed()` O(N)，与既有排序项同复杂度；歌单规模下开销可忽略。零新增依赖、未升级、未改锁文件。
+
+**假设与待确认**：音源排序按原始 source id（如 kw/wy/kg/mg）而非显示别名，与原版一致；如需按别名排序可改 `SourceConst.displayName`，但会偏离原版语义，本轮不改。排序仅影响当前列表顺序，不改歌曲数据本身。
+
+**验证**：`scripts/selfcheck.py` 退出码 0；本地 `./gradlew assembleRelease --no-daemon` `BUILD SUCCESSFUL in 2m 38s`（48 tasks，9 executed，APK 19MB）。源码 commit `d1933a9`。云端构建与推送结果见 [CHANGELOG.md](CHANGELOG.md)。
+
+---
+
+
 > 本报告基于对仓库全部 Kotlin 源码、资源、构建配置与文档的逐模块复审，覆盖架构、正确性、性能、稳定性、安全、UI/UX、可维护性、可访问性八个维度。
 >
 > **项目定位**：聆序是一款**同时具备「在线」与「本地」双功能的音乐播放器**。联网时聚合搜索并播放酷我 / 酷狗 / QQ 音乐 / 网易云 / 咪咕的在线音乐（歌单、榜单、歌词、封面、换源）；离线时完整管理本地歌单、收藏、播放队列与数据备份恢复。两种能力共用同一套播放内核与液态玻璃界面，切换音源不影响本地数据。

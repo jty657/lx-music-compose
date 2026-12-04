@@ -6,7 +6,13 @@
 
 ---
 
-## 本轮执行状态（第一百零二轮 · 单曲「移动到其它列表」入口：对齐原版 MusicList/ListMenu move_to）
+## 本轮执行状态（第一百零三轮 · 列表排序补齐专辑降序与音源升/降序：对齐原版 ListMusicSort source 字段）
+
+对照上游 `lyswhut/lx-music-mobile` `src/screens/Home/Views/Mylist/MyList/ListMusicSort.tsx:25`（`fieldNames = ['name','singer','album','time','source']`）与 `utils.ts:24-90`（`sortListMusicInfo` 对 name/singer/source 字段均按 `localeCompare` 支持 up/down 两向）：移植版「我的列表」排序对话框此前「专辑」只有升序、完全没有「音源」字段，用户无法按来源整理本地列表。本轮仅改 1 个源码文件（`MyListsScreen.kt` +10/-0）：在排序 `options` 列表补「专辑 降序」「音源 升序」「音源 降序」三项，与既有项同构；`when(opt.key)` 补 `"source" -> musics.sortedBy { it.source }`，按原始 source id 排序（与原版 `a[fieldName].localeCompare` 语义一致），降序由既有 `reversed()` 统一处理。复用既有 `dialogOptionClickable`（48dp 热区、按压缩放只动 transform、`LocalReduceMotion` 静帧）、`GlassDialog` 与 Miuix 主题，深浅色自适应。零新增依赖、未升级、未改锁文件，不改 ViewModel/持久化/路由/状态管理/播放内核/音源协议/Glass 采样边界。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 38s`（48 tasks，9 executed，APK 19MB）。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
+
+---
+
+## 上一轮执行状态（第一百零二轮 · 单曲「移动到其它列表」入口：对齐原版 MusicList/ListMenu move_to）
 
 对照上游 `lyswhut/lx-music-mobile` `src/screens/Home/Views/Mylist/MusicList/ListMenu.tsx:76`（`{ action: 'move', label: t('move_to') }`）与 `:123`（`case 'move': props.onMove(selectInfo)`）：原版「我的列表」长按单曲即可「移动到」其它列表，移植版此前只有多选底栏的批量「移动」，单曲无入口。本轮改 2 个源码文件（+27/-0）：`SongActionMenu.kt` 新增可选回调 `onMove`（为 null 时菜单行不显示，其余 6 个调用点零变化），在「添加到我的列表」之后、「调整位置」之前补「移动到其它列表」行，沿用两阶段关闭（先播退出动画、延时 150ms 再回调）避免双遮罩闪烁；`MyListsScreen.kt` 传入回调，只选中当前这首、设移动模式、复用既有「移动到」对话框（目标列表已排除当前列表），**不置 `selectMode=true`** 以免误显示多选底栏，对话框完成后 `exitSelect()` 复位状态。与「添加到我的列表」语义区分：移动会先从源列表移除再写入目标。零新增依赖、未升级、未改锁文件，不改路由/状态管理/播放内核/音源协议/Glass 采样边界；新菜单行复用 `MenuRow` 的 `dialogOptionClickable`（按压缩放只动 transform、48dp 热区、`Role.Button`、`LocalReduceMotion` 静帧），深浅色随 Miuix 主题自适应。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 48s`（48 tasks，9 executed，APK 19MB）。源码 commit `6b88332` + docs `c584911` 已推送 master（第 1 次 malformed 凭证、第 2 次成功，远端 SHA 网页校验一致）；云端「Build APK」Run `47362226020`（head `c584911`）`conclusion=success`（3m 27s）。凭证已清理、无泄露。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
 

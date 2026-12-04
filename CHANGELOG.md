@@ -1,5 +1,17 @@
 # 更新日志
 
+## 第一百零三轮：列表排序补齐专辑降序与音源升/降序（本次）
+
+> 对照上游 `src/screens/Home/Views/Mylist/MyList/ListMusicSort.tsx:25` 的 `fieldNames = ['name','singer','album','time','source']` 与 `utils.ts:24-90` 的 `sortListMusicInfo`（name/singer/source 均按 localeCompare 支持 up/down）：移植版排序对话框缺「专辑降序」与整个「音源」字段。本轮改 1 个源码文件（+10/-0），零新增依赖、未升级、未改锁文件、未改 ViewModel/持久化/路由/状态/播放内核/音源协议/Glass 采样边界。
+
+- **功能**：`MyListsScreen.kt` 排序 `options` 补「专辑 降序」「音源 升序」「音源 降序」三项；`when(opt.key)` 补 `"source" -> musics.sortedBy { it.source }`，按原始 source id 字典序，降序复用既有 `reversed()`。排序结果仍经 `viewModel.setMusics` 写回。
+- **UI / 动效 / 可访问性 / 性能**：复用既有 `GlassDialog` + `dialogOptionClickable`（48dp 热区、按压缩放只动 transform、`LocalReduceMotion` 静帧）、Miuix 主题深浅色自适应；无逐帧动画/布局抖动/重组热点，`sortedBy`+`reversed()` 与既有排序同复杂度。
+- **验证与提交**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 38s`（48 tasks，9 executed，APK 19MB）；源码 commit `d1933a9`。
+- **待确认**：音源按原始 id（kw/wy/kg/mg）排序而非显示别名，与原版一致；如需按别名排序需改 `SourceConst.displayName`，本轮不改。
+
+---
+
+
 ## 第一百零二轮：单曲「移动到其它列表」入口（本次）
 
 > 对照上游 `src/screens/Home/Views/Mylist/MusicList/ListMenu.tsx:76,123`（`{ action: 'move', label: t('move_to') }` → `case 'move': props.onMove(selectInfo)`）：移植版此前只有多选底栏的批量「移动」，单曲长按无入口。本轮改 2 个源码文件（+27/-0），零新增依赖、未升级、未改锁文件、未改路由/状态/播放内核/音源协议/Glass 采样边界。
