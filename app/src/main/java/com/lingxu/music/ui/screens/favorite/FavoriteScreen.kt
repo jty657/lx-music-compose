@@ -36,6 +36,7 @@ import com.lingxu.music.core.model.MusicInfo
 import com.lingxu.music.ui.components.GlassSurface
 import com.lingxu.music.ui.components.ContentMaxWidth
 import com.lingxu.music.ui.components.EmptyHint
+import com.lingxu.music.ui.components.searchListMusic
 import com.lingxu.music.ui.components.dialogOptionClickable
 import androidx.compose.foundation.layout.Arrangement
 import com.lingxu.music.ui.components.GlassDialog
@@ -73,17 +74,11 @@ fun FavoriteScreen(viewModel: FavoriteViewModel = viewModel()) {
     val showSource by LxApp.app.settings.isShowSource.collectAsState(initial = true)
     val showInterval by LxApp.app.settings.isShowInterval.collectAsState(initial = true)
     val showAlbumName by LxApp.app.settings.isShowAlbumName.collectAsState(initial = false)
-    // 列表内搜索（对齐原版 ListSearchBar：输入即按歌名/歌手过滤，纯本地内存过滤、零 IO）。
-    // 与歌单详情/我的列表/榜单详情三处完全同款：TextFieldState 全限定无需 import，
-    // keyword 直接读 text.toString() 触发重组；shown 只在收藏或关键字变化时重算。
+    // 列表内搜索：复用全站统一的 searchListMusic（歌名/歌手/专辑名包含 + 跳字模糊 + 相关度排序），
+    // 对齐原版 searchListMusic；纯本地内存过滤、零 IO，shown 只在收藏或关键字变化时重算。
     val searchState = remember { androidx.compose.foundation.text.input.TextFieldState() }
     val keyword = searchState.text.toString()
-    val shown = remember(favorites, keyword) {
-        if (keyword.isBlank()) favorites
-        else favorites.filter {
-            it.name.contains(keyword, ignoreCase = true) || it.singer.contains(keyword, ignoreCase = true)
-        }
-    }
+    val shown = remember(favorites, keyword) { searchListMusic(favorites, keyword) }
 
     Column(
         Modifier

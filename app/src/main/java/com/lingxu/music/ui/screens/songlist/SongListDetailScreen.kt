@@ -45,6 +45,7 @@ import com.lingxu.music.ui.components.ContentMaxWidth
 import com.lingxu.music.ui.components.EmptyHint
 import com.lingxu.music.ui.components.GlassSurface
 import com.lingxu.music.ui.components.GlassTopBar
+import com.lingxu.music.ui.components.searchListMusic
 import com.lingxu.music.ui.components.QualityBadge
 import com.lingxu.music.ui.components.LoadMoreButton
 import com.lingxu.music.ui.components.LoadingHint
@@ -107,12 +108,8 @@ fun SongListDetailScreen(
     var actionTarget by remember { mutableStateOf<MusicInfo?>(null) }
     val searchState = remember { androidx.compose.foundation.text.input.TextFieldState() }
     val keyword = searchState.text.toString()
-    val shownMusic = remember(musicList, keyword) {
-        if (keyword.isBlank()) musicList
-        else musicList.filter {
-            it.name.contains(keyword, ignoreCase = true) || it.singer.contains(keyword, ignoreCase = true)
-        }
-    }
+    // 复用全站统一 searchListMusic（歌名/歌手/专辑名 + 跳字模糊 + 相关度排序），对齐原版。
+    val shownMusic = remember(musicList, keyword) { searchListMusic(musicList, keyword) }
 
     // 请求代次：旧请求的结果会被丢弃，且不再用 loading 早退（那样会吞掉新请求）
     var requestId by remember { mutableStateOf(0) }
