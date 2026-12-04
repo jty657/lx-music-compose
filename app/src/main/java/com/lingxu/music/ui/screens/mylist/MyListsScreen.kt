@@ -579,12 +579,19 @@ fun MyListsScreen(viewModel: MyListsViewModel = viewModel()) {
 
     if (showSort) {
         data class SortOption(val label: String, val key: String, val desc: Boolean)
+        // 对齐原版 ListMusicSort 的 fieldNames = ['name','singer','album','time','source']，
+        // 每个字段都支持 up/down 两向（random 单独一项）。此前移植版「专辑」只有升序、
+        // 且完全没有「音源」字段，用户无法按来源分组整理本地列表。这里补齐
+        // 「专辑 降序」「音源 升序/降序」三项，与既有选项同构、零新依赖、不改持久化逻辑。
         val options = listOf(
             SortOption("歌曲名 升序", "name", false),
             SortOption("歌曲名 降序", "name", true),
             SortOption("歌手 升序", "singer", false),
             SortOption("歌手 降序", "singer", true),
             SortOption("专辑 升序", "album", false),
+            SortOption("专辑 降序", "album", true),
+            SortOption("音源 升序", "source", false),
+            SortOption("音源 降序", "source", true),
             SortOption("时长 升序", "interval", false),
             SortOption("时长 降序", "interval", true),
             SortOption("随机打乱", "random", false),
@@ -630,6 +637,9 @@ fun MyListsScreen(viewModel: MyListsViewModel = viewModel()) {
                                     "name" -> musics.sortedBy { it.name }
                                     "singer" -> musics.sortedBy { it.singer }
                                     "album" -> musics.sortedBy { it.meta.albumName }
+                                    // 音源按原始 source id 排序（与原版 sortListMusicInfo 的
+                                    // a[fieldName].localeCompare 一致）；降序由下方 reversed 统一处理。
+                                    "source" -> musics.sortedBy { it.source }
                                     "interval" -> musics.sortedBy { parseIntervalSeconds(it.interval) }
                                     else -> musics.shuffled()
                                 }.let { if (opt.desc) it.reversed() else it }
