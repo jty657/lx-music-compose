@@ -165,12 +165,9 @@ fun MyListsScreen(viewModel: MyListsViewModel = viewModel()) {
         }
     }
 
-    val shownMusics = remember(musics, keyword) {
-        if (keyword.isBlank()) musics
-        else musics.filter {
-            it.name.contains(keyword, ignoreCase = true) || it.singer.contains(keyword, ignoreCase = true)
-        }
-    }
+    // 列表内搜索结果：对齐原版 searchListMusic（三字段包含匹配 + 模糊子序列 + 相似度排序）。
+    // 改前仅 name/singer 简单 contains，专辑名搜不到、跳字输入也搜不到，且结果顺序与原版不同。
+    val shownMusics = remember(musics, keyword) { searchListMusic(musics, keyword) }
 
     fun exitSelect() {
         selectMode = false
@@ -297,6 +294,12 @@ fun MyListsScreen(viewModel: MyListsViewModel = viewModel()) {
             )
         } else {
             val listId = openList!!
+            // 搜索词变化后回到列表顶部：就地过滤若沿用旧滚动位置，用户会看到结果中段甚至空白。
+            // 瞬时定位（非动画）避免逐帧滚动与过滤重排叠加造成布局抖动；清空搜索词时不干预，
+            // 保留原「记住列表位置」语义。减弱动效设置下同样无动画，天然一致。
+            androidx.compose.runtime.LaunchedEffect(keyword) {
+                if (keyword.isNotBlank()) listState.scrollToItem(0)
+            }
             // 搜索框（列表内搜索）
             if (musics.isNotEmpty()) {
                 TextField(
@@ -1056,6 +1059,74 @@ class MyListsViewModel : ViewModel() {
             }
         }
     }
+}
+
+/**
+ * 列表内搜索：对齐上游 `Mylist/MusicList/listAction.ts:76-113` 的 `searchListMusic`。
+ * 1. 歌名 / 歌手 / 专辑名 包含匹配，按该优先级分组（保持列表内原顺序，Set 去重）；
+ * 2. 其余歌曲用「字符按顺序出现」的子序列模糊匹配，按编辑距离相似度降序；
+ * 3. 纯函数、不改入参；关键词为空时原样返回（调用点已 remember 缓存）。
+ *
+ * 与改前的差别：改前只搜歌名/歌手且不支持跳字输入，专辑名搜不到、结果顺序也与原版不同。
+ * 不触碰 ViewModel / 播放 / 持久化，只是把过滤结果换成与原版一致的实现。
+ */
+private fun searchListMusic(list: List<MusicInfo>, text: String): List<MusicInfo> {
+    val keyword = text.trim()
+    if (keyword.isEmpty()) return list
+    val needle = keyword.lowercase()
+    val nameHits = LinkedHashSet<MusicInfo>()
+    val singerHits = LinkedHashSet<MusicInfo>()
+    val albumHits = LinkedHashSet<MusicInfo>()
+    for (music in list) {
+        when {
+            music.name.lowercase().contains(needle) -> nameHits.add(music)
+            music.singer.lowercase().contains(needle) -> singerHits.add(music)
+            music.meta.albumName.lowercase().contains(needle) -> albumHits.add(music)
+        }
+    }
+    val fuzzy = ArrayList<Pair<Double, MusicInfo>>()
+    for (music in list) {
+        if (music in nameHits || music in singerHits || music in albumHits) continue
+        val haystack = buildString {
+            append(music.name).append(music.singer)
+            if (music.meta.albumName.isNotBlank()) append(music.meta.albumName)
+        }.lowercase()
+        if (isSubsequence(needle, haystack)) {
+            fuzzy.add(similarity(needle, haystack) to music)
+        }
+    }
+    return nameHits.toList() + singerHits.toList() + albumHits.toList() +
+        fuzzy.sortedByDescending { it.first }.map { it.second }
+}
+
+/** 子序列匹配：等价上游正则 `text.split('').join('.*') + '.*'`（跳字但顺序一致）。 */
+private fun isSubsequence(needle: String, haystack: String): Boolean {
+    if (needle.isEmpty()) return true
+    var i = 0
+    for (ch in haystack) {
+        if (ch == needle[i]) {
+            i++
+            if (i == needle.length) return true
+        }
+    }
+    return false
+}
+
+/** 编辑距离相似度（上游 `utils/common.ts:137-160` similar）：1 - distance / maxLen。 */
+private fun similarity(a: String, b: String): Double {
+    if (a.isEmpty() || b.isEmpty()) return 0.0
+    val (short, long) = if (a.length <= b.length) a to b else b to a
+    val prev = IntArray(short.length + 1) { it }
+    val cur = IntArray(short.length + 1)
+    for (j in long.indices) {
+        cur[0] = j + 1
+        for (i in short.indices) {
+            val cost = if (short[i] == long[j]) 0 else 1
+            cur[i + 1] = minOf(cur[i] + 1, prev[i + 1] + 1, prev[i] + cost)
+        }
+        for (i in prev.indices) prev[i] = cur[i]
+    }
+    return 1.0 - prev[short.length].toDouble() / long.length
 }
 
 /** "mm:ss" / "hh:mm:ss" → 秒；解析失败按 0（用于按时长排序，字符串比较会把 10:00 排在 2:00 前面） */
