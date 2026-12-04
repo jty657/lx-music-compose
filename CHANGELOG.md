@@ -6,7 +6,7 @@
 
 - **功能（列表内搜索对齐）**：新增同文件私有纯函数 `searchListMusic()`——先按「歌名 → 歌手 → 专辑名」优先级分组命中（Set 去重、保持列表内原序），其余歌曲用 `isSubsequence()` 做「字符按顺序出现」的模糊匹配（等价上游正则 `字符.*字符.*`），再按 `similarity()` 编辑距离相似度降序（1 - 距离/较长串长度，双 IntArray DP、零 I/O）。`shownMusics` 改由 `remember(musics, keyword)` 调用该函数；关键词为空原样返回，老用户零突变。
 - **UI / 交互 / 动效**：搜索词变化后 `LaunchedEffect(keyword) { listState.scrollToItem(0) }` 瞬时回到列表顶部，避免就地过滤沿用旧滚动位置看到结果中段或空白；刻意用瞬时定位而非 `animateScrollToItem`，防止逐帧滚动与过滤重排叠加抖动，清空搜索词时不干预以保留「记住列表位置」语义。结果行仍走既有 `animateListItem()`（只动 transform/opacity、`LocalReduceMotion` 静帧）与 `GlassSurface` 48dp 热区；颜色/字号全走 Miuix token，深浅色自适应；无新增动画定义、无逐帧调度、不触碰 Glass 采样边界。
-- **验证与提交**：`scripts/selfcheck.py` 退出码 0（首轮发现 KDoc `1)` 编号被括号计数误判，改为 `1.` 后通过）；本地 `assembleRelease`（JDK 20 + platform 37.0）两次 `BUILD SUCCESSFUL`（2m44s / 1m26s，48 tasks，仅既有 deprecation 警告）；源码 commit 与 docs commit 推送结果、云端「Build APK」Run 与凭证清理状态见下方补充。
+- **验证与提交**：`scripts/selfcheck.py` 退出码 0（首轮发现 KDoc `1)` 编号被括号计数误判，改为 `1.` 后通过）；本地 `assembleRelease`（JDK 20 + platform 37.0）两次 `BUILD SUCCESSFUL`（2m44s / 1m26s，48 tasks，仅既有 deprecation 警告）；源码 commit `2eaf717` + docs commit `07b3806` 已推送 master（push 第 1 次 502、第 2 次成功，`409b53f..07b3806`，远端 HEAD 网页核对 `07b3806f063aaf8bb81d34d63111f62197572ed5` 与本地一致）；云端「Build APK」Run `47385525945`（#275，head `07b3806`）已触发，查询时状态 `In progress`；本地 `assembleRelease` 两次均 `BUILD SUCCESSFUL`。凭证仅存于本地 git credential store（mode 600）、未入库，`git diff` 敏感词扫描无命中、提交后工作区干净。
 - **待确认 / 假设**：模糊结果同相似度时上游 `sortInsert`+`reverse` 等效同分反序，本轮用 Kotlin 稳定排序保持列表原序（差异仅在同分模糊命中可见）；Kotlin `lowercase()` 与 JS `toLowerCase()` 在个别语言字符上略有差异，中文/英文场景一致；真机交互未验证（沙箱无设备），验证命令见 `reports/05_verification.md`；高风险差异（蓝牙歌词、云同步、自动主题、元数据写文件、逐字歌词、明暗分设皮肤、首页横滑、抽屉位置）前几轮已评估并跳过，本轮维持决策。
 
 ---

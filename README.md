@@ -8,7 +8,7 @@
 
 ## 本轮执行状态（第一百零四轮 · 我的列表「列表内搜索」对齐原版算法 + 搜索回顶）
 
-对照上游 `lyswhut/lx-music-mobile` `src/screens/Home/Views/Mylist/MusicList/listAction.ts:76-113` 的 `searchListMusic` 与 `src/utils/common.ts:137-160` 的 `similar`：原版列表内搜索支持歌名/歌手/专辑名三字段包含匹配、跳字子序列模糊匹配与相似度排序，移植版此前仅搜歌名/歌手且不支持跳字输入。本轮仅改 1 个源码文件（`MyListsScreen.kt` +77/-6）：`shownMusics` 改由纯函数 `searchListMusic()` 计算（三字段分组 → 模糊子序列 → 编辑距离相似度降序），并在搜索词变化时 `listState.scrollToItem(0)` 瞬时回顶，避免就地过滤沿用旧滚动位置看到结果中段或空白。复用既有 `animateListItem()` / `GlassSurface` / Miuix token，深浅色自适应，无新增逐帧动画、不触碰 Glass 采样边界；零新增依赖、未升级、未改锁文件，不改 ViewModel/持久化/路由/状态管理/播放内核/音源协议。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）两次 `BUILD SUCCESSFUL`（2m44s / 1m26s）。源码 commit 与 docs commit 推送结果、云端「Build APK」Run 与凭证清理状态见下方补充。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
+对照上游 `lyswhut/lx-music-mobile` `src/screens/Home/Views/Mylist/MusicList/listAction.ts:76-113` 的 `searchListMusic` 与 `src/utils/common.ts:137-160` 的 `similar`：原版列表内搜索支持歌名/歌手/专辑名三字段包含匹配、跳字子序列模糊匹配与相似度排序，移植版此前仅搜歌名/歌手且不支持跳字输入。本轮仅改 1 个源码文件（`MyListsScreen.kt` +77/-6）：`shownMusics` 改由纯函数 `searchListMusic()` 计算（三字段分组 → 模糊子序列 → 编辑距离相似度降序），并在搜索词变化时 `listState.scrollToItem(0)` 瞬时回顶，避免就地过滤沿用旧滚动位置看到结果中段或空白。复用既有 `animateListItem()` / `GlassSurface` / Miuix token，深浅色自适应，无新增逐帧动画、不触碰 Glass 采样边界；零新增依赖、未升级、未改锁文件，不改 ViewModel/持久化/路由/状态管理/播放内核/音源协议。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）两次 `BUILD SUCCESSFUL`（2m44s / 1m26s）。源码 commit `2eaf717` + docs commit `07b3806` 已推送 master（远端 HEAD 与本地一致）；云端「Build APK」Run `47385525945`（#275，head `07b3806`）已触发，查询时状态 `In progress`；本地 `assembleRelease` 两次 `BUILD SUCCESSFUL`。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
 
 ---
 
