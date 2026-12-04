@@ -1,3 +1,17 @@
+## 第一百零五轮执行状态（播放队列补齐列表内搜索：全站列表页搜索体验统一）
+
+**功能差异定位**：移植版收藏页（`FavoriteScreen.kt:76-86`）、歌单详情（`SongListDetailScreen.kt:108-112`）、我的列表（第一百零四轮）、榜单详情均已提供「列表内搜索」，唯独 `PlayQueueScreen.kt` 没有——播放队列是高频页，曲目一多就找不到想跳转/移除的曲目。这也是第一百零四轮交付报告「后续优化建议」中优先级中、风险低的项。
+
+**改动（1 个源码文件，+55/-5）**：`PlayQueueScreen.kt` 新增 `TextFieldState` + `keyword`，`shown = queue.mapIndexed { idx, m -> idx to m }.filter { 歌名/歌手 contains(ignoreCase=true) }`；`LazyColumn` 由 `itemsIndexed(queue)` 改为 `items(shown, key={ it.second.id }) { (index, music) -> }`。核心取舍：`shown` 携带**完整队列中的原始下标**，因此搜索态下 `playAt/moveUp/moveDown/removeAt` 与「正在播放」高亮判断全部仍按真实队列位置运作，不会因遮蔽行错位。「定位当前播放」按钮：`visiblePos = shown.indexOfFirst { it.first == currentIndex }`，找到即滚到可见位置；当前曲目被过滤掉则 `searchState.edit { replace(0,length,"") }` 清空搜索后滚回原始下标——目标在协程内一次算定，不依赖 delay 后重组的 `shown` 快照。空结果用 `EmptyHint("没有匹配的歌曲")`（搜索框保留可改词）。
+
+**UI / 动效 / 可访问性 / 性能**：搜索框复用 Miuix `TextField`（`useLabelAsPlaceholder`），与收藏页/歌单详情同款位置与文案风格，随主题深浅色自适应；空态复用全站 `EmptyHint`（入场淡入、`LocalReduceMotion` 静帧）；无新增逐帧动画、无布局抖动、无重组热点。`remember(queue, keyword)` 保证过滤结果只在队列或关键字变化时重算，`distinctUntilChanged` 订阅维持既有低重组特性。零新增依赖、未升级、未改锁文件。
+
+**假设与待确认**：过滤字段与收藏页/歌单详情保持一致（仅歌名/歌手），未引入我的列表的专辑名/跳字模糊/相似度排序——播放队列是临时队列、用户目标是快速定位，简单包含匹配足够且行为可预期；如需 1:1 复用 `searchListMusic` 强算法留待后续。搜索为纯视图过滤，不修改队列数据与播放状态，清空搜索即完整恢复。
+
+**验证**：`scripts/selfcheck.py` 退出码 0；本地 `./gradlew assembleRelease --no-daemon` `BUILD SUCCESSFUL in 2m 1s`（48 tasks，9 executed，APK 19MB，`compileReleaseKotlin` 实跑通过）。云端「Build APK」结果见 [CHANGELOG.md](CHANGELOG.md)。
+
+---
+
 # 聆序（LX Music Compose）全量源码分析报告
 
 ## 第一百零四轮执行状态（列表内搜索对齐原版 searchListMusic + 搜索回顶）

@@ -1,6 +1,18 @@
 # 更新日志
 
-## 第一百零四轮：我的列表「列表内搜索」对齐原版算法 + 搜索回顶（本次）
+## 第一百零五轮：播放队列补齐列表内搜索（本次）
+
+> 播放队列是全站唯一没有列表内搜索的列表页（收藏/歌单详情/我的列表/榜单详情均已有），也是上一轮报告列出的后续建议。本轮改 1 个源码文件（`PlayQueueScreen.kt` +55/-5），零新增依赖、未升级、未改锁文件、未改 ViewModel/队列数据/路由/状态/播放内核/音源协议/Glass 采样边界。
+
+- **功能**：复用全站同款 `TextFieldState` + 纯本地内存过滤（歌名/歌手 `contains(ignoreCase=true)`）；`shown` 携带完整队列原始下标，`LazyColumn` 改用 `items(shown)`，过滤后播放/上移/下移/移除仍作用于正确曲目；「定位当前播放」在搜索态按可见位置滚动，目标被过滤掉则先清空搜索再定位；空结果显示「没有匹配的歌曲」并保留搜索框。
+- **UI / 动效 / 可访问性 / 性能**：复用 Miuix `TextField` 与全站 `EmptyHint`（深浅色自适应、入场淡入、`LocalReduceMotion` 静帧），无逐帧动画/布局抖动/重组热点；`remember(queue, keyword)` 使过滤只在必要时重算。
+- **验证与提交**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 1s`（48 tasks，9 executed，APK 19MB，`compileReleaseKotlin` 实跑通过）；提交与云端构建结果见文末提交记录。
+- **待确认**：过滤字段仅歌名/歌手（与收藏页/歌单详情一致），未引入我的列表的专辑名/跳字模糊/相似度强算法——队列为临时列表，简单包含匹配足够且可预期；如需 1:1 强算法留待后续。
+
+
+---
+
+## 第一百零四轮：我的列表「列表内搜索」对齐原版算法 + 搜索回顶
 
 > 对照上游 `src/screens/Home/Views/Mylist/MusicList/listAction.ts:76-113` 的 `searchListMusic` 与 `src/utils/common.ts:137-160` 的 `similar`：原版列表内搜索支持歌名/歌手/专辑名三字段包含匹配、跳字子序列模糊匹配与相似度排序；移植版此前仅 `name/singer` 的 `contains(ignoreCase=true)`，专辑名搜不到、跳字输入无结果、结果顺序与原版不同。本轮改 1 个源码文件（`MyListsScreen.kt` +77/-6），零新增依赖、未升级、未改锁文件、未改 ViewModel/持久化/路由/状态管理/播放内核/音源协议/Glass 采样边界。
 
@@ -8,6 +20,8 @@
 - **UI / 交互 / 动效**：搜索词变化后 `LaunchedEffect(keyword) { listState.scrollToItem(0) }` 瞬时回到列表顶部，避免就地过滤沿用旧滚动位置看到结果中段或空白；刻意用瞬时定位而非 `animateScrollToItem`，防止逐帧滚动与过滤重排叠加抖动，清空搜索词时不干预以保留「记住列表位置」语义。结果行仍走既有 `animateListItem()`（只动 transform/opacity、`LocalReduceMotion` 静帧）与 `GlassSurface` 48dp 热区；颜色/字号全走 Miuix token，深浅色自适应；无新增动画定义、无逐帧调度、不触碰 Glass 采样边界。
 - **验证与提交**：`scripts/selfcheck.py` 退出码 0（首轮发现 KDoc `1)` 编号被括号计数误判，改为 `1.` 后通过）；本地 `assembleRelease`（JDK 20 + platform 37.0）两次 `BUILD SUCCESSFUL`（2m44s / 1m26s，48 tasks，仅既有 deprecation 警告）；源码 commit `2eaf717` + docs commit `07b3806` 已推送 master（push 第 1 次 502、第 2 次成功，`409b53f..07b3806`，远端 HEAD 网页核对 `07b3806f063aaf8bb81d34d63111f62197572ed5` 与本地一致）；云端「Build APK」Run `47385525945`（#275，head `07b3806`）`conclusion=success`（全步骤 success）；本地 `assembleRelease` 两次均 `BUILD SUCCESSFUL`。凭证仅存于本地 git credential store（mode 600）、未入库，`git diff` 敏感词扫描无命中、提交后工作区干净。
 - **待确认 / 假设**：模糊结果同相似度时上游 `sortInsert`+`reverse` 等效同分反序，本轮用 Kotlin 稳定排序保持列表原序（差异仅在同分模糊命中可见）；Kotlin `lowercase()` 与 JS `toLowerCase()` 在个别语言字符上略有差异，中文/英文场景一致；真机交互未验证（沙箱无设备），验证命令见 `reports/05_verification.md`；高风险差异（蓝牙歌词、云同步、自动主题、元数据写文件、逐字歌词、明暗分设皮肤、首页横滑、抽屉位置）前几轮已评估并跳过，本轮维持决策。
+
+
 
 ---
 
