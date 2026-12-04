@@ -18,7 +18,7 @@
 
 **假设与待确认**：① 上游 `sortInsert` 对同分值插入左侧后整体 reverse（等效同分反序），本轮 Kotlin `sortedByDescending` 稳定排序保持原序，差异仅在同分模糊命中可见；② Kotlin `lowercase()` 与 JS `toLowerCase()` 个别语言字符差异，中文/英文一致；③ 真机交互未验证（沙箱无设备），验证命令见 `reports/05_verification.md`；④ 高风险差异（蓝牙歌词、云同步、自动主题、元数据写文件、逐字歌词、明暗分设皮肤、首页横滑、抽屉位置）前几轮已评估跳过，本轮维持。
 
-**验证**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）两次 `BUILD SUCCESSFUL`（2m44s / 1m26s，48 tasks，仅既有 deprecation 警告）；源码 commit `2eaf717` + docs commit `07b3806` 已推送 master（`409b53f..07b3806`，远端 HEAD 网页核对与本地一致）；云端「Build APK」Run `47385525945`（#275，head `07b3806`）已触发，查询时状态 `In progress`；本地 `assembleRelease` 两次 `BUILD SUCCESSFUL`。详见 [CHANGELOG.md](CHANGELOG.md)。
+**验证**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）两次 `BUILD SUCCESSFUL`（2m44s / 1m26s，48 tasks，仅既有 deprecation 警告）；源码 commit `2eaf717` + docs commit `07b3806` 已推送 master（`409b53f..07b3806`，远端 HEAD 网页核对与本地一致）；云端「Build APK」Run `47385525945`（#275，head `07b3806`）`conclusion=success`；本地 `assembleRelease` 两次 `BUILD SUCCESSFUL`。详见 [CHANGELOG.md](CHANGELOG.md)。
 
 ---
 
