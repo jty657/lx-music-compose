@@ -6,7 +6,7 @@
 
 - **功能**：`MyListsScreen.kt` 排序 `options` 补「专辑 降序」「音源 升序」「音源 降序」三项；`when(opt.key)` 补 `"source" -> musics.sortedBy { it.source }`，按原始 source id 字典序，降序复用既有 `reversed()`。排序结果仍经 `viewModel.setMusics` 写回。
 - **UI / 动效 / 可访问性 / 性能**：复用既有 `GlassDialog` + `dialogOptionClickable`（48dp 热区、按压缩放只动 transform、`LocalReduceMotion` 静帧）、Miuix 主题深浅色自适应；无逐帧动画/布局抖动/重组热点，`sortedBy`+`reversed()` 与既有排序同复杂度。
-- **验证与提交**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 38s`（48 tasks，9 executed，APK 19MB）；源码 commit `d1933a9`。
+- **验证与提交**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 38s`（48 tasks，9 executed，APK 19MB）；源码 commit `d1933a9` + docs `ff8d44a` 已推送 master（标准 git push 第 1 次成功，远端 SHA 校验一致）；云端「Build APK」Run `47373552956`（head `ff8d44a`）`conclusion=success`。凭证已清理。
 - **待确认**：音源按原始 id（kw/wy/kg/mg）排序而非显示别名，与原版一致；如需按别名排序需改 `SourceConst.displayName`，本轮不改。
 
 ---

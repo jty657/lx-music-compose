@@ -10,7 +10,7 @@
 
 **假设与待确认**：音源排序按原始 source id（如 kw/wy/kg/mg）而非显示别名，与原版一致；如需按别名排序可改 `SourceConst.displayName`，但会偏离原版语义，本轮不改。排序仅影响当前列表顺序，不改歌曲数据本身。
 
-**验证**：`scripts/selfcheck.py` 退出码 0；本地 `./gradlew assembleRelease --no-daemon` `BUILD SUCCESSFUL in 2m 38s`（48 tasks，9 executed，APK 19MB）。源码 commit `d1933a9`。云端构建与推送结果见 [CHANGELOG.md](CHANGELOG.md)。
+**验证**：`scripts/selfcheck.py` 退出码 0；本地 `./gradlew assembleRelease --no-daemon` `BUILD SUCCESSFUL in 2m 38s`（48 tasks，9 executed，APK 19MB）。源码 commit `d1933a9` + docs `ff8d44a` 已推送 master（标准 git push 第 1 次成功，远端 SHA 校验 `ff8d44a` 与本地一致）；云端「Build APK」Run `47373552956`（head `ff8d44a`）`conclusion=success`（约 3m 18s）。凭证已清理、无泄露。详见 [CHANGELOG.md](CHANGELOG.md)。
 
 ---
 
