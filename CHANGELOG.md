@@ -6,7 +6,7 @@
 
 - **功能**：复用全站同款 `TextFieldState` + 纯本地内存过滤（歌名/歌手 `contains(ignoreCase=true)`）；`shown` 携带完整队列原始下标，`LazyColumn` 改用 `items(shown)`，过滤后播放/上移/下移/移除仍作用于正确曲目；「定位当前播放」在搜索态按可见位置滚动，目标被过滤掉则先清空搜索再定位；空结果显示「没有匹配的歌曲」并保留搜索框。
 - **UI / 动效 / 可访问性 / 性能**：复用 Miuix `TextField` 与全站 `EmptyHint`（深浅色自适应、入场淡入、`LocalReduceMotion` 静帧），无逐帧动画/布局抖动/重组热点；`remember(queue, keyword)` 使过滤只在必要时重算。
-- **验证与提交**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 1s`（48 tasks，9 executed，APK 19MB，`compileReleaseKotlin` 实跑通过）；提交与云端构建结果见文末提交记录。
+- **验证与提交**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 1s`（48 tasks，9 executed，APK 19MB，`compileReleaseKotlin` 实跑通过）；源码 commit `9274e53` + docs `0ebef02` 已推送 master（标准 git push 多次 502/超时后成功，远端 SHA 校验一致）；云端「Build APK」Run #278（47395845357，head `9274e53`，含本轮源码改动）`Status Success`（3m56s，产出 APK 15.5MB）；本地 `assembleRelease` `BUILD SUCCESSFUL in 2m 1s`（48 tasks，9 executed，`compileReleaseKotlin` 实跑通过）。凭证已清理、无泄露。提交记录详见 [reports](reports/)。
 - **待确认**：过滤字段仅歌名/歌手（与收藏页/歌单详情一致），未引入我的列表的专辑名/跳字模糊/相似度强算法——队列为临时列表，简单包含匹配足够且可预期；如需 1:1 强算法留待后续。
 
 

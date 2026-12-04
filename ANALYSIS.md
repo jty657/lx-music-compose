@@ -8,7 +8,7 @@
 
 **假设与待确认**：过滤字段与收藏页/歌单详情保持一致（仅歌名/歌手），未引入我的列表的专辑名/跳字模糊/相似度排序——播放队列是临时队列、用户目标是快速定位，简单包含匹配足够且行为可预期；如需 1:1 复用 `searchListMusic` 强算法留待后续。搜索为纯视图过滤，不修改队列数据与播放状态，清空搜索即完整恢复。
 
-**验证**：`scripts/selfcheck.py` 退出码 0；本地 `./gradlew assembleRelease --no-daemon` `BUILD SUCCESSFUL in 2m 1s`（48 tasks，9 executed，APK 19MB，`compileReleaseKotlin` 实跑通过）。云端「Build APK」结果见 [CHANGELOG.md](CHANGELOG.md)。
+**验证**：`scripts/selfcheck.py` 退出码 0；本地 `./gradlew assembleRelease --no-daemon` `BUILD SUCCESSFUL in 2m 1s`（48 tasks，9 executed，APK 19MB，`compileReleaseKotlin` 实跑通过）。云端「Build APK」Run #278（47395845357，head `9274e53`，含本轮源码改动）`Status Success`（3m56s，产出 APK 15.5MB）；凭证已清理、无泄露。
 
 ---
 
