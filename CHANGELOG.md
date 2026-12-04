@@ -1,5 +1,16 @@
 # 更新日志
 
+## 第一百零四轮：我的列表「列表内搜索」对齐原版算法 + 搜索回顶（本次）
+
+> 对照上游 `src/screens/Home/Views/Mylist/MusicList/listAction.ts:76-113` 的 `searchListMusic` 与 `src/utils/common.ts:137-160` 的 `similar`：原版列表内搜索支持歌名/歌手/专辑名三字段包含匹配、跳字子序列模糊匹配与相似度排序；移植版此前仅 `name/singer` 的 `contains(ignoreCase=true)`，专辑名搜不到、跳字输入无结果、结果顺序与原版不同。本轮改 1 个源码文件（`MyListsScreen.kt` +77/-6），零新增依赖、未升级、未改锁文件、未改 ViewModel/持久化/路由/状态管理/播放内核/音源协议/Glass 采样边界。
+
+- **功能（列表内搜索对齐）**：新增同文件私有纯函数 `searchListMusic()`——先按「歌名 → 歌手 → 专辑名」优先级分组命中（Set 去重、保持列表内原序），其余歌曲用 `isSubsequence()` 做「字符按顺序出现」的模糊匹配（等价上游正则 `字符.*字符.*`），再按 `similarity()` 编辑距离相似度降序（1 - 距离/较长串长度，双 IntArray DP、零 I/O）。`shownMusics` 改由 `remember(musics, keyword)` 调用该函数；关键词为空原样返回，老用户零突变。
+- **UI / 交互 / 动效**：搜索词变化后 `LaunchedEffect(keyword) { listState.scrollToItem(0) }` 瞬时回到列表顶部，避免就地过滤沿用旧滚动位置看到结果中段或空白；刻意用瞬时定位而非 `animateScrollToItem`，防止逐帧滚动与过滤重排叠加抖动，清空搜索词时不干预以保留「记住列表位置」语义。结果行仍走既有 `animateListItem()`（只动 transform/opacity、`LocalReduceMotion` 静帧）与 `GlassSurface` 48dp 热区；颜色/字号全走 Miuix token，深浅色自适应；无新增动画定义、无逐帧调度、不触碰 Glass 采样边界。
+- **验证与提交**：`scripts/selfcheck.py` 退出码 0（首轮发现 KDoc `1)` 编号被括号计数误判，改为 `1.` 后通过）；本地 `assembleRelease`（JDK 20 + platform 37.0）两次 `BUILD SUCCESSFUL`（2m44s / 1m26s，48 tasks，仅既有 deprecation 警告）；源码 commit 与 docs commit 推送结果、云端「Build APK」Run 与凭证清理状态见下方补充。
+- **待确认 / 假设**：模糊结果同相似度时上游 `sortInsert`+`reverse` 等效同分反序，本轮用 Kotlin 稳定排序保持列表原序（差异仅在同分模糊命中可见）；Kotlin `lowercase()` 与 JS `toLowerCase()` 在个别语言字符上略有差异，中文/英文场景一致；真机交互未验证（沙箱无设备），验证命令见 `reports/05_verification.md`；高风险差异（蓝牙歌词、云同步、自动主题、元数据写文件、逐字歌词、明暗分设皮肤、首页横滑、抽屉位置）前几轮已评估并跳过，本轮维持决策。
+
+---
+
 ## 第一百零三轮：列表排序补齐专辑降序与音源升/降序（本次）
 
 > 对照上游 `src/screens/Home/Views/Mylist/MyList/ListMusicSort.tsx:25` 的 `fieldNames = ['name','singer','album','time','source']` 与 `utils.ts:24-90` 的 `sortListMusicInfo`（name/singer/source 均按 localeCompare 支持 up/down）：移植版排序对话框缺「专辑降序」与整个「音源」字段。本轮改 1 个源码文件（+10/-0），零新增依赖、未升级、未改锁文件、未改 ViewModel/持久化/路由/状态/播放内核/音源协议/Glass 采样边界。

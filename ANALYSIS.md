@@ -1,5 +1,27 @@
 # 聆序（LX Music Compose）全量源码分析报告
 
+## 第一百零四轮执行状态（列表内搜索对齐原版 searchListMusic + 搜索回顶）
+
+**功能差异定位**：上游 `src/screens/Home/Views/Mylist/MusicList/listAction.ts:76-113` 的 `searchListMusic` 对歌名/歌手/专辑名做包含匹配（按该优先级分组、Set 去重、保持列表原序），其余歌曲用正则 `text.split('').join('.*') + '.*'` 做跳字子序列模糊匹配，再按 `src/utils/common.ts:137-160` 的 `similar`（编辑距离相似度 `1 - 距离/较长串长度`）降序排列。移植版 `MyListsScreen.kt:168-173`（改动前）仅 `name/singer` 的 `contains(ignoreCase=true)` 直接过滤：专辑名搜不到、跳字输入无结果、最相关歌曲不置顶。
+
+**本轮改动（1 个源码文件 +77/-6）**
+
+| 位置 | 改动 |
+| --- | --- |
+| `MyListsScreen.kt` `shownMusics` | 由内联 `musics.filter{...}` 改为 `remember(musics, keyword) { searchListMusic(musics, keyword) }` |
+| `MyListsScreen.kt` 文件末尾 | 新增私有纯函数 `searchListMusic` / `isSubsequence` / `similarity`，逐字对齐上游分组优先级、模糊匹配与相似度算法 |
+| `MyListsScreen.kt` else 分支 | 新增 `LaunchedEffect(keyword) { if (keyword.isNotBlank()) listState.scrollToItem(0) }`，搜索词变化时瞬时回顶 |
+
+**设计取舍**：`searchListMusic` 为无副作用纯函数，`remember` 缓存、只在列表或关键词变化时计算；关键词为空原样返回，退出搜索后列表顺序与滚动位置（原 `list.isSaveScrollLocation`）完全不变。回顶用瞬时 `scrollToItem` 而非 `animateScrollToItem`：就地过滤会同时改变列表内容，逐帧滚动与重排叠加易造成抖动；瞬时定位无逐帧调度，天然满足 `LocalReduceMotion`。不触碰 ViewModel / 播放 / 持久化 / 路由 / Glass 采样边界；零新增依赖、未改锁文件。
+
+**视觉 / 动效 / 可访问性 / 性能**：结果行沿用 `animateListItem()`（只动 transform/opacity、减弱动效静帧）与 `GlassSurface` 48dp 热区、`Role.Button` 读屏语义；颜色/字号走 Miuix 语义 token 深浅色自适应；相似度 DP 用两个复用 IntArray，空间 O(短串长度)、零 I/O，歌单规模下开销可忽略。
+
+**假设与待确认**：① 上游 `sortInsert` 对同分值插入左侧后整体 reverse（等效同分反序），本轮 Kotlin `sortedByDescending` 稳定排序保持原序，差异仅在同分模糊命中可见；② Kotlin `lowercase()` 与 JS `toLowerCase()` 个别语言字符差异，中文/英文一致；③ 真机交互未验证（沙箱无设备），验证命令见 `reports/05_verification.md`；④ 高风险差异（蓝牙歌词、云同步、自动主题、元数据写文件、逐字歌词、明暗分设皮肤、首页横滑、抽屉位置）前几轮已评估跳过，本轮维持。
+
+**验证**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）两次 `BUILD SUCCESSFUL`（2m44s / 1m26s，48 tasks，仅既有 deprecation 警告）；源码 commit 与 docs commit 推送结果、云端构建结论见 [CHANGELOG.md](CHANGELOG.md)。
+
+---
+
 ## 第一百零三轮执行状态（列表排序补齐专辑降序与音源升/降序：对齐原版 ListMusicSort source 字段）
 
 **功能差异定位**：上游 `src/screens/Home/Views/Mylist/MyList/ListMusicSort.tsx:25` 定义 `fieldNames = ['name','singer','album','time','source']`，`fieldTypes = ['up','down','random']`；`utils.ts:24-90` 的 `sortListMusicInfo` 对 name/singer/source 走 `a[fieldName].localeCompare(b[fieldName], localeId)` 并同时支持 up/down。移植版 `MyListsScreen.kt` 的排序对话框此前有歌曲名（升/降）、歌手（升/降）、专辑（仅升序）、时长（升/降）、随机，缺「专辑降序」与整个「音源」排序字段——用户无法按来源分组整理本地歌单。

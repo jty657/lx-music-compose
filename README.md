@@ -6,7 +6,13 @@
 
 ---
 
-## 本轮执行状态（第一百零三轮 · 列表排序补齐专辑降序与音源升/降序：对齐原版 ListMusicSort source 字段）
+## 本轮执行状态（第一百零四轮 · 我的列表「列表内搜索」对齐原版算法 + 搜索回顶）
+
+对照上游 `lyswhut/lx-music-mobile` `src/screens/Home/Views/Mylist/MusicList/listAction.ts:76-113` 的 `searchListMusic` 与 `src/utils/common.ts:137-160` 的 `similar`：原版列表内搜索支持歌名/歌手/专辑名三字段包含匹配、跳字子序列模糊匹配与相似度排序，移植版此前仅搜歌名/歌手且不支持跳字输入。本轮仅改 1 个源码文件（`MyListsScreen.kt` +77/-6）：`shownMusics` 改由纯函数 `searchListMusic()` 计算（三字段分组 → 模糊子序列 → 编辑距离相似度降序），并在搜索词变化时 `listState.scrollToItem(0)` 瞬时回顶，避免就地过滤沿用旧滚动位置看到结果中段或空白。复用既有 `animateListItem()` / `GlassSurface` / Miuix token，深浅色自适应，无新增逐帧动画、不触碰 Glass 采样边界；零新增依赖、未升级、未改锁文件，不改 ViewModel/持久化/路由/状态管理/播放内核/音源协议。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）两次 `BUILD SUCCESSFUL`（2m44s / 1m26s）。源码 commit 与 docs commit 推送结果、云端「Build APK」Run 与凭证清理状态见下方补充。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
+
+---
+
+## 上一轮执行状态（第一百零三轮 · 列表排序补齐专辑降序与音源升/降序：对齐原版 ListMusicSort source 字段）
 
 对照上游 `lyswhut/lx-music-mobile` `src/screens/Home/Views/Mylist/MyList/ListMusicSort.tsx:25`（`fieldNames = ['name','singer','album','time','source']`）与 `utils.ts:24-90`（`sortListMusicInfo` 对 name/singer/source 字段均按 `localeCompare` 支持 up/down 两向）：移植版「我的列表」排序对话框此前「专辑」只有升序、完全没有「音源」字段，用户无法按来源整理本地列表。本轮仅改 1 个源码文件（`MyListsScreen.kt` +10/-0）：在排序 `options` 列表补「专辑 降序」「音源 升序」「音源 降序」三项，与既有项同构；`when(opt.key)` 补 `"source" -> musics.sortedBy { it.source }`，按原始 source id 排序（与原版 `a[fieldName].localeCompare` 语义一致），降序由既有 `reversed()` 统一处理。复用既有 `dialogOptionClickable`（48dp 热区、按压缩放只动 transform、`LocalReduceMotion` 静帧）、`GlassDialog` 与 Miuix 主题，深浅色自适应。零新增依赖、未升级、未改锁文件，不改 ViewModel/持久化/路由/状态管理/播放内核/音源协议/Glass 采样边界。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 38s`（48 tasks，9 executed，APK 19MB）。源码 commit `d1933a9` + docs `ff8d44a` 已推送 master（标准 git push 第 1 次成功，远端 SHA 校验 `ff8d44a` 与本地一致）；云端「Build APK」Run `47373552956`（head `ff8d44a`）`conclusion=success`（约 3m 18s）。凭证已清理、无泄露。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
 
