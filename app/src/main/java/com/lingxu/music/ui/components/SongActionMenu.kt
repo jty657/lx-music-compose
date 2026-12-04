@@ -49,12 +49,14 @@ import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.Add
 import top.yukonga.miuix.kmp.icon.extended.AddFolder
 import top.yukonga.miuix.kmp.icon.extended.Blocklist
 import top.yukonga.miuix.kmp.icon.extended.Copy
 import top.yukonga.miuix.kmp.icon.extended.Layers
 import top.yukonga.miuix.kmp.icon.extended.Link
 import top.yukonga.miuix.kmp.icon.extended.Messages
+import top.yukonga.miuix.kmp.icon.extended.MoveFile
 import top.yukonga.miuix.kmp.icon.extended.Play
 import top.yukonga.miuix.kmp.icon.extended.Playlist
 import top.yukonga.miuix.kmp.icon.extended.Reset
@@ -192,7 +194,9 @@ fun SongActionMenu(
                     app.playerRepository.playNext(music)
                     showTip("已添加到下一首播放")
                 }
-                MenuRow(MiuixIcons.Playlist, "加入播放队列") {
+                // 图标与「下一首播放」区分：加入队列是「添加」语义，用 Add；
+                // 下一首播放仍是 Playlist（队列位置语义），避免两个相邻操作同图标难以分辨。
+                MenuRow(MiuixIcons.Add, "加入播放队列") {
                     app.playerRepository.addToQueue(music)
                     showTip("已加入播放队列")
                 }
@@ -281,7 +285,9 @@ fun SongActionMenu(
                 // 调整歌曲在列表中的位置（对齐原版 MusicList/ListMenu 的 changePosition）。
                 // 只有「我的列表」页传入回调；其它页面为 null，此行不显示，零视觉变化。
                 if (onChangePosition != null) {
-                    MenuRow(MiuixIcons.Layers, "调整位置") {
+                    // 图标与「移动到其它列表」区分：调整位置是「在列表内挪动」语义，用 MoveFile；
+                    // 移动到其它列表仍是 Layers（跨列表语义），避免两个相邻操作同图标难以分辨。
+                    MenuRow(MiuixIcons.MoveFile, "调整位置") {
                         // 先关菜单（播退出动画），稍后让页面弹出位置输入框，避免两层遮罩叠加闪烁
                         menuVisible = false
                         scope.launch {

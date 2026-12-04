@@ -5,7 +5,14 @@
 聆序是 [洛雪音乐（lx-music-mobile）](https://github.com/lyswhut/lx-music-mobile) v1.9.1 的 Compose 多平台移植版，使用 Kotlin + Jetpack Compose 从零重写 UI 层，功能对齐原版，并带来液态玻璃（Liquid Glass）视觉风格。包名 `com.lingxu.mobile`，当前版本 `1.9.2`。
 
 
-## 本轮执行状态（第一百零六轮 · 正式列表页搜索算法统一：收藏/歌单详情/榜单详情对齐原版 searchListMusic）
+## 本轮执行状态（第一百零七轮 · 歌曲操作菜单图标辨识度统一：消除相邻操作同图标）
+
+`SongActionMenu` 的「下一首播放」与「加入播放队列」此前共用 `MiuixIcons.Playlist`、「移动到其它列表」与「调整位置」共用 `MiuixIcons.Layers`——两组相邻操作图标完全相同，用户无法靠图标区分，只能逐字读文案。本轮改 1 个源码文件（`SongActionMenu.kt` +8/-2）：「加入播放队列」改用 `MiuixIcons.Add`（添加语义，与「添加到我的列表」的 `AddFolder` 同族）、「调整位置」改用 `MiuixIcons.MoveFile`（列表内挪动语义）；「下一首播放」保留 `Playlist`（队列位置）、「移动到其它列表」保留 `Layers`（跨列表），两组相邻操作图标各不相同。零新增依赖（两个图标均来自项目已有的 Miuix icons 0.9.3）、未升级、未改锁文件，不改 ViewModel/播放/持久化/路由/状态管理/播放器内核/音源协议/Glass 采样边界，也不改任何交互回调与动画——纯图标资源替换 + 注释。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 1m 36s`（48 tasks，8 executed，`compileReleaseKotlin` 实跑通过）。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
+
+---
+
+
+## 上一轮执行状态（第一百零六轮 · 正式列表页搜索算法统一：收藏/歌单详情/榜单详情对齐原版 searchListMusic）
 
 上游 `searchListMusic`（`listAction.ts:76-113`）是全站所有列表共用的搜索算法：歌名/歌手/专辑名分组包含匹配 + 跳字子序列模糊 + 相关度排序。移植版此前只有「我的列表」（第 104 轮）升级到该算法，而**收藏页、歌单详情、榜单详情**三个正式列表页仍是歌名/歌手的简单 `contains`——专辑名搜不到、跳字输入无结果、相关歌曲不置顶。本轮改 4 个源码文件：新增公共 `ui/components/ListSearch.kt`（第 104 轮已验证算法），三页 `shown`/`shownMusic` 统一改为 `remember(list, keyword) { searchListMusic(list, keyword) }`；播放队列按第 105 轮决策保持简单匹配（临时队列快速定位），「我的列表」私有实现保留不动（不触碰已验证文件）。纯过滤算法改动，UI 结构/动效/热区/读屏语义零变化，结果行仍走 `animateListItem()` / `GlassSurface` / Miuix token（深浅色自适应），空结果复用 `EmptyHint`（入场淡入、减弱动效静帧）；零新增依赖、未升级、未改锁文件，不改 ViewModel/播放/持久化/路由/状态管理/播放器内核/音源协议/Glass 采样边界。`scripts/selfcheck.py` 退出码 0；算法复刻 6 组断言全过；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 25s`（48 tasks，29 executed，`compileReleaseKotlin` 实跑通过）。源码 commit `23eef17`。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
 

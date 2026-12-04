@@ -1,3 +1,17 @@
+## 第一百零七轮执行状态（歌曲操作菜单图标辨识度统一）
+
+**功能差异定位**：`ui/components/SongActionMenu.kt` 是全站 8 个页面共用的歌曲长按菜单。静态梳理发现两组相邻操作共用同一图标：「下一首播放」（`:191`）与「加入播放队列」（`:195`）都用 `MiuixIcons.Playlist`；「移动到其它列表」（`:273`）与「调整位置」（`:284`）都用 `MiuixIcons.Layers`。图标是菜单项的首要视觉锚点，同图标让相邻操作无法靠图形区分，只能逐字读文案——属视觉层级/辨识度问题，且与本菜单其它项「一项一图标」的既有语言不一致（播放=Play、复制=Copy、详情=Link、评论=Messages、分享=Share、清除缓存=Reset 等）。原版 ListMenu 为纯文字菜单、不带图标，故这些图标是移植版自主设计，本轮做的是**内部一致性收敛**，不涉及与原版逐项对齐。
+
+**改动（1 个源码文件，+8/-2）**：「加入播放队列」`Playlist → Add`（添加语义，与「添加到我的列表」的 `AddFolder` 同族）；「调整位置」`Layers → MoveFile`（列表内挪动语义）。保留：「下一首播放」=`Playlist`（队列位置）、「移动到其它列表」=`Layers`（跨列表）。新增 import `MiuixIcons.Add`、`MiuixIcons.MoveFile`（均来自项目已引入的 `top.yukonga.miuix.kmp:miuix-icons:0.9.3`，经 API jar 核实 `getAdd`/`getMoveFile` 顶层属性存在）。改后两组相邻操作图标两两不同。
+
+**UI / 动效 / 可访问性 / 性能**：纯 drawable 资源替换，不改菜单结构、动画 token、48dp 热区、按压缩放（`Motion.press`）或读屏语义；图标颜色随 Miuix 主题 `onSurface` 自适应，深浅色一致；无新增逐帧动画、无布局抖动、无重组热点。零新增依赖、未升级、未改锁文件；不改 ViewModel/播放/持久化/路由/状态管理/播放器内核/音源协议/Glass 采样边界。
+
+**假设与待确认**：真机视觉未验证（沙箱无 GUI）；`Add`/`MoveFile` 具体造型以 miuix-icons 0.9.3 为准；高风险差异（蓝牙歌词、云同步、自动主题、元数据写文件、逐字歌词、明暗分设皮肤、首页横滑、抽屉位置、系统文件选择器、状态栏留白 `alwaysKeepStatusbarHeight`、自动清除已播放列表 `isAutoCleanPlayedList`）经评估或涉及全局窗口/播放内核、或移植版无对应数据模型，按「小步低风险」默认策略维持跳过，未纳入本轮。
+
+**验证**：`scripts/selfcheck.py` 退出码 0；改动前基线 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 38s`；改动后 `assembleRelease` `BUILD SUCCESSFUL in 1m 36s`（48 tasks，8 executed，`compileReleaseKotlin` 实跑通过）。
+
+---
+
 ## 第一百零六轮执行状态（正式列表页搜索算法统一：收藏/歌单详情/榜单详情对齐原版 searchListMusic）
 
 **功能差异定位**：上游 `searchListMusic`（`src/screens/Home/Views/Mylist/MusicList/listAction.ts:76-113`）是**全站所有列表共用**的搜索算法：歌名/歌手/专辑名分组包含匹配 + Set 去重 + 跳字子序列模糊 + `similar` 相关度降序。移植版第 104 轮只把「我的列表」升级为该算法，第 105 轮「播放队列」因临时队列快速定位场景刻意保留简单匹配；而**收藏页**（`FavoriteScreen.kt:81-86`）、**歌单详情**（`SongListDetailScreen.kt:110-115`）、**榜单详情**（`BoardDetailScreen.kt:90-95`）三个正式列表页仍是 `name/singer` 的 `contains(ignoreCase)`——专辑名搜不到、跳字输入无结果、相关歌曲不置顶。这是报告「后续优化建议」第一条（收益高、风险低），本轮修复。
