@@ -6,7 +6,25 @@
 
 ---
 
-## 第一百零一轮执行状态（桌面歌词水平位置拖动与持久化：对齐原版 desktopLyric.position.x）
+## 第一百零二轮执行状态（单曲「移动到其它列表」入口：对齐原版 MusicList/ListMenu move_to）
+
+**功能差异定位**：上游 `src/screens/Home/Views/Mylist/MusicList/ListMenu.tsx:76` 定义单曲菜单项 `{ action: 'move', label: t('move_to') }`，`:123` 的 `case 'move'` 调 `props.onMove(selectInfo)`——原版「我的列表」长按单曲即可移动到其它列表。移植版 `SongActionMenu.kt` 此前有「添加到我的列表」「调整位置」但没有单曲「移动」，批量移动只在多选底栏提供，单曲用户无法直达。
+
+**本轮改动（2 个文件，+27/-0）**：
+| 文件 | 改动 |
+| --- | --- |
+| `ui/components/SongActionMenu.kt` | 新增可选参数 `onMove: (() -> Unit)? = null` 及 KDoc；在「添加到我的列表」之后插入 `if (onMove != null) MenuRow(MiuixIcons.Layers, "移动到其它列表")`，两阶段关闭（menuVisible=false → delay 150ms → onMove()），与「调整位置」同构 |
+| `ui/screens/mylist/MyListsScreen.kt` | 调用点传入 `onMove`：`selected = setOf(music.id)`、`targetModeAdd = false`、`moveTargets = true`，复用既有「移动到」对话框 |
+
+**设计取舍**：`onMove` 可选，为 null 时不渲染该行，搜索/榜单/歌单/播放队列/收藏/AppRoot 等 6 个调用点零变化、零视觉影响。单曲移动刻意**不置 `selectMode = true`**——否则会连带弹出多选底栏（AnimatedVisibility visible=selectMode），与单曲操作语义冲突；只借助 `selected` 让移动对话框拿到唯一目标。对话框完成路径里 `exitSelect()` 会把 `selected` 清空、`selectMode`/`selectRange` 复位、锚点清空，无残留状态；`targetLists` 已用 `it.id != openList` 排除当前列表，不存在「移动到自己」。与「添加到我的列表」的区别在 `viewModel.moveMusics` 先加后删、源列表同步移除，对齐原版 move_to 语义。
+
+**视觉 / 动效 / 可访问性 / 性能**：新菜单行复用 `MenuRow`，其 `dialogOptionClickable` 提供按压缩放（只动 transform、无布局抖动）、48dp+ 热区、`Role.Button` 读屏语义、`LocalReduceMotion` 静帧，`animateColorAsState` 管可用/禁用态颜色过渡；图标 `MiuixIcons.Layers` 已在文件内 import，零新 import。深色模式随 Miuix `colorScheme` 自适应。两阶段关闭沿用既有 150ms（略长于 GlassDialog 退出动画）避免两层遮罩叠加闪烁。无逐帧动画、无重组热点、无新偏好键。
+
+**验证**：`scripts/selfcheck.py` 退出码 0；`./gradlew assembleRelease --no-daemon` `BUILD SUCCESSFUL in 2m 48s`（48 tasks，9 executed，APK 19MB）。源码 commit `6b88332` 待推送 master。
+
+---
+
+## 上一轮执行状态（桌面歌词水平位置拖动与持久化：对齐原版 desktopLyric.position.x）
 
 **功能差异定位**：上游 `lx-music-mobile` `src/config/defaultSetting.ts:51-52` 定义 `desktopLyric.position.x/y: 0`；`src/core/desktopLyric.ts:46-47` 把 `positionX/positionY` 传给 `showDesktopLyricView`；`src/core/init/player/lyric.ts:43-47` 的 `onDesktopLyricPositionChange` 在拖动后**同时**写回 `position.x` 与 `position.y`，实现水平+垂直双向位置记忆。移植版 `core/system/DesktopLyric.kt` 此前窗口 X 恒为 `dp(12)`、`ACTION_MOVE` 仅按 `rawY` 改 Y、`ACTION_UP` 仅 `putInt(KEY_Y)`——水平位置不可调、也不持久化，与原版不一致。
 

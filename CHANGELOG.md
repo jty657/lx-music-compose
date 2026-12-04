@@ -1,6 +1,17 @@
 # 更新日志
 
-## 第一百零一轮：桌面歌词水平位置拖动与持久化（本次）
+## 第一百零二轮：单曲「移动到其它列表」入口（本次）
+
+> 对照上游 `src/screens/Home/Views/Mylist/MusicList/ListMenu.tsx:76,123`（`{ action: 'move', label: t('move_to') }` → `case 'move': props.onMove(selectInfo)`）：移植版此前只有多选底栏的批量「移动」，单曲长按无入口。本轮改 2 个源码文件（+27/-0），零新增依赖、未升级、未改锁文件、未改路由/状态/播放内核/音源协议/Glass 采样边界。
+
+- **功能**：`SongActionMenu` 新增可选回调 `onMove`，在「添加到我的列表」之后补「移动到其它列表」行（为 null 不显示，6 个其它调用点零变化）；`MyListsScreen` 传入回调，只选中当前这首、设为移动模式、复用既有「移动到」对话框（`targetLists` 已排除当前列表）。与「添加到」的区别：`moveMusics` 先加后删、源列表同步移除。两阶段关闭（先播退出动画、150ms 后回调）沿用「调整位置」同构写法。
+- **UI / 动效 / 可访问性**：复用 `MenuRow` + `dialogOptionClickable`（按压缩放只动 transform、48dp 热区、`Role.Button`、`LocalReduceMotion` 静帧），`animateColorAsState` 管颜色过渡，随 Miuix 主题深浅色自适应；`MiuixIcons.Layers` 已 import，零新 import。刻意不置 `selectMode=true` 以免误显示多选底栏，对话框完成后 `exitSelect()` 复位全部状态。
+- **验证与提交**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 48s`（48 tasks，9 executed，APK 19MB）；源码 commit `6b88332` 待推送 master。
+- **待确认**：仅「我的列表」页有单曲移动入口（与原版 MusicList 场景一致，搜索/榜单等无此菜单）；不进入多选模式属保守取舍。
+
+---
+
+## 第一百零一轮：桌面歌词水平位置拖动与持久化
 
 > 对照上游 `src/config/defaultSetting.ts:51-52`、`src/core/desktopLyric.ts:46-47`、`src/core/init/player/lyric.ts:43-47`（拖动后同时持久化 `position.x/y`）：移植版桌面歌词此前仅 Y 可拖动保存、X 固定 `dp(12)`。本轮改 1 个源码文件 `DesktopLyric.kt`（+26/-6），零新增依赖、未升级、未改锁文件、未改路由/状态/播放内核/音源协议/Glass 采样边界。
 
