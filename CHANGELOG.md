@@ -1,3 +1,15 @@
+## 第一百零六轮：正式列表页搜索算法统一（本次）
+
+> 上游 `searchListMusic` 是全站所有列表共用的搜索算法。移植版此前只有「我的列表」（第 104 轮）升级到该算法，收藏页/歌单详情/榜单详情三个正式列表仍是歌名/歌手的简单 `contains`——专辑名搜不到、跳字输入无结果、相关歌曲不置顶。本轮改 4 个源码文件（新增 `ui/components/ListSearch.kt` +79，三页各改过滤为 1 行调用），零新增依赖、未升级、未改锁文件、未改 ViewModel/队列数据/路由/状态/播放内核/音源协议/Glass 采样边界。
+
+- **功能**：把第 104 轮已验证的 `searchListMusic`/`isSubsequence`/`similarity` 收敛为公共 `ui/components/ListSearch.kt`；收藏页、歌单详情、榜单详情统一调用——歌名/歌手/专辑名分组包含匹配 + Set 去重 + 跳字子序列模糊（`字符.*字符.*`）+ 编辑距离相似度降序。播放队列按第 105 轮决策保持简单匹配（临时队列快速定位）；「我的列表」私有实现保留不动（不触碰已验证文件，内容一致）。
+- **UI / 动效 / 可访问性 / 性能**：纯过滤算法改动，UI 结构/动效 token/热区/读屏语义零变化；结果行仍走 `animateListItem()` / `GlassSurface` / Miuix token（深浅色自适应），空结果复用 `EmptyHint`（入场淡入、`LocalReduceMotion` 静帧）。`remember(list, keyword)` 只在必要时重算，相似度 DP 用复用 `IntArray`、零 I/O、零协程。
+- **验证与提交**：`scripts/selfcheck.py` 退出码 0；算法复刻 6 组断言全过；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 25s`（48 tasks，29 executed，`compileReleaseKotlin` 实跑通过，仅既有 deprecation 警告）；源码 commit `23eef17`。云端「Build APK」与推送结果见 [reports](reports/) 与 README 本轮状态。凭证已清理、无泄露。
+- **待确认**：同分模糊顺序经核对上游 `sortInsert`+`reverse` 实为列表原序，与 Kotlin 稳定排序一致（纠正第 104 轮待办）；真机交互未验证；搜索历史上限注释（30 vs 真实 15）为文档偏差、行为正确，保留待确认。
+
+
+---
+
 # 更新日志
 
 ## 第一百零五轮：播放队列补齐列表内搜索（本次）

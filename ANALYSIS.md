@@ -1,3 +1,17 @@
+## 第一百零六轮执行状态（正式列表页搜索算法统一：收藏/歌单详情/榜单详情对齐原版 searchListMusic）
+
+**功能差异定位**：上游 `searchListMusic`（`src/screens/Home/Views/Mylist/MusicList/listAction.ts:76-113`）是**全站所有列表共用**的搜索算法：歌名/歌手/专辑名分组包含匹配 + Set 去重 + 跳字子序列模糊 + `similar` 相关度降序。移植版第 104 轮只把「我的列表」升级为该算法，第 105 轮「播放队列」因临时队列快速定位场景刻意保留简单匹配；而**收藏页**（`FavoriteScreen.kt:81-86`）、**歌单详情**（`SongListDetailScreen.kt:110-115`）、**榜单详情**（`BoardDetailScreen.kt:90-95`）三个正式列表页仍是 `name/singer` 的 `contains(ignoreCase)`——专辑名搜不到、跳字输入无结果、相关歌曲不置顶。这是报告「后续优化建议」第一条（收益高、风险低），本轮修复。
+
+**改动（4 个源码文件，+89/-21）**：新增 `ui/components/ListSearch.kt`（+79），把第 104 轮已验证的 `searchListMusic`/`isSubsequence`/`similarity` 收敛为公共函数；收藏页/歌单详情/榜单详情的 `shown`/`shownMusic` 改为 `remember(list, keyword) { searchListMusic(list, keyword) }`，各 +1 import。三处过滤逻辑由 5~6 行降为 1 行。播放队列按第 105 轮决策保持简单匹配；「我的列表」私有实现保留不动（遵循项目「不触碰已验证文件」惯例，与公共函数内容一致、短暂共存）。
+
+**UI / 动效 / 可访问性 / 性能**：纯过滤算法改动，不改变任何 UI 结构、动效 token、热区或读屏语义——结果行仍走既有 `animateListItem()` / `GlassSurface` / Miuix 语义 token，深浅色自适应，空结果仍复用全站 `EmptyHint`（入场淡入、`LocalReduceMotion` 静帧）。`remember(list, keyword)` 使过滤仅在列表或关键字变化时重算，跳字/相似度 DP 用两个复用 `IntArray`、零 I/O、零协程。零新增依赖、未升级、未改锁文件；不改 ViewModel/播放/持久化/路由/状态管理/播放器内核/音源协议/Glass 采样边界。
+
+**假设与待确认**：同分模糊结果顺序——上游 `sortInsert`+`reverse` 经核对（`common.ts:167-189`）同分组恰为列表原序，与 Kotlin `sortedByDescending` 稳定排序结果一致，无需改动（纠正第 104 轮「同分反序」待办）。Kotlin `lowercase()` 与 JS `toLowerCase()` 个别语言字符差异，中文/英文一致。真机交互未验证（沙箱无设备）。搜索历史上限注释（30 vs 真实 15）为文档偏差、行为正确，按「不改已验证文件」保留待确认。高风险差异（蓝牙歌词、云同步、自动主题、写文件、逐字歌词、明暗分设皮肤、首页横滑、抽屉位置、系统文件选择器）维持跳过。
+
+**验证**：`scripts/selfcheck.py` 退出码 0；算法复刻 6 组断言全过（分组优先级/歌名歌手专辑命中/跳字子序列/空词/去重）；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 25s`（48 tasks，29 executed，19 from cache，`compileReleaseKotlin` 实跑通过，仅既有 deprecation 警告）；源码 commit `23eef17`。
+
+---
+
 ## 第一百零五轮执行状态（播放队列补齐列表内搜索：全站列表页搜索体验统一）
 
 **功能差异定位**：移植版收藏页（`FavoriteScreen.kt:76-86`）、歌单详情（`SongListDetailScreen.kt:108-112`）、我的列表（第一百零四轮）、榜单详情均已提供「列表内搜索」，唯独 `PlayQueueScreen.kt` 没有——播放队列是高频页，曲目一多就找不到想跳转/移除的曲目。这也是第一百零四轮交付报告「后续优化建议」中优先级中、风险低的项。

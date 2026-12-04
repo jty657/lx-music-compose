@@ -5,7 +5,14 @@
 聆序是 [洛雪音乐（lx-music-mobile）](https://github.com/lyswhut/lx-music-mobile) v1.9.1 的 Compose 多平台移植版，使用 Kotlin + Jetpack Compose 从零重写 UI 层，功能对齐原版，并带来液态玻璃（Liquid Glass）视觉风格。包名 `com.lingxu.mobile`，当前版本 `1.9.2`。
 
 
-## 本轮执行状态（第一百零五轮 · 播放队列补齐列表内搜索：全站列表页搜索体验统一）
+## 本轮执行状态（第一百零六轮 · 正式列表页搜索算法统一：收藏/歌单详情/榜单详情对齐原版 searchListMusic）
+
+上游 `searchListMusic`（`listAction.ts:76-113`）是全站所有列表共用的搜索算法：歌名/歌手/专辑名分组包含匹配 + 跳字子序列模糊 + 相关度排序。移植版此前只有「我的列表」（第 104 轮）升级到该算法，而**收藏页、歌单详情、榜单详情**三个正式列表页仍是歌名/歌手的简单 `contains`——专辑名搜不到、跳字输入无结果、相关歌曲不置顶。本轮改 4 个源码文件：新增公共 `ui/components/ListSearch.kt`（第 104 轮已验证算法），三页 `shown`/`shownMusic` 统一改为 `remember(list, keyword) { searchListMusic(list, keyword) }`；播放队列按第 105 轮决策保持简单匹配（临时队列快速定位），「我的列表」私有实现保留不动（不触碰已验证文件）。纯过滤算法改动，UI 结构/动效/热区/读屏语义零变化，结果行仍走 `animateListItem()` / `GlassSurface` / Miuix token（深浅色自适应），空结果复用 `EmptyHint`（入场淡入、减弱动效静帧）；零新增依赖、未升级、未改锁文件，不改 ViewModel/播放/持久化/路由/状态管理/播放器内核/音源协议/Glass 采样边界。`scripts/selfcheck.py` 退出码 0；算法复刻 6 组断言全过；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 25s`（48 tasks，29 executed，`compileReleaseKotlin` 实跑通过）。源码 commit `23eef17`。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
+
+---
+
+
+## 上一轮执行状态（第一百零五轮 · 播放队列补齐列表内搜索：全站列表页搜索体验统一）
 
 对照全站列表页与上游 `ListSearchBar` 交互：收藏页、歌单详情、我的列表（第一百零四轮）、榜单详情均已有「列表内搜索」，唯独**播放队列页**缺失——队列一长就无法快速定位想跳转/移除的曲目，是全站唯一未接入该交互的列表页，也正是上一轮报告列出的后续建议。本轮仅改 1 个源码文件（`PlayQueueScreen.kt` +55/-5）：复用与收藏页/歌单详情完全同款的 `TextFieldState` + 纯本地内存过滤（按歌名/歌手 `contains(ignoreCase=true)`），零 IO、零新增依赖；关键点是 `shown` 携带**原始队列下标**，过滤后点「播放/上移/下移/移除」仍作用于正确曲目，不会因遮蔽行而错位；「定位当前播放」按钮在搜索态下按可见位置滚动，当前曲目被过滤掉时先清空搜索再定位。复用全站 `TextField`（Miuix 主题深浅色自适应）、`EmptyHint`（含入场淡入与减弱动效降级）、48dp 热区与 `LocalReduceMotion` 静帧，无逐帧动画、无布局抖动。不改 ViewModel/队列数据/播放器内核/路由/状态管理/音源协议/Glass 采样边界。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 1s`（48 tasks，9 executed，APK 19MB，`compileReleaseKotlin` 实跑通过）。云端「Build APK」Run #278（47395845357，head `9274e53`，含本轮源码改动）`Status Success`（3m56s，产出 APK 15.5MB）；凭证已清理、无泄露。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
 
