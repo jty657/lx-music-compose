@@ -42,7 +42,11 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.lingxu.music.LxApp
@@ -320,14 +324,23 @@ private fun CommentItem(
                 Spacer(Modifier.size(8.dp))
                 val foldIndex = remember(comment.text) { commentFoldIndex(comment.text) }
                 var expanded by remember(comment.text) { mutableStateOf(false) }
+                // 折叠态在截断点补「……」。对齐上游 CommentText.tsx:40：正文用正文色，
+                // 省略号单独用次要色（原版 c-font-label → Miuix onSurfaceVariantSummary），
+                // 让「此处被截断」有视觉提示，而不是与正文糊成一片。
+                // 用 AnnotatedString 仅给这 2 个字符换色，不改字号/行高/换行与布局，
+                // 展开态与无需折叠态走同一分支（纯 String 包成 AnnotatedString），零视觉突变。
+                val foldedText = if (foldIndex > 0 && !expanded) {
+                    buildAnnotatedString {
+                        append(comment.text.substring(0, foldIndex))
+                        withStyle(SpanStyle(color = MiuixTheme.colorScheme.onSurfaceVariantSummary)) {
+                            append("……")
+                        }
+                    }
+                } else {
+                    AnnotatedString(comment.text)
+                }
                 Text(
-                    // 折叠态在截断点补「……」（原版用次要色省略号，这里保守地沿用正文色，
-                    // 避免为一段省略号引入 AnnotatedString 富文本，属视觉降级待确认项）。
-                    if (foldIndex > 0 && !expanded) {
-                        comment.text.substring(0, foldIndex) + "……"
-                    } else {
-                        comment.text
-                    },
+                    foldedText,
                     fontSize = MiuixTheme.textStyles.body1.fontSize,
                     color = MiuixTheme.colorScheme.onSurface,
                 )
@@ -402,17 +415,25 @@ private fun ReplyItem(reply: Comment) {
     ) {
         Row {
             Spacer(Modifier.size(12.dp))
+            // 与主评论同一处理：折叠省略号用次要色对齐上游 CommentText 的 c-font-label。
+            // 楼中楼整行本就是 onSurfaceVariantSummary（次要色），省略号再淡一档以区分
+            // 「正文 / 被截断标记」——用 onSurfaceVariantSummary 的 0.65 alpha，深浅色自适应。
             Text(
-                buildString {
+                buildAnnotatedString {
                     append(reply.userName.ifBlank { "匿名用户" })
                     append("：")
-                    append(
-                        if (foldIndex > 0 && !expanded) {
-                            reply.text.substring(0, foldIndex) + "……"
-                        } else {
-                            reply.text
-                        },
-                    )
+                    if (foldIndex > 0 && !expanded) {
+                        append(reply.text.substring(0, foldIndex))
+                        withStyle(
+                            SpanStyle(
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.65f),
+                            ),
+                        ) {
+                            append("……")
+                        }
+                    } else {
+                        append(reply.text)
+                    }
                 },
                 fontSize = MiuixTheme.textStyles.footnote1.fontSize,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
