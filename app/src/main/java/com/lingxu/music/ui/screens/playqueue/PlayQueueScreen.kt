@@ -46,6 +46,7 @@ import com.lingxu.music.ui.components.PlayingIndicator
 import com.lingxu.music.ui.components.TrackCover
 import com.lingxu.music.ui.components.TextActionButton
 import com.lingxu.music.ui.components.rememberSavedLazyListState
+import com.lingxu.music.ui.components.searchListMusic
 import com.lingxu.music.ui.navigation.LocalNavigator
 import com.lingxu.music.ui.navigation.LocalSaveScrollLocation
 import com.lingxu.music.ui.theme.Dimens
@@ -88,17 +89,24 @@ fun PlayQueueScreen(viewModel: PlayQueueViewModel = viewModel()) {
     var actionTarget by remember { mutableStateOf<MusicInfo?>(null) }
     // 列表内搜索（对齐原版 ListSearchBar 与全站收藏页/歌单详情/我的列表三处同款交互）：
     // 播放队列此前是唯一没有搜索框的列表页，曲库一大就找不到想跳转的曲目。这里复用
-    // TextFieldState + 纯本地内存过滤（按歌名/歌手），零 IO、零新增依赖、不改队列数据本身。
+    // TextFieldState + 纯本地内存过滤，零 IO、零新增依赖、不改队列数据本身。
     // 关键：保留每首歌在完整队列中的原始下标（shown 携带原始 index，而非过滤后的序号），
     // 否则搜索态下点「播放/上移/下移/移除」会作用到错误位置的行——队列操作全部按 index 定位。
     val searchState = remember { androidx.compose.foundation.text.input.TextFieldState() }
     val keyword = searchState.text.toString()
-    // shown 是 (原始下标, 歌曲) 对：过滤只影响可见行，index 恒为完整队列中的真实位置，
-    // 供 playAt/moveUp/moveDown/removeAt 与「正在播放」高亮判断使用，确保搜索态语义正确。
+    // 搜索算法在第 110 轮收敛到全站统一的 searchListMusic：歌名/歌手/专辑名包含匹配 +
+    // 跳字模糊子序列 + 相似度排序（对齐原版 searchListMusic）。相比此前只匹配歌名/歌手，
+    // 现在按专辑名、"周林"搜"周杰伦"式跳字也能命中，与收藏页/歌单详情/榜单/我的列表一致。
+    // 与页面对齐原版的唯一取舍：队列 shown 必须保持完整队列的原始顺序（index 即操作定位），
+    // 所以这里用强算法求出命中集合，再按队列原序过滤，而非直接采用其重排结果——
+    // 若照搬重排顺序，上移/下移/移除与"正在播放"高亮会错位（队列顺序是用户排的，不可打乱）。
     val shown = remember(queue, keyword) {
-        queue.mapIndexed { idx, music -> idx to music }.filter { (_, music) ->
-            keyword.isBlank() || music.name.contains(keyword, ignoreCase = true) ||
-                music.singer.contains(keyword, ignoreCase = true)
+        if (keyword.isBlank()) {
+            queue.mapIndexed { idx, music -> idx to music }
+        } else {
+            val matched = searchListMusic(queue, keyword)
+            val matchedIds = matched.map { it.id }.toSet()
+            queue.mapIndexed { idx, music -> idx to music }.filter { (_, music) -> music.id in matchedIds }
         }
     }
     // 副标题字段由设置开关决定（对齐原版 list.isShowSource / isShowInterval / isShowAlbumName），
@@ -207,6 +215,12 @@ fun PlayQueueScreen(viewModel: PlayQueueViewModel = viewModel()) {
         // 列表滚动上报，供迷你播放条自动隐藏（设置项 common.autoHidePlayBar）
         // listState / saveScroll 已提升到顶栏作用域，供「定位当前播放」按钮共用
         com.lingxu.music.ui.components.ReportScrollForMiniBar(listState)
+        // 搜索词变化时瞬时回到结果顶部：就地过滤若沿用旧滚动位置，用户会看到结果中段甚至空白。
+        // 与收藏页/歌单详情/我的列表三处同款交互（队列页是最后一块遗漏）；瞬时定位避免逐帧滚动
+        // 与过滤重排叠加抖动，天然兼容减弱动效。队列按原序过滤，位置即可见结果顶部。
+        androidx.compose.runtime.LaunchedEffect(keyword) {
+            if (keyword.isNotBlank()) listState.scrollToItem(0)
+        }
         LazyColumn(state = listState, modifier = Modifier.weight(1f)) {
             // key 只用稳定的歌曲 id：带上 index 会在排序/移除后导致整表重组与封面重载。
             // shown 携带原始下标，故 filter 后 index 仍是完整队列中的真实位置。
