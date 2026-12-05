@@ -5,6 +5,13 @@
 聆序是 [洛雪音乐（lx-music-mobile）](https://github.com/lyswhut/lx-music-mobile) v1.9.1 的 Compose 多平台移植版，使用 Kotlin + Jetpack Compose 从零重写 UI 层，功能对齐原版，并带来液态玻璃（Liquid Glass）视觉风格。包名 `com.lingxu.mobile`，当前版本 `1.9.2`。
 
 
+## 本轮执行状态（第一百零九轮 · 评论楼中楼「查看全部回复」假入口改为真展开/收起）
+
+对照上游 `lyswhut/lx-music-mobile` v1.9.4 逐项复核（`CommentFloor.tsx` 对 `comment.reply` 全量递归渲染、无条数截断），发现移植版 `CommentScreen.kt:352-364` 一个明确的低风险 UI/功能缺口：楼中楼回复固定 `take(3)` 只显示前 3 条，其下「查看全部 N 条回复」是一段主色 `Text`，**未挂点击、点击无任何反应**——既看不到第 4 条及以后回复，又是一个看起来可点、实则无响应的误导性入口。本轮改 1 个源码文件（+20/-4）：把该行改为复用全站 `TextActionButton` 的真实展开/收起按钮——默认仍显示前 3 条（避免长回复流撑爆列表），点击展开该评论全部回复、文字切「收起回复」，再点回落；`contentDescription` 随状态播报。纯 UI 局部状态（`remember(comment.reply)` 驱动），不改评论数据/ViewModel/路由/状态管理/播放内核/音源协议/Glass 采样边界，零新增依赖、未升级、未改锁文件；折叠按钮复用全站 48dp 热区、按压缩放、`Role.Button`、减弱动效静帧。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 1m 37s`（48 tasks，29 executed，`compileReleaseKotlin` 实跑通过）。源码与文档 commit 经 REST API git-data 通道推送（git 智能传输持续 502），凭证已清理无泄露。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
+
+---
+
+
 ## 本轮执行状态（第一百零八轮 · 列表内搜索滚动交互统一 + 搜索前位置恢复）
 
 全站列表页的「列表内搜索」此前交互不一致：「我的列表」搜索时会瞬时回顶，而**收藏页、歌单详情、榜单详情**搜索时沿用旧滚动位置，用户会看到过滤结果的中段甚至空白；同时「我的列表」清空搜索后停在结果顶部（第 0 项），丢失了用户在长列表中的搜索前浏览位置（第 106 轮报告明确列为后续建议）。本轮改 4 个源码文件（+39/-4）：`MyListsScreen.kt` 把搜索滚动管理升级为状态机——非搜索态持续记录 `{首个可见项, 行内偏移}` 作为恢复点、进入搜索态瞬时回顶、清空时用恢复点还原；`FavoriteScreen.kt` / `SongListDetailScreen.kt` / `BoardDetailScreen.kt` 统一补 `LaunchedEffect(keyword)` 搜索回顶。全程用 `scrollToItem` 瞬时定位（非 `animateScrollToItem`），避免过滤重排与逐帧滚动叠加抖动，天然兼容减弱动效；纯 UI 层局部状态，不改 ViewModel/数据/路由/状态管理/播放器内核/音源协议/Glass 采样边界，零新增依赖、未升级、未改锁文件。经逐项核对上游 v1.9.3 的歌曲菜单清缓存、歌词时间标签修复、音源导入/删除回退、字体大小、桌面歌词、动态背景、深色隐藏背景等，移植版均已实现，本轮无新的低风险功能缺口；高风险差异（蓝牙歌词/云同步/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/抽屉位置等）按默认策略继续跳过。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 41s`（48 tasks，9 executed，`compileReleaseKotlin` 实跑通过）。源码 commit `f702a80`（经 REST API git-data 通道推送，git 智能传输持续 502；远端/本地 SHA 经双通道校验一致，tree `0f3ace16`）；凭证已清理无泄露。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。

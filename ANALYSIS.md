@@ -1,3 +1,15 @@
+## 第一百零九轮执行状态（评论楼中楼「查看全部回复」假入口改为真展开/收起）
+
+**功能差异定位**：对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `src/screens/Comment/components/CommentFloor.tsx`——它对 `comment.reply` 用 `.map` 全量递归渲染，没有条数截断，也没有「查看全部」入口。移植版 `ui/screens/comment/CommentScreen.kt:352-364` 此前固定 `comment.reply.take(3)` 只显示前 3 条，其下 `if (size > 3)` 的「查看全部 N 条回复」是一段 `Text(..., color = primary)`，**没有 clickable / onClick，点击无任何反应**：既是「第 4 条及以后回复永远看不到」的功能缺口，又是主色样式误导用户以为可点的假入口（交互诚信/可访问性问题）。其余 UI/动效/功能项（主题变量、圆角间距、深浅色、动效降级、加载空态、响应式、长评论折叠、音源四路导入与搜索等）逐项复核均未发现新增低风险缺口。
+
+**改动（1 个源码文件，+20/-4）**：`CommentItem` 楼中楼段新增 `var repliesExpanded by remember(comment.reply) { mutableStateOf(false) }`，`visibleReplies = if (expanded) comment.reply else comment.reply.take(3)`；把假入口 `Text` 换成 `TextActionButton`，文案在「查看全部 N 条回复 / 收起回复」间切换，`contentDescription` 同步，`onClick = { repliesExpanded = !repliesExpanded }`。
+
+**UI / 动效 / 可访问性 / 性能**：复用全站 `TextActionButton`——48dp 命中区、按压缩放（`Motion.press` 0.9）、`indication=null`、`Role.Button` 读屏语义、`LocalReduceMotion` 静帧降级，文字直接切换不叠两层可点区域；颜色沿用 `colorScheme.primary`、字号 `footnote1`、右对齐，深浅色自适应，未新增 theme token；展开只渲染已在内存的 `comment.reply` 更多项，无新增 I/O/协程/重组热点；`remember(comment.reply)` 以内容相等为 key，列表不变时状态稳定。
+
+**假设与待确认**：① 保留「默认 3 条 + 可展开/收起」而非原版「全量渲染、无收起」，是兼顾原版「可看全部」与移动端长列表性能的低风险折中，是否 1:1 去掉截断待真机确认；② 展开态文字直接切换（与主评论/长回复折叠同一做法），未加淡入动画，保守静帧天然兼容减弱动效；③ 沙箱无 GUI，真机点击手感/展开后长列表滚动/深浅色观感/读屏播报未验证；④ 高风险差异（自动主题/蓝牙歌词/云同步/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/抽屉位置/系统文件选择器/状态栏留白）按默认策略维持跳过。
+
+---
+
 ## 第一百零八轮执行状态（列表内搜索滚动交互统一 + 搜索前位置恢复）
 
 **功能差异定位**：逐项核对上游 `lyswhut/lx-music-mobile` v1.9.3（`CHANGELOG.md`、`defaultSetting.ts`、各设置页组件）与移植版，未发现可直接低风险移植的新功能缺口——上游 v1.9.0「歌曲菜单清理缓存」（`SongActionMenu.kt:309` + `MetaCache.clearUrl` + `PlayerRepository.clearMusicUrl`）、v1.9.3「歌词时间标签解析修复」（`LrcParser.kt` 已按百分秒/毫秒处理）、音源导入四路（网络/文件/剪贴板/导出）与删当前音源回退、字体大小、桌面歌词全套、动态背景/深色隐藏背景/S2t/缓存等均已实现。本轮聚焦项目自身待办（第 106 轮后续建议第 3 条）：搜索清空后恢复搜索前滚动位置，以及全站列表页搜索回顶交互一致性。
