@@ -285,13 +285,21 @@ fun PlayerScreen(viewModel: PlayerViewModel = viewModel()) {
                             scaleX = coverScale * breathScale
                             scaleY = coverScale * breathScale
                         }
-                        // 阴影颜色跟随主题：默认黑色阴影在深色背景上完全不可见，
-                        // 封面像「贴」在背景上；深色下改用主色低透明度做「光晕」，浅色保持中性阴影。
+                        // 阴影颜色跟随主题：黑色 spot 阴影在深色背景上完全不可见，封面像「贴」在
+                        // 背景上（注释此前声称「深色下改用主色光晕」，但 spotColor 一直硬编码黑色，
+                        // 属注释与实现不符）。这里让 spot 与 ambient 一样在深色下取主色低透明度光晕，
+                        // 把封面从暗背景里托起来；浅色保持中性黑阴影，老用户观感零突变。
+                        // 只换一个颜色参数，复用作用域内已有的 darkTheme 与主题 token，
+                        // 不触发布局、动画与任何播放逻辑。
                         .shadow(
                             elevation = 14.dp,
                             shape = RoundedCornerShape(CoverCorner),
                             ambientColor = MiuixTheme.colorScheme.primary.copy(alpha = 0.35f),
-                            spotColor = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f),
+                            spotColor = if (darkTheme) {
+                                MiuixTheme.colorScheme.primary.copy(alpha = 0.45f)
+                            } else {
+                                androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f)
+                            },
                         ),
                 )
             }
