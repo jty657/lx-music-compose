@@ -1,4 +1,15 @@
-## 第一百一十一轮：评论折叠省略号次要色对齐原版（本次）
+## 第一百一十二轮：播放页封面阴影深色主题适配（本次）
+
+> 上游 v1.9.4 与移植版功能差异全量比对后，功能层无新增低风险项（设置键差集 19 项均为高风险或等价实现，`togglePlayMethod`≡`playMode`、桌面歌词 position 走独立 prefs，上游各版本修复移植版均已覆盖）。定位到一个客观视觉问题：`PlayerScreen.kt:289` 封面 `spotColor` 一直硬编码黑色，注释却称「深色下用主色光晕」——注释与实现不符，深色下黑斑不可见。本轮改 1 个源码文件（`PlayerScreen.kt` +11/-3），零新增依赖/未升级/未改锁文件，不改布局/动画/播放逻辑/ViewModel/路由/音源协议/Glass 采样边界。
+
+- **功能**：无功能变更；`spotColor` 改为 `if (darkTheme) primary.copy(alpha=0.45f) else Color.Black.copy(alpha=0.55f)`——深色跟随主色光晕、浅色保持中性黑阴影（观感零突变），兑现注释原意。复用作用域内已有的 `darkTheme` 与主题 token。
+- **UI / 动效 / 可访问性 / 性能**：只换阴影颜色参数，不改 elevation/shape/圆角/布局；封面淡入/呼吸/切歌过渡及其 `LocalReduceMotion` 降级保持不变；无新增 I/O/协程/逐帧调度/重组热点；颜色取主题语义色，深浅色自适应。
+- **验证与提交**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 9s`（48 tasks，9 executed，`compileReleaseKotlin` 实跑通过）。
+- **待确认**：深色主题下封面光晕观感、浅色零突变、与动态背景叠加效果待真机验证；`primary` 高饱和主题下光晕若偏亮可下调 spot alpha（后续低风险可调）；高风险差异按默认策略维持跳过。
+
+---
+
+## 第一百一十一轮：评论折叠省略号次要色对齐原版
 
 > 上游 `CommentText.tsx:40` 折叠省略号用次要色 `c-font-label`，移植版主评论/楼中楼折叠态 `……` 沿用正文色（源码注释与第 109 轮报告均列为待确认视觉降级项）。本轮改 1 个源码文件（`CommentScreen.kt` +29/-13），零新增依赖/未升级/未改锁文件，不改折叠阈值/展开逻辑/评论数据/ViewModel/播放内核/音源协议/Glass 采样边界。
 

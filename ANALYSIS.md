@@ -1,3 +1,15 @@
+## 第一百一十二轮执行状态（播放页封面阴影深色主题适配）
+
+**功能差异定位**：对照上游 `lyswhut/lx-music-mobile` v1.9.4 与移植版做全量比对——① 设置键差集 19 项逐项核对：`player.togglePlayMethod` ≡ 移植版 `player.playMode`、`player.playQuality` ≡ `player.quality`、`theme.id` ≡ `common.theme`、`desktopLyric.position.x/y` 走独立 `desktop_lyric` prefs（拖动持久化已实现），其余为前几轮已评估的高风险项（自动主题/抽屉位置/首页横滑/系统文件选择器/状态栏留白/蓝牙歌词/云同步/明暗分设皮肤/逐字歌词/元数据写文件/自动清空已播放列表）；② 上游 CHANGELOG v1.9.0「清理缓存」、v1.9.2~1.9.4 各修复移植版均已覆盖（`MetaCache.invalidateMusic` + SongActionMenu「清除链接缓存」）；③ 音源导入（网络/文件/剪贴板 + 数量上限/9MB 大小/scheme 校验 + 失败就地重试）、音源使用（内置/自定义切换、初始化状态、删当前回退、导出）、搜索（热搜/历史/联想词/强算法/音源 chip）逐项核对无缺口。功能层面无新增低风险项，转而从 UI 视觉找客观问题。
+
+**改动（1 个源码文件，+11/-3）**：`ui/screens/player/PlayerScreen.kt:289` 封面 `Modifier.shadow` 的 `spotColor` 从硬编码 `Color.Black.copy(alpha=0.55f)` 改为 `if (darkTheme) primary.copy(alpha=0.45f) else Color.Black.copy(alpha=0.55f)`。此前注释称「深色下改用主色光晕、浅色保持中性阴影」，但 spotColor 从未跟随主题——黑色 spot 在深色背景下不可见，封面失去立体感；本轮兑现注释原意。`darkTheme`（`:148`）与 `MiuixTheme.colorScheme.primary` 均为作用域内已有变量/token，零新增 import、依赖与 API。
+
+**UI / 动效 / 可访问性 / 性能**：只换一个阴影颜色参数，不改 elevation/shape/圆角/布局边界，不触碰封面淡入、呼吸缩放、切歌过渡（这些动效与 `LocalReduceMotion` 降级保持不变）；不改歌名/歌手/歌词/进度条等任何播放页元素，不改 ViewModel/播放内核/路由/状态管理/音源协议/Glass 采样边界。浅色主题下 spotColor 与改动前逐字一致（观感零突变），深色主题下由不可见的黑斑变为主色光晕。无新增 I/O/协程/逐帧调度/重组热点。零新增依赖、未升级、未改锁文件。
+
+**假设与待确认**：① `primary` 作为深色光晕色沿用 `ambientColor`（`:291`，已用 primary 0.35f）的既有设计语言，两档 alpha（ambient 0.35 / spot 0.45）保持主次层级；② 沙箱无 GUI，深色主题下封面光晕观感、浅色零突变、与动态背景叠加效果未做真机验证；③ `primary` 在极少数高饱和主题下光晕可能偏亮，真机若观感过强可下调 spot alpha（低风险，后续可调）；④ 高风险差异（自动主题/蓝牙歌词/云同步/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/抽屉位置/自动清空已播放列表等）按默认策略维持跳过。
+
+---
+
 ## 第一百一十一轮执行状态（评论折叠省略号次要色对齐原版）
 
 **功能差异定位**：对照上游 `lyswhut/lx-music-mobile` v1.9.4，CHANGELOG 唯一变更是音频卸载设置迁移修复（`migrateSetting.ts` 把 `player.isEnableAudioOffload` 迁移为 false）；移植版 `SettingsRepository` 该键默认 false、DataStore 无旧版残留语义、`LxApp` 启动时下发到 Media3、设置页有完整开关，无需移植。逐项核对设置项、主题/圆角/间距、深浅色、动效降级、加载空态、响应式、列表搜索、音源导入/使用/搜索后，定位到一个明确低风险视觉降级项：`ui/screens/comment/CommentScreen.kt` 主评论 `:323-333` 与楼中楼 `:405-423` 的折叠截断标记 `……` 沿用正文色，而上游 `CommentText.tsx:40` 用 `<Text color={theme['c-font-label']}>……</Text>`（次要/label 色）。移植版源码注释自述"保守沿用正文色，属视觉降级待确认项"，第 109 轮报告后续建议第 2 条亦点名。属纯视觉层级差异，无功能缺失。
