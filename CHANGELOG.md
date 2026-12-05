@@ -4,7 +4,7 @@
 
 - **功能**：`shown` 改为先用 `searchListMusic(queue, keyword)` 求命中集合、再按队列原序输出 `(原始下标, 歌曲)`；补 `LaunchedEffect(keyword) { scrollToItem(0) }` 搜索回顶。队列"按原序、借强算法命中能力"是刻意取舍——index 即上移/下移/移除/播放定位，照搬重排会错位。
 - **UI / 动效 / 可访问性 / 性能**：瞬时回顶（非动画），兼容减弱动效、无布局抖动；`remember(queue, keyword)` 缓存、纯内存过滤零 IO；颜色/字号/热区/读屏语义沿用主题与全站组件，深浅色自适应。
-- **验证与提交**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 11s`（48 tasks，9 executed，`compileReleaseKotlin` 实跑通过）。源码 commit `b63e6a6` 已推送 master（第 1-3 次 502、第 4 次成功，远端/本地 SHA 一致）；云端 Run `47552453153` 已触发。开始时本地落后远端 2 个提交（并发第 109 轮），已先快进同步。
+- **验证与提交**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 11s`（48 tasks，9 executed，`compileReleaseKotlin` 实跑通过）。源码 commit `b63e6a6` 已推送 master（第 1-3 次 502、第 4 次成功，远端/本地 SHA 一致）；云端 Run `47552453153` / `47552764163` 均 `conclusion=success`。开始时本地落后远端 2 个提交（并发第 109 轮），已先快进同步。
 - **待确认**：队列搜索保留原序（非按相关度重排）待真机产品确认；跳字/专辑名命中、搜索回顶、搜索态下队列操作定位、深浅色与减弱动效表现待真机验证；上游 v1.9.4 音频卸载设置迁移无对应语义无需移植；高风险差异按默认策略跳过。
 
 ---
