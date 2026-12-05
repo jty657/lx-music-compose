@@ -177,6 +177,11 @@ fun BoardDetailScreen(
         val saveScroll = LocalSaveScrollLocation.current
         val listState = rememberSavedLazyListState(if (saveScroll) "boardDetail:$source:$bangId" else null)
         com.lingxu.music.ui.components.ReportScrollForMiniBar(listState)
+        // 搜索词变化时瞬时回到结果顶部：就地过滤若沿用旧滚动位置，用户会看到结果中段甚至空白。
+        // 与「我的列表」页搜索交互保持一致；瞬时定位避免逐帧滚动与过滤重排叠加抖动。
+        androidx.compose.runtime.LaunchedEffect(keyword) {
+            if (keyword.isNotBlank()) listState.scrollToItem(0)
+        }
 
         // 下拉刷新（对齐原版 Leaderboard/MusicList.tsx 的 handleRefresh：page=1 重新拉取并替换列表）。
         // 复用歌单广场同一公共组件，零新增依赖；weight 提到外层，LazyColumn 占满容器。

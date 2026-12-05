@@ -294,11 +294,31 @@ fun MyListsScreen(viewModel: MyListsViewModel = viewModel()) {
             )
         } else {
             val listId = openList!!
-            // 搜索词变化后回到列表顶部：就地过滤若沿用旧滚动位置，用户会看到结果中段甚至空白。
-            // 瞬时定位（非动画）避免逐帧滚动与过滤重排叠加造成布局抖动；清空搜索词时不干预，
-            // 保留原「记住列表位置」语义。减弱动效设置下同样无动画，天然一致。
+            // 搜索词变化时管理滚动位置：进入搜索态瞬时回到结果顶部（就地过滤若沿用旧位置，
+            // 用户会看到结果中段甚至空白）；清空搜索后恢复到搜索前的位置，保留用户在长列表
+            // 中的阅读进度——此前清空后停在过滤结果的顶部，等于丢失了原来的浏览位置。
+            // 恢复点只在「非搜索态」持续记录（此时列表是完整的，位置可信）；搜索态不更新，
+            // 清空瞬间用已保存的恢复点还原，避免被过滤结果的顶部位置覆盖。
+            // 瞬时定位（非 animateScrollToItem）避免逐帧滚动与过滤重排叠加抖动；减弱动效
+            // 设置下同样无动画，天然一致。
+            var preSearchScroll by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+            var previousKeyword by remember { mutableStateOf("") }
             androidx.compose.runtime.LaunchedEffect(keyword) {
-                if (keyword.isNotBlank()) listState.scrollToItem(0)
+                if (keyword.isBlank()) {
+                    if (previousKeyword.isNotBlank()) {
+                        // 刚从搜索态清空：用搜索前保存的位置还原，不覆盖恢复点
+                        preSearchScroll?.let { (index, offset) ->
+                            listState.scrollToItem(index, offset)
+                        }
+                    } else {
+                        // 一直处于非搜索态：持续记录完整列表的当前位置作为恢复点
+                        preSearchScroll = listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
+                    }
+                } else {
+                    // 进入/更新搜索态：瞬时回顶，不更新恢复点
+                    listState.scrollToItem(0)
+                }
+                previousKeyword = keyword
             }
             // 搜索框（列表内搜索）
             if (musics.isNotEmpty()) {

@@ -223,6 +223,11 @@ fun SongListDetailScreen(
         val saveScroll = LocalSaveScrollLocation.current
         val listState = rememberSavedLazyListState(if (saveScroll) "songListDetail:$source:$id" else null)
         com.lingxu.music.ui.components.ReportScrollForMiniBar(listState)
+        // 搜索词变化时瞬时回到结果顶部：就地过滤若沿用旧滚动位置，用户会看到结果中段甚至空白。
+        // 与「我的列表」页搜索交互保持一致；瞬时定位避免逐帧滚动与过滤重排叠加抖动。
+        androidx.compose.runtime.LaunchedEffect(keyword) {
+            if (keyword.isNotBlank()) listState.scrollToItem(0)
+        }
 
         LazyColumn(
             state = listState,
