@@ -5,7 +5,13 @@
 聆序是 [洛雪音乐（lx-music-mobile）](https://github.com/lyswhut/lx-music-mobile) v1.9.1 的 Compose 多平台移植版，使用 Kotlin + Jetpack Compose 从零重写 UI 层，功能对齐原版，并带来液态玻璃（Liquid Glass）视觉风格。包名 `com.lingxu.mobile`，当前版本 `1.9.2`。
 
 
-## 本轮执行状态（第一百零七轮 · 歌曲操作菜单图标辨识度统一：消除相邻操作同图标）
+## 本轮执行状态（第一百零八轮 · 列表内搜索滚动交互统一 + 搜索前位置恢复）
+
+全站列表页的「列表内搜索」此前交互不一致：「我的列表」搜索时会瞬时回顶，而**收藏页、歌单详情、榜单详情**搜索时沿用旧滚动位置，用户会看到过滤结果的中段甚至空白；同时「我的列表」清空搜索后停在结果顶部（第 0 项），丢失了用户在长列表中的搜索前浏览位置（第 106 轮报告明确列为后续建议）。本轮改 4 个源码文件（+39/-4）：`MyListsScreen.kt` 把搜索滚动管理升级为状态机——非搜索态持续记录 `{首个可见项, 行内偏移}` 作为恢复点、进入搜索态瞬时回顶、清空时用恢复点还原；`FavoriteScreen.kt` / `SongListDetailScreen.kt` / `BoardDetailScreen.kt` 统一补 `LaunchedEffect(keyword)` 搜索回顶。全程用 `scrollToItem` 瞬时定位（非 `animateScrollToItem`），避免过滤重排与逐帧滚动叠加抖动，天然兼容减弱动效；纯 UI 层局部状态，不改 ViewModel/数据/路由/状态管理/播放器内核/音源协议/Glass 采样边界，零新增依赖、未升级、未改锁文件。经逐项核对上游 v1.9.3 的歌曲菜单清缓存、歌词时间标签修复、音源导入/删除回退、字体大小、桌面歌词、动态背景、深色隐藏背景等，移植版均已实现，本轮无新的低风险功能缺口；高风险差异（蓝牙歌词/云同步/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/抽屉位置等）按默认策略继续跳过。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 41s`（48 tasks，9 executed，`compileReleaseKotlin` 实跑通过）。源码 commit `f702a80`（经 REST API git-data 通道推送，git 智能传输持续 502；远端/本地 SHA 经双通道校验一致，tree `0f3ace16`）；凭证已清理无泄露。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
+
+---
+
+## 上一轮执行状态（第一百零七轮 · 歌曲操作菜单图标辨识度统一：消除相邻操作同图标）
 
 `SongActionMenu` 的「下一首播放」与「加入播放队列」此前共用 `MiuixIcons.Playlist`、「移动到其它列表」与「调整位置」共用 `MiuixIcons.Layers`——两组相邻操作图标完全相同，用户无法靠图标区分，只能逐字读文案。本轮改 1 个源码文件（`SongActionMenu.kt` +8/-2）：「加入播放队列」改用 `MiuixIcons.Add`（添加语义，与「添加到我的列表」的 `AddFolder` 同族）、「调整位置」改用 `MiuixIcons.MoveFile`（列表内挪动语义）；「下一首播放」保留 `Playlist`（队列位置）、「移动到其它列表」保留 `Layers`（跨列表），两组相邻操作图标各不相同。零新增依赖（两个图标均来自项目已有的 Miuix icons 0.9.3）、未升级、未改锁文件，不改 ViewModel/播放/持久化/路由/状态管理/播放器内核/音源协议/Glass 采样边界，也不改任何交互回调与动画——纯图标资源替换 + 注释。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 1m 36s`（48 tasks，8 executed，`compileReleaseKotlin` 实跑通过）；源码 commit `feaa919` 已推送 master（第 1 次 502、第 2 次成功，远端 SHA 经 git 与 API 双通道校验一致），凭证已清理无泄露；云端「Build APK」Run `47418699649`（#282，head `feaa919`）`conclusion=success`（约 4 分钟）。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
 

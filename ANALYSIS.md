@@ -1,3 +1,19 @@
+## 第一百零八轮执行状态（列表内搜索滚动交互统一 + 搜索前位置恢复）
+
+**功能差异定位**：逐项核对上游 `lyswhut/lx-music-mobile` v1.9.3（`CHANGELOG.md`、`defaultSetting.ts`、各设置页组件）与移植版，未发现可直接低风险移植的新功能缺口——上游 v1.9.0「歌曲菜单清理缓存」（`SongActionMenu.kt:309` + `MetaCache.clearUrl` + `PlayerRepository.clearMusicUrl`）、v1.9.3「歌词时间标签解析修复」（`LrcParser.kt` 已按百分秒/毫秒处理）、音源导入四路（网络/文件/剪贴板/导出）与删当前音源回退、字体大小、桌面歌词全套、动态背景/深色隐藏背景/S2t/缓存等均已实现。本轮聚焦项目自身待办（第 106 轮后续建议第 3 条）：搜索清空后恢复搜索前滚动位置，以及全站列表页搜索回顶交互一致性。
+
+**改动（4 个源码文件，+39/-4）**：
+- `MyListsScreen.kt`（+24/-4）：搜索滚动管理升级为状态机，用 `preSearchScroll`（`Pair<Int,Int>?`）记录恢复点、`previousKeyword` 识别「刚清空」：非搜索态持续记录完整列表位置、进入搜索态 `scrollToItem(0)`、清空时还原恢复点。
+- `FavoriteScreen.kt` / `SongListDetailScreen.kt` / `BoardDetailScreen.kt`（各 +5）：在各 `rememberSavedLazyListState` 后补 `LaunchedEffect(keyword) { if (keyword.isNotBlank()) listState.scrollToItem(0) }`，与「我的列表」搜索回顶一致。
+
+**UI / 动效 / 可访问性 / 性能**：滚动定位统一用瞬时 `scrollToItem`，不用 `animateScrollToItem`——过滤会同步改变列表项数与内容，逐帧滚动与 `animateListItem()` 增删/位移动画叠加会抖动，瞬时定位天然满足「减弱动效」静帧要求；恢复点只存两个 Int，无 I/O、无新协程、无重组热点；不改 theme token/圆角/间距/颜色，`LaunchedEffect` 仅在关键词变化时执行；不改热区/读屏语义；零新增依赖、未升级、未改锁文件，不改 ViewModel/播放/持久化/路由/状态管理/播放器内核/音源协议/Glass 采样边界。
+
+**假设与待确认**：以「我的列表」现有回顶为交互基准补齐三页，属一致性补齐而非原版新功能；恢复点随 Composable 存活，切歌单场景（搜索框被清空）是否需重置恢复点待真机确认；真机滚动手感与深浅色/减弱动效表现未验证（沙箱无 GUI）；高风险差异（蓝牙歌词/云同步/自动主题/元数据写文件/逐字歌词/明暗分设皮肤/首页横滑/抽屉位置/系统文件选择器/协议弹窗）按默认策略维持跳过。
+
+**验证与提交**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 41s`（48 tasks，9 executed，`compileReleaseKotlin` 实跑通过）。git 智能传输持续 502（8 次重试均失败），改用 REST API git-data 通道（blob/tree/commit/ref）推送；因 API 将 author date 时区规范化为 UTC，API 生成 commit SHA `f702a80` 与本地 `106390d` 不同，已通过重建原始 commit 对象使本地精确对齐远端 `f702a80`（tree `0f3ace16` 一致），远端/本地 SHA 双通道校验一致；凭证已清理、无泄露。
+
+---
+
 ## 第一百零七轮执行状态（歌曲操作菜单图标辨识度统一）
 
 **功能差异定位**：`ui/components/SongActionMenu.kt` 是全站 8 个页面共用的歌曲长按菜单。静态梳理发现两组相邻操作共用同一图标：「下一首播放」（`:191`）与「加入播放队列」（`:195`）都用 `MiuixIcons.Playlist`；「移动到其它列表」（`:273`）与「调整位置」（`:284`）都用 `MiuixIcons.Layers`。图标是菜单项的首要视觉锚点，同图标让相邻操作无法靠图形区分，只能逐字读文案——属视觉层级/辨识度问题，且与本菜单其它项「一项一图标」的既有语言不一致（播放=Play、复制=Copy、详情=Link、评论=Messages、分享=Share、清除缓存=Reset 等）。原版 ListMenu 为纯文字菜单、不带图标，故这些图标是移植版自主设计，本轮做的是**内部一致性收敛**，不涉及与原版逐项对齐。
