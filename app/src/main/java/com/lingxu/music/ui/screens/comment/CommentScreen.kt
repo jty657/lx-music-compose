@@ -351,15 +351,31 @@ private fun CommentItem(
             // 楼中楼回复
             if (comment.reply.isNotEmpty()) {
                 Spacer(Modifier.size(8.dp))
-                comment.reply.take(3).forEach { reply ->
+                // 原版 CommentFloor 对 comment.reply 全量递归渲染，没有条数截断。
+                // 移植版此前固定 take(3)，下方「查看全部 N 条回复」只是一段主色 Text，
+                // 点击没有任何效果——既是「看不到第 4 条及以后回复」的功能缺口，
+                // 又是一个看起来可点、实则无响应的误导性 UI。这里把它升级为真正的
+                // 展开/收起按钮：默认仍只显示前 3 条（避免长回复流撑爆列表），
+                // 点击后展开全部，再点收起。纯 UI 局部状态，不改评论数据、
+                // ViewModel 与播放内核；复用全站 TextActionButton 获得 48dp 热区、
+                // 按压缩放、Role.Button 读屏语义与减弱动效静帧，文字直接切换不叠层。
+                var repliesExpanded by remember(comment.reply) { mutableStateOf(false) }
+                val visibleReplies = if (repliesExpanded) comment.reply else comment.reply.take(3)
+                visibleReplies.forEach { reply ->
                     ReplyItem(reply)
                 }
                 if (comment.reply.size > 3) {
-                    Text(
-                        "查看全部 ${comment.reply.size} 条回复",
+                    TextActionButton(
+                        text = if (repliesExpanded) "收起回复" else "查看全部 ${comment.reply.size} 条回复",
+                        onClick = { repliesExpanded = !repliesExpanded },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics {
+                                contentDescription = if (repliesExpanded) "收起回复" else "查看全部 ${comment.reply.size} 条回复"
+                            },
                         fontSize = MiuixTheme.textStyles.footnote1.fontSize,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.End,
                         color = MiuixTheme.colorScheme.primary,
-                        modifier = Modifier.padding(top = 4.dp),
                     )
                 }
             }
