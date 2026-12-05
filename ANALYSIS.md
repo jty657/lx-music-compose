@@ -1,3 +1,15 @@
+## 第一百一十轮执行状态（播放队列搜索统一全站强算法 + 搜索回顶）
+
+**功能差异定位**：对照上游 `lyswhut/lx-music-mobile` v1.9.4 与移植版全站列表搜索交互：播放队列是最后一个补了搜索框的列表页（`PlayQueueScreen.kt:89-103`），但 `shown` 过滤仍是"仅歌名/歌手 `contains`"的简单匹配；而收藏页/歌单详情/榜单详情/我的列表四页在第 104/106/108 轮已统一到公共 `ui/components/ListSearch.kt:searchListMusic`（对齐原版 `listAction.ts:76-113`：歌名/歌手/专辑名分组包含 + 跳字子序列模糊 + 相似度排序）。用户按专辑名、或用"周林"命中"周杰伦"式跳字搜索时，队列页是全站唯一搜不到的入口。上游 v1.9.4 相比 v1.9.3 仅 `d0e74cf`（`defaultSetting.ts` version 2.1→2.2，音频卸载设置迁移内部逻辑），移植版 JSON 持久化无对应语义，无需移植。其余项逐项复核无新增低风险缺口。
+
+**改动（1 个源码文件，+20/-6）**：`PlayQueueScreen.kt` 新增 `import searchListMusic`；`shown` 改为：关键词空 → 原样 `mapIndexed`；非空 → `searchListMusic(queue, keyword)` 求命中集合（取 id Set），再按队列原序过滤出 `(原始下标, 歌曲)` 对；在 `LazyColumn` 前补 `LaunchedEffect(keyword) { if (keyword.isNotBlank()) listState.scrollToItem(0) }`。
+
+**UI / 动效 / 可访问性 / 性能**：关键取舍——其它列表直接用 `searchListMusic` 的重排结果，队列因 `shown` 携带的原始 index 即操作定位（上移/下移/移除/播放/高亮），不能重排，故用"强算法判命中 + 原序输出"折中，既获得专辑名/跳字命中能力，又保证队列操作不错位。回顶用瞬时 `scrollToItem`（非 `animateScrollToItem`），避免逐帧滚动与过滤重排叠加抖动，天然兼容减弱动效；`remember(queue, keyword)` 缓存、纯内存过滤零 IO；不改主题 token/颜色/热区/读屏语义，深浅色自适应；零新增依赖、未改锁文件、不改 ViewModel/播放/持久化/路由/状态管理/音源协议/Glass 采样边界，小步可回滚。
+
+**假设与待确认**：① 队列歌曲 `id` 唯一（既有 `LazyColumn` key 与队列去重已依赖此假设）；② "按原序过滤"是刻意取舍（保用户排序与 index 定位），若期望按相关度重排需另行评估 index 定位改造（大改，本轮不做）；③ 沙箱无 GUI，真机跳字/专辑名命中、搜索回顶、搜索态下队列操作定位、深浅色与减弱动效表现未验证；④ 高风险差异（自动主题/蓝牙歌词/云同步/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/抽屉位置等）按默认策略维持跳过。
+
+---
+
 ## 第一百零九轮执行状态（评论楼中楼「查看全部回复」假入口改为真展开/收起）
 
 **功能差异定位**：对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `src/screens/Comment/components/CommentFloor.tsx`——它对 `comment.reply` 用 `.map` 全量递归渲染，没有条数截断，也没有「查看全部」入口。移植版 `ui/screens/comment/CommentScreen.kt:352-364` 此前固定 `comment.reply.take(3)` 只显示前 3 条，其下 `if (size > 3)` 的「查看全部 N 条回复」是一段 `Text(..., color = primary)`，**没有 clickable / onClick，点击无任何反应**：既是「第 4 条及以后回复永远看不到」的功能缺口，又是主色样式误导用户以为可点的假入口（交互诚信/可访问性问题）。其余 UI/动效/功能项（主题变量、圆角间距、深浅色、动效降级、加载空态、响应式、长评论折叠、音源四路导入与搜索等）逐项复核均未发现新增低风险缺口。
