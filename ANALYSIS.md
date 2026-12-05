@@ -1,3 +1,15 @@
+## 第一百一十一轮执行状态（评论折叠省略号次要色对齐原版）
+
+**功能差异定位**：对照上游 `lyswhut/lx-music-mobile` v1.9.4，CHANGELOG 唯一变更是音频卸载设置迁移修复（`migrateSetting.ts` 把 `player.isEnableAudioOffload` 迁移为 false）；移植版 `SettingsRepository` 该键默认 false、DataStore 无旧版残留语义、`LxApp` 启动时下发到 Media3、设置页有完整开关，无需移植。逐项核对设置项、主题/圆角/间距、深浅色、动效降级、加载空态、响应式、列表搜索、音源导入/使用/搜索后，定位到一个明确低风险视觉降级项：`ui/screens/comment/CommentScreen.kt` 主评论 `:323-333` 与楼中楼 `:405-423` 的折叠截断标记 `……` 沿用正文色，而上游 `CommentText.tsx:40` 用 `<Text color={theme['c-font-label']}>……</Text>`（次要/label 色）。移植版源码注释自述"保守沿用正文色，属视觉降级待确认项"，第 109 轮报告后续建议第 2 条亦点名。属纯视觉层级差异，无功能缺失。
+
+**改动（1 个源码文件，+29/-13）**：新增 4 个 Compose 基础 import（`AnnotatedString`/`SpanStyle`/`buildAnnotatedString`/`withStyle`）。主评论把 `if (foldIndex>0 && !expanded) text.substring(0,foldIndex)+"……" else text` 改为局部 `foldedText: AnnotatedString`——折叠态用 `buildAnnotatedString { append(正文); withStyle(SpanStyle(onSurfaceVariantSummary)) { append("……") } }`，展开态 `AnnotatedString(comment.text)`；`Text(foldedText, fontSize=body1, color=onSurface)`。楼中楼把 `buildString` 换成 `buildAnnotatedString`，折叠态正文后 `withStyle(SpanStyle(onSurfaceVariantSummary.copy(alpha=0.65f))) { append("……") }`，展开态 `append(reply.text)`；`maxLines`/`overflow` 原样。Miuix 0.9.3 `Text(AnnotatedString)` 重载经 javap 核验支持 `text/color/fontSize/maxLines/overflow`。
+
+**UI / 动效 / 可访问性 / 性能**：仅文本 span 着色，不动折叠阈值、展开状态机、字号/行高/换行、评论数据与 ViewModel；不新增动画、不触发布局、无逐帧调度，天然兼容减弱动效。颜色取 `MiuixTheme.colorScheme.onSurfaceVariantSummary`（主评论对齐 `c-font-label`；楼中楼整行已是次要色，省略号 ×0.65 alpha 再淡一档区分层级），深浅色自适应，无硬编码色值。大字号下换行/行数限制与改动前一致；展开/收起按钮读屏语义不变。`buildAnnotatedString` 仅在折叠态构建极小 span 对象，无新增 I/O/协程/重组热点。
+
+**假设与待确认**：① `c-font-label` 映射到 Miuix `onSurfaceVariantSummary`（项目里该 token 已承担次要/label 文本色职责）；② 楼中楼省略号 0.65 alpha 是为在"整行已次要色"前提下保留层级差异的保守调整，真机观感偏淡可再调；③ 沙箱无 GUI，真机省略号颜色、深浅色观感、读屏表现未验证；④ `player.isAutoCleanPlayedList`（随机播放清空已播放列表）依赖 RN playedList 状态机，移植版随机播放走 Media3 `shuffleModeEnabled`、无对应集合，无法低风险移植，按默认策略跳过；⑤ 其余高风险差异（自动主题/蓝牙歌词/云同步/逐字歌词/明暗分设皮肤/首页横滑/抽屉位置等）维持跳过。
+
+---
+
 ## 第一百一十轮执行状态（播放队列搜索统一全站强算法 + 搜索回顶）
 
 **功能差异定位**：对照上游 `lyswhut/lx-music-mobile` v1.9.4 与移植版全站列表搜索交互：播放队列是最后一个补了搜索框的列表页（`PlayQueueScreen.kt:89-103`），但 `shown` 过滤仍是"仅歌名/歌手 `contains`"的简单匹配；而收藏页/歌单详情/榜单详情/我的列表四页在第 104/106/108 轮已统一到公共 `ui/components/ListSearch.kt:searchListMusic`（对齐原版 `listAction.ts:76-113`：歌名/歌手/专辑名分组包含 + 跳字子序列模糊 + 相似度排序）。用户按专辑名、或用"周林"命中"周杰伦"式跳字搜索时，队列页是全站唯一搜不到的入口。上游 v1.9.4 相比 v1.9.3 仅 `d0e74cf`（`defaultSetting.ts` version 2.1→2.2，音频卸载设置迁移内部逻辑），移植版 JSON 持久化无对应语义，无需移植。其余项逐项复核无新增低风险缺口。

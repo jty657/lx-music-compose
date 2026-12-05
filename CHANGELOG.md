@@ -1,4 +1,15 @@
-## 第一百一十轮：播放队列搜索统一全站强算法 + 搜索回顶（本次）
+## 第一百一十一轮：评论折叠省略号次要色对齐原版（本次）
+
+> 上游 `CommentText.tsx:40` 折叠省略号用次要色 `c-font-label`，移植版主评论/楼中楼折叠态 `……` 沿用正文色（源码注释与第 109 轮报告均列为待确认视觉降级项）。本轮改 1 个源码文件（`CommentScreen.kt` +29/-13），零新增依赖/未升级/未改锁文件，不改折叠阈值/展开逻辑/评论数据/ViewModel/播放内核/音源协议/Glass 采样边界。
+
+- **功能**：无功能变更；仅把折叠截断标记 `……` 从正文色改为次要色，给"此处被截断"视觉提示。主评论用 `buildAnnotatedString` + `withStyle(SpanStyle(onSurfaceVariantSummary))` 仅给省略号换色；楼中楼整行已是次要色，省略号再淡一档（×0.65 alpha）区分层级。
+- **UI / 动效 / 可访问性 / 性能**：纯文本 span 着色，不改字号/行高/换行/行数限制，大字号表现与改动前一致；不新增动画、不触发布局、无逐帧调度，兼容减弱动效；颜色取主题语义色，深浅色自适应；展开/收起按钮读屏语义不变；`buildAnnotatedString` 仅折叠态构建极小对象，无 I/O/协程/重组热点。
+- **验证与提交**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 1m 59s`（48 tasks，9 executed，`compileReleaseKotlin` 实跑通过）。
+- **待确认**：`c-font-label` → `onSurfaceVariantSummary` 的 token 映射、楼中楼 0.65 alpha 淡档待真机观感确认；真机省略号颜色/深浅色/读屏未验证；上游 v1.9.4 音频卸载迁移修复移植版无需移植；`isAutoCleanPlayedList` 依赖 RN playedList 状态机无法低风险移植，按默认策略跳过；其余高风险差异维持跳过。
+
+---
+
+## 第一百一十轮：播放队列搜索统一全站强算法 + 搜索回顶
 
 > 播放队列是最后补搜索框的列表页，但搜索仍是仅歌名/歌手 `contains` 的简单匹配，而其余四页已统一到 `searchListMusic`（专辑名/跳字模糊/相似度）。本轮改 1 个源码文件（`PlayQueueScreen.kt` +20/-6），零新增依赖/未升级/未改锁文件，不改 ViewModel/队列数据/播放逻辑/路由/状态管理/音源协议/Glass 采样边界。
 

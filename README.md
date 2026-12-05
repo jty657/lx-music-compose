@@ -5,7 +5,13 @@
 聆序是 [洛雪音乐（lx-music-mobile）](https://github.com/lyswhut/lx-music-mobile) v1.9.1 的 Compose 多平台移植版，使用 Kotlin + Jetpack Compose 从零重写 UI 层，功能对齐原版，并带来液态玻璃（Liquid Glass）视觉风格。包名 `com.lingxu.mobile`，当前版本 `1.9.2`。
 
 
-## 本轮执行状态（第一百一十轮 · 播放队列搜索统一全站强算法 + 搜索回顶）
+## 本轮执行状态（第一百一十一轮 · 评论折叠省略号次要色对齐原版）
+
+逐项核对上游 `lyswhut/lx-music-mobile` v1.9.4（唯一变更是音频卸载设置迁移，移植版 DataStore 默认 false、无残留语义，无需移植）与移植版后，定位到一个明确、低风险的视觉降级项：`ui/screens/comment/CommentScreen.kt` 的主评论（`:323-333`）与楼中楼回复（`:405-423`）折叠态截断标记 `……` 沿用正文色，而上游 `CommentText.tsx:40` 用次要色 `theme['c-font-label']`——"此处被截断"缺少视觉提示、与原版观感有可见差异（源码注释与第 109 轮报告均点名为待确认项）。本轮改 1 个源码文件（+29/-13）：主评论用 `buildAnnotatedString` + `withStyle(SpanStyle(onSurfaceVariantSummary))` 仅给 `……` 换次要色；楼中楼整行本就是次要色，省略号再淡一档（×0.65 alpha）区分层级。仅影响文本 span 着色，不改折叠阈值、展开逻辑、字号/行高/换行、评论数据、ViewModel、路由、播放内核、音源协议、Glass 采样边界，零新增依赖、未升级、未改锁文件；颜色取主题语义色，深浅色自适应。`isAutoCleanPlayedList`（随机播放清空已播放列表）依赖 RN playedList 状态机，移植版随机播放走 Media3 shuffleModeEnabled、无对应集合，无法低风险移植，按默认策略跳过。`python3 scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 1m 59s`（48 tasks，9 executed，`compileReleaseKotlin` 实跑通过）。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
+
+---
+
+## 上一轮执行状态（第一百一十轮 · 播放队列搜索统一全站强算法 + 搜索回顶）
 
 播放队列是最后一个补了搜索框的列表页，但搜索过滤仍是"仅歌名/歌手 `contains`"的简单匹配，而收藏页/歌单详情/榜单详情/我的列表四页已统一到公共强算法 `searchListMusic`（歌名/歌手/专辑名包含 + 跳字模糊子序列 + 相似度排序，对齐原版 `listAction.ts`）——队列里按专辑名或用跳字搜索时，全站其它列表能命中、唯独队列搜不到。本轮改 1 个源码文件（+20/-6）：`PlayQueueScreen.kt` 的 `shown` 改为先用 `searchListMusic(queue, keyword)` 求命中集合、再按队列**原序**输出 `(原始下标, 歌曲)` 对——这是本页相对其它列表的唯一取舍：队列顺序是用户排的、index 即上移/下移/移除/播放定位，若照搬重排结果会错位，故只借强算法的命中能力、不打乱顺序；同时补 `LaunchedEffect(keyword) { scrollToItem(0) }` 搜索回顶，与全站三页一致（队列是最后一块遗漏）。`remember(queue, keyword)` 缓存、纯内存过滤零 IO；不改 ViewModel/队列数据/播放逻辑/路由/状态管理/音源协议/Glass 采样边界，零新增依赖、未升级、未改锁文件。核对上游 v1.9.4 仅一个设置迁移内部修复（`defaultSetting.ts` version 2.1→2.2，音频卸载），移植版 JSON 持久化无对应语义、无需移植；高风险差异按默认策略继续跳过。`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 11s`（48 tasks，9 executed，`compileReleaseKotlin` 实跑通过）。源码 commit `b63e6a6` 已推送 master（第 1-3 次 502、第 4 次成功，远端/本地 SHA 一致）；云端 Run `47552453153` / `47552764163` 均 `conclusion=success`。本轮开始时本地落后远端 2 个提交（并发第 109 轮），已先快进同步，未覆盖他人工作；凭证已清理无泄露。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
 
