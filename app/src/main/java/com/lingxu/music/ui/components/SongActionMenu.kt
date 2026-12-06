@@ -114,11 +114,28 @@ fun SongActionMenu(
     // 成功后立即把当前歌曲写进去，省去退出到「我的列表」再手动新建的两步操作。
     var showCreateList by remember { mutableStateOf(false) }
     var newListName by remember { mutableStateOf("") }
+    // 对齐原版 CreateUserList.tsx：新建歌单同名时先二次确认（list_duplicate_tip），
+    // 与「我的列表」页新建入口同一语义。null = 无待确认项。
+    var pendingCreateName by remember { mutableStateOf<String?>(null) }
     // 两阶段关闭：直接同时弹「菜单」与「提示」两个 Dialog 会让遮罩叠两层、
     // 关一个开一个时闪烁。这里先关菜单，等 GlassDialog 的退出动画走完（约 120ms）
     // 再弹提示；提示关闭即回调 onDismiss。用 150ms 略长于退出动画，保证不重叠。
     var tip by remember { mutableStateOf<String?>(null) }
     var menuVisible by remember { mutableStateOf(true) }
+    // 新建歌单并写入当前歌曲的实际落盘逻辑；直接创建与「同名继续创建」两条路径共用，
+    // 保证确认前后行为完全一致，不重复协程代码。仅复用既有 repository，零新增依赖。
+    fun doCreateAndAdd(name: String) {
+        showCreateList = false
+        scope.launch {
+            val ok = runCatching {
+                val list = app.myListsRepository.create(name)
+                val location = app.settings.addMusicLocation.first()
+                app.myListsRepository.addMusics(list.id, listOf(music), location)
+            }.isSuccess
+            kotlinx.coroutines.delay(150)
+            tip = if (ok) "已新建「$name」并添加歌曲" else "创建失败，请稍后重试"
+        }
+    }
     val isLocal = music.source == SourceConst.LOCAL
     val disliked = remember(music.id) { runCatching { app.dislikeRepository.isDisliked(music) }.getOrDefault(false) }
     // 是否已缓存播放链接：决定「清除链接缓存」是否可用。
@@ -487,18 +504,37 @@ fun SongActionMenu(
                     Button(onClick = {
                         val name = newListName.trim()
                         if (name.isNotBlank()) {
-                            showCreateList = false
-                            scope.launch {
-                                val ok = runCatching {
-                                    val list = app.myListsRepository.create(name)
-                                    val location = app.settings.addMusicLocation.first()
-                                    app.myListsRepository.addMusics(list.id, listOf(music), location)
-                                }.isSuccess
-                                kotlinx.coroutines.delay(150)
-                                tip = if (ok) "已新建「$name」并添加歌曲" else "创建失败，请稍后重试"
+                            // 对齐原版 CreateUserList：同名先二次确认，非同名走原路径零突变。
+                            if (lists.any { it.name == name }) {
+                                showCreateList = false
+                                pendingCreateName = name
+                            } else {
+                                doCreateAndAdd(name)
                             }
                         }
                     }) { Text("创建并添加") }
+                }
+            }
+        }
+    }
+
+    // 同名确认弹窗（对齐原版 CreateUserList.tsx 的 confirmDialog + list_duplicate_tip）。
+    // 位于新建弹窗之后：点「创建并添加」时先关 showCreateList 再置 pendingCreateName，
+    // 避免两层 Dialog 叠加。确认后走同一 doCreateAndAdd，取消则什么都不做。
+    pendingCreateName?.let { name ->
+        GlassDialog(onDismissRequest = { pendingCreateName = null; onDismiss() }) {
+            Column(Modifier.padding(horizontal = 4.dp)) {
+                Text("同名列表", fontSize = MiuixTheme.textStyles.title1.fontSize)
+                Spacer(Modifier.size(12.dp))
+                Text("已存在同名列表「${name}」，是否继续创建并添加？", fontSize = MiuixTheme.textStyles.body1.fontSize)
+                Spacer(Modifier.size(16.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    Button(onClick = { pendingCreateName = null; onDismiss() }) { Text("取消") }
+                    Spacer(Modifier.size(8.dp))
+                    Button(onClick = {
+                        pendingCreateName = null
+                        doCreateAndAdd(name)
+                    }) { Text("继续创建") }
                 }
             }
         }

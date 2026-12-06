@@ -7,6 +7,15 @@
 - **UI/动效/可访问性/性能**：文案长度变化均在单行标题/开关内，不触发布局重排；字号/颜色/间距/动画参数/交互回调一律不变；减弱动效静帧、48dp 热区、读屏语义等全站约定零改动；无新协程/新 I/O，性能影响可忽略。
 - **验证**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 2m 26s`（48 tasks，29 executed，`compileReleaseKotlin` 实跑通过），增量复核退出码 0，`app-release.apk` 19.7MB；编译警告均为既有（引擎/解析器 deprecation，与本轮无关）。
 - **待确认**：网络导入占位符保留示例 URL（比上游通用提示更能提示格式）、音源卡「更新提示」短标签保留（上游长标签会撑破行内开关布局，已由读屏语义补完整）——两项为有意本地化取舍，真机观感未验证；上游 v1.9.4 其余高风险差异（简繁转换 opencc 重依赖、蓝牙歌词、云同步等）按默认策略继续跳过。
+## 第一百一十四轮：全站新建歌单同名确认补齐（本次）
+
+> 承接上一轮《我的列表 → 新建》的同名确认，本轮对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `CreateUserList.tsx:39-42`（任何入口新建歌单，trim 后与 `listState.userList` 同名时 `confirmDialog(list_duplicate_tip)`，取消则不创建）与 `zh-cn.json:61`，定位到两个遗漏入口：`SongActionMenu.kt`「添加到我的列表 → 新建歌单并添加」与 `PlayerScreen.kt` `AddToListDialog`「新建歌单并添加」此前无条件 `create(name)`，同名静默生成重复歌单。两处对称实现（共 +91/-18），零新增依赖/import、未升级、未改锁文件，不改 ViewModel/仓库/路由/状态管理/播放内核/音源协议/Glass 采样边界。
+
+- **功能**：两处入口 trim 后非空且与现有歌单同名 → 先关新建弹窗、弹二次确认「已存在同名列表「X」，是否继续创建并添加？」；取消/外部点击 → 不创建且调用 `onDismiss()` 清空宿主状态；继续创建 → 走共用 `doCreateAndAdd()`（创建同名歌单并写入当前歌曲）；非同名保持原路径、老用户零突变。与原版"确认后仍创建"语义一致。
+- **正确性修正**：过程中发现确认弹窗取消路径初版未调用 `onDismiss()`，会因主菜单已关闭（`menuVisible`/`listVisible=false`）导致宿主 `actionTarget`/`showAddToList` 无法清空、弹窗无法再次打开；最终版补齐 `onDismiss()`，与原「取消新建」行为一致。
+- **UI / 动效 / 可访问性 / 性能**：复用全站 `GlassDialog`/`Button`，语义色深浅自适应、无硬编码色；无新增动画，先关 `showCreateList` 再置 `pendingCreateName` 避免两层 Dialog 叠加闪烁；抽出 `doCreateAndAdd()` 局部函数消除重复协程代码、保证确认前后落盘一致；按钮沿用读屏语义/48dp 热区，文案含列表名可播报；纯 UI 局部状态 + 一次内存列表名比较（零 I/O），不新增协程/监听器/逐帧调度。
+- **验证**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）修复前后各一次均 `BUILD SUCCESSFUL`（最终 `1m 28s`，48 tasks，8 executed，`compileReleaseKotlin` 实跑通过），退出码 0。
+- **待确认**：真机两处确认弹窗观感、连点"继续创建"落盘结果、深色/读屏表现未验证；高风险差异按默认策略维持跳过。
 
 ---
 

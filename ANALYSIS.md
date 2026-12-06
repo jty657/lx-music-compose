@@ -34,6 +34,21 @@
 ---
 
 ## 第一百一十三轮执行状态（新建歌单同名二次确认）
+## 第一百一十四轮执行状态（全站新建歌单同名确认补齐）
+
+**功能差异定位**：承接上一轮为《我的列表 → 新建》补上的同名二次确认，本轮对照上游 `lyswhut/lx-music-mobile` v1.9.4 逐项复核（唯一变更 `d0e74cf` 音频卸载设置迁移移植版无需移植），功能层已高度对齐；转而从 `reports/round113/07_recommendations.md` 明确列出的"如需全站一致可后续单独评估"候选中，锁定两个遗漏入口——上游 `CreateUserList.tsx:39-42` 的 `handleSubmitEditing` 对**任何入口**新建歌单都做同名确认（trim 后非空且与 `listState.userList` 同名时 `confirmDialog({ message: t('list_duplicate_tip') })`，取消则不创建；`zh-cn.json:61` = "已存在同名列表，是否继续创建？"），而移植版 `ui/components/SongActionMenu.kt`「添加到我的列表 → 新建歌单并添加」与 `ui/screens/player/PlayerScreen.kt` `AddToListDialog`「新建歌单并添加」此前无条件 `create(name)`，同名时静默生成第二个同名歌单，与"我的列表"新建入口体验不一致。
+
+**改动（2 个源码文件，对称实现，共 +91/-18）**：两处各新增局部状态 `pendingCreateName: String?`（null=无待确认）+ 同名分流（trim 后非空 → `lists.any { it.name == name }` 判重 → 同名先关 `showCreateList` 再置 `pendingCreateName`、非同名走 `doCreateAndAdd`）；新增 `GlassDialog` 二次确认块（标题「同名列表」+ 正文「已存在同名列表「X」，是否继续创建并添加？」+ 取消/继续创建）。抽出 `doCreateAndAdd(name)` 局部函数封装原 `create` + `addMusics` + 提示的落盘逻辑，供"直接创建/确认后创建"两条路径共用，消除重复协程代码、保证确认前后行为完全一致。
+
+**正确性修正（过程中发现并修复）**：确认弹窗取消/外部点击初版只置 `pendingCreateName = null`，未调用 `onDismiss()`。由于点「新建歌单并添加」时主菜单已关闭（`menuVisible`/`listVisible=false`），宿主 `actionTarget`/`showAddToList` 会永远无法清空、弹窗组件无法再次打开。最终版在取消按钮与 `onDismissRequest` 补上 `onDismiss()`，与原「取消新建」路径行为一致；确认按钮走 `doCreateAndAdd` → tip 弹窗最终 `onDismiss()`，链路完整。修复后重新 selfcheck + 构建，均退出码 0。
+
+**UI / 动效 / 可访问性 / 性能**：复用全站 `GlassDialog`/`Button`，语义色随 `MiuixTheme` 深浅自适应、无硬编码色；无新增动画（`GlassDialog` 自带静帧降级/按压缩放沿用全站）；先关 `showCreateList` 再置 `pendingCreateName`，避免两层 Dialog 叠加闪烁；弹窗内部 `fillMaxWidth()` + `Arrangement.End` 窄屏自适应；按钮沿用全站读屏语义/48dp 热区，文案含列表名可播报；纯 UI 局部状态 + 一次内存列表名比较（列表数量小、零 I/O），确认后沿用原 `create`/`addMusics`，不新增协程/监听器/逐帧调度。
+
+**假设与待确认**：① 名字比较用 `trim()` 后严格相等（对齐原版 `text.trim()` + `==`），未做大小写/全半角归一化；② "继续创建"沿用原 `create` + `addMusics`——原版确认后仍创建同名列表（并非阻止），本改动仅补确认步骤，语义一致；③ 文案在上一轮「是否继续创建？」基础上补「并添加」以贴合本入口语义，标题「同名列表」为中文硬编码（全站做法一致）；④ 沙箱无 GUI，真机两处确认弹窗观感/连点"继续创建"落盘结果/深色/读屏表现未验证，用户可按 `reports/round114/05_verification.md` 命令自行验证；⑤ 高风险差异（蓝牙歌词/云同步/逐字歌词/自动主题/元数据写文件/明暗分设皮肤/首页横滑/抽屉位置/自动清除已播放列表等）按默认策略维持跳过。
+
+---
+
+## 上一轮执行状态（第一百一十三轮 · 新建歌单同名二次确认）
 
 **功能差异定位**：对照上游 `lyswhut/lx-music-mobile` v1.9.4 逐项复核（唯一变更 `d0e74cf` 音频卸载设置迁移移植版无需移植），功能层已高度对齐；转而从 `ANALYSIS.md:315`（第九十五轮）明确记载"留待后续"的待办中，锁定新建歌单同名确认这一客观差异——上游 `src/components/MusicAddModal/CreateUserList.tsx:39-42` 的 `handleSubmitEditing`：trim 后非空、且与 `listState.userList` 存在同名时 `confirmDialog({ message: t('list_duplicate_tip') })`，用户取消则不创建；`zh-cn.json:61` `list_duplicate_tip` = "已存在同名列表，是否继续创建？"。移植版 `ui/screens/mylist/MyListsScreen.kt` 新建弹窗点「创建」此前无条件 `viewModel.create(newName.trim())`，仓库 `create` 允许同名（生成随机 id），静默生成第二个同名歌单，用户难以区分。
 
