@@ -1,4 +1,16 @@
-## 第一百一十二轮执行状态（播放页封面阴影深色主题适配）
+## 第一百一十三轮执行状态（新建歌单同名二次确认）
+
+**功能差异定位**：对照上游 `lyswhut/lx-music-mobile` v1.9.4 逐项复核（唯一变更 `d0e74cf` 音频卸载设置迁移移植版无需移植），功能层已高度对齐；转而从 `ANALYSIS.md:315`（第九十五轮）明确记载"留待后续"的待办中，锁定新建歌单同名确认这一客观差异——上游 `src/components/MusicAddModal/CreateUserList.tsx:39-42` 的 `handleSubmitEditing`：trim 后非空、且与 `listState.userList` 存在同名时 `confirmDialog({ message: t('list_duplicate_tip') })`，用户取消则不创建；`zh-cn.json:61` `list_duplicate_tip` = "已存在同名列表，是否继续创建？"。移植版 `ui/screens/mylist/MyListsScreen.kt` 新建弹窗点「创建」此前无条件 `viewModel.create(newName.trim())`，仓库 `create` 允许同名（生成随机 id），静默生成第二个同名歌单，用户难以区分。
+
+**改动（1 个源码文件，+38/-1）**：新增局部状态 `pendingCreateName: String?`（null=无待确认）；「创建」按钮逻辑改为 trim 后非空 → `lists.any { it.name == trimmed }` 判重 → 同名置 `pendingCreateName`、非同名沿用原 `create`；新增 `GlassDialog` 二次确认块（标题「同名列表」+ 正文「已存在同名列表「X」，是否继续创建？」+ 取消/继续创建），继续创建沿用原 `viewModel.create(name)`。先关 `showCreate` 再置 `pendingCreateName`，避免两层 Dialog 叠加闪烁。
+
+**UI / 动效 / 可访问性 / 性能**：复用全站 `GlassDialog`/`Button`，语义色随 `MiuixTheme` 深浅自适应、无硬编码色；无新增动画（`GlassDialog` 自带静帧降级/按压缩放沿用全站）；弹窗内部 `fillMaxWidth()` + `Arrangement.End` 窄屏自适应；按钮沿用全站读屏语义/48dp 热区，文案含列表名可播报；纯 UI 局部状态 + 一次内存列表名比较（列表数量小、零 I/O），确认后沿用原 `create`，不新增协程/监听器/逐帧调度。
+
+**假设与待确认**：① 名字比较用 `trim()` 后结果，与仓库写入值一致（仓库 `create` 不再自行 trim），对齐原版 `text.trim()` 语义；② "继续创建"沿用原 `create`——原版确认后仍创建同名列表（并非阻止），本改动仅补确认步骤，语义一致；③ 弹窗文案沿用上游 zh-cn 原文，标题「同名列表」为中文硬编码（全站做法一致）；④ 沙箱无 GUI，真机确认弹窗观感/连点"继续创建"落盘结果/深色/读屏表现未验证，用户可按 `reports/round113/05_verification.md` 命令自行验证；⑤ 高风险差异（蓝牙歌词/云同步/逐字歌词/自动主题/元数据写文件/明暗分设皮肤/首页横滑/抽屉位置/自动清除已播放列表等）按默认策略维持跳过。
+
+---
+
+## 上一轮执行状态（第一百一十二轮 · 播放页封面阴影深色主题适配）
 
 **功能差异定位**：对照上游 `lyswhut/lx-music-mobile` v1.9.4 与移植版做全量比对——① 设置键差集 19 项逐项核对：`player.togglePlayMethod` ≡ 移植版 `player.playMode`、`player.playQuality` ≡ `player.quality`、`theme.id` ≡ `common.theme`、`desktopLyric.position.x/y` 走独立 `desktop_lyric` prefs（拖动持久化已实现），其余为前几轮已评估的高风险项（自动主题/抽屉位置/首页横滑/系统文件选择器/状态栏留白/蓝牙歌词/云同步/明暗分设皮肤/逐字歌词/元数据写文件/自动清空已播放列表）；② 上游 CHANGELOG v1.9.0「清理缓存」、v1.9.2~1.9.4 各修复移植版均已覆盖（`MetaCache.invalidateMusic` + SongActionMenu「清除链接缓存」）；③ 音源导入（网络/文件/剪贴板 + 数量上限/9MB 大小/scheme 校验 + 失败就地重试）、音源使用（内置/自定义切换、初始化状态、删当前回退、导出）、搜索（热搜/历史/联想词/强算法/音源 chip）逐项核对无缺口。功能层面无新增低风险项，转而从 UI 视觉找客观问题。
 

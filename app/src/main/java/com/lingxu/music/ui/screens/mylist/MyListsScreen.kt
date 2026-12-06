@@ -104,6 +104,11 @@ fun MyListsScreen(viewModel: MyListsViewModel = viewModel()) {
 
     var showCreate by remember { mutableStateOf(false) }
     var newName by remember { mutableStateOf("") }
+    // 新建列表同名确认：对齐原版 CreateUserList.tsx 的 confirmDialog（list_duplicate_tip
+    // 「已存在同名列表，是否继续创建？」）。此前移植版点「创建」无条件落盘，与现有列表同名时
+    // 静默生成第二个同名歌单，用户难以区分；这里在重名时先关新建弹窗、弹二次确认，确认后才创建。
+    // null = 无待确认项。仓库 create 本身允许同名（生成随机 id），故「继续创建」沿用原调用不变。
+    var pendingCreateName by remember { mutableStateOf<String?>(null) }
     var renaming by remember { mutableStateOf<Playlist?>(null) }
     var openList by remember { mutableStateOf<String?>(null) }
     // 长按歌曲弹出的操作菜单目标（null = 未打开）
@@ -567,10 +572,42 @@ fun MyListsScreen(viewModel: MyListsViewModel = viewModel()) {
                     Button(onClick = { showCreate = false; newName = "" }) { Text("取消") }
                     Spacer(Modifier.size(8.dp))
                     Button(onClick = {
-                        if (newName.isNotBlank()) viewModel.create(newName.trim())
+                        val trimmed = newName.trim()
+                        if (trimmed.isNotBlank()) {
+                            // 对齐原版 CreateUserList：同名先二次确认，确认后才创建；
+                            // 非同名保持原路径（直接创建），老用户零突变。名字比较用 trim 后结果，
+                            // 与写入仓库的值一致（仓库 create 不再自行 trim）。
+                            if (lists.any { it.name == trimmed }) {
+                                pendingCreateName = trimmed
+                            } else {
+                                viewModel.create(trimmed)
+                            }
+                        }
                         newName = ""
                         showCreate = false
                     }) { Text("创建") }
+                }
+            }
+        }
+    }
+
+    // 同名确认弹窗（对齐原版 CreateUserList.tsx 的 confirmDialog + list_duplicate_tip）。
+    // 位于新建弹窗之后：点「创建」时先关 showCreate 再置 pendingCreateName，避免两层 Dialog 叠加。
+    // 复用全站 GlassDialog/Button 视觉语言，文案沿用上游 zh-cn「已存在同名列表，是否继续创建？」。
+    pendingCreateName?.let { name ->
+        GlassDialog(onDismissRequest = { pendingCreateName = null }) {
+            Column(Modifier.padding(horizontal = 4.dp)) {
+                Text("同名列表", fontSize = MiuixTheme.textStyles.title1.fontSize)
+                Spacer(Modifier.size(12.dp))
+                Text("已存在同名列表「${name}」，是否继续创建？", fontSize = MiuixTheme.textStyles.body1.fontSize)
+                Spacer(Modifier.size(16.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    Button(onClick = { pendingCreateName = null }) { Text("取消") }
+                    Spacer(Modifier.size(8.dp))
+                    Button(onClick = {
+                        viewModel.create(name)
+                        pendingCreateName = null
+                    }) { Text("继续创建") }
                 }
             }
         }

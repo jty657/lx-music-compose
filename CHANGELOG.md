@@ -1,4 +1,15 @@
-## 第一百一十二轮：播放页封面阴影深色主题适配（本次）
+## 第一百一十三轮：新建歌单同名二次确认（本次）
+
+> 对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `src/components/MusicAddModal/CreateUserList.tsx:39-42`（`handleSubmitEditing`：trim 后非空且与 `listState.userList` 同名时 `confirmDialog({ message: t('list_duplicate_tip') })`，取消则不创建）与 `zh-cn.json:61`（`list_duplicate_tip` = "已存在同名列表，是否继续创建？"），定位到一个明确、有据可查的功能差异：移植版《我的列表 → 新建》此前点「创建」无条件 `viewModel.create(newName.trim())`，仓库 `create` 允许同名（生成随机 id），静默生成第二个同名歌单，用户难以区分、与上游观感不一致。`ANALYSIS.md:315`（第九十五轮）已明确记此点"留待后续"，本轮落实。改 1 个源码文件（`MyListsScreen.kt` +38/-1），零新增依赖/import、未升级、未改锁文件，不改 ViewModel/仓库 create/路由/状态管理/播放内核/音源协议/Glass 采样边界。
+
+- **功能**：新建列表时 trim 后非空且与现有列表同名 → 先弹二次确认「已存在同名列表「X」，是否继续创建？」；取消不创建、继续创建沿用原 `viewModel.create(name)`；非同名保持原路径直接创建、老用户零突变。仓库 `create` 仍允许同名（生成随机 id），与原版"确认后仍创建"语义一致。
+- **UI / 动效 / 可访问性 / 性能**：复用全站 `GlassDialog`/`Button`，文案沿用上游 zh-cn 原文，语义色随深浅主题自适应、无硬编码色；无新增动画，点创建先关 `showCreate` 再置 `pendingCreateName` 避免两层 Dialog 叠加闪烁；按钮沿用全站读屏语义/48dp 热区；纯 UI 局部状态 + 一次内存列表名比较（零 I/O、零新协程），确认后沿用原 `create`。
+- **验证与提交**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 41s`（48 tasks，9 executed，`compileReleaseKotlin` 实跑通过），二次增量复跑退出码 0。
+- **待确认**：真机确认弹窗观感、连点"继续创建"落盘结果、深色/读屏表现未验证；高风险差异按默认策略维持跳过。
+
+---
+
+## 第一百一十二轮：播放页封面阴影深色主题适配
 
 > 上游 v1.9.4 与移植版功能差异全量比对后，功能层无新增低风险项（设置键差集 19 项均为高风险或等价实现，`togglePlayMethod`≡`playMode`、桌面歌词 position 走独立 prefs，上游各版本修复移植版均已覆盖）。定位到一个客观视觉问题：`PlayerScreen.kt:289` 封面 `spotColor` 一直硬编码黑色，注释却称「深色下用主色光晕」——注释与实现不符，深色下黑斑不可见。本轮改 1 个源码文件（`PlayerScreen.kt` +11/-3），零新增依赖/未升级/未改锁文件，不改布局/动画/播放逻辑/ViewModel/路由/音源协议/Glass 采样边界。
 
