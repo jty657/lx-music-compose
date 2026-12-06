@@ -16,6 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -60,9 +61,28 @@ class SourceViewModel : ViewModel() {
     var importing by mutableStateOf(false)
         private set
 
-    private fun setStatus(message: String?, isError: Boolean = false) {
+    /**
+     * 结果提示自动消失的序号。对齐原版 toast：导入/导出/删除等一次性结果短暂显示后即消失，
+     * 不再永久挂在页尾；seq 保证后一条提示不会被上一条的延时任务误清。
+     * 过程态（「正在…」）传 persistent=true 保持常驻，直到被最终结果替换。
+     */
+    private var statusSeq = 0
+
+    private fun setStatus(message: String?, isError: Boolean = false, persistent: Boolean = false) {
+        val seq = ++statusSeq
         statusMessage = message
         statusIsError = isError
+        if (message != null && !persistent) {
+            viewModelScope.launch {
+                delay(STATUS_AUTO_DISMISS_MS)
+                if (seq == statusSeq) statusMessage = null
+            }
+        }
+    }
+
+    private companion object {
+        /** 结果提示停留时长：对齐上游 toast（LONG ≈ 3.5s），取 3s 兼顾可读与不遮挡 */
+        const val STATUS_AUTO_DISMISS_MS = 3000L
     }
 
     init {
@@ -74,7 +94,7 @@ class SourceViewModel : ViewModel() {
     fun switchSource(apiId: String) {
         currentSource = apiId
         LxApp.app.setApiSource(apiId)
-        setStatus(if (apiId.startsWith("user_api")) "正在初始化音源…" else null)
+        setStatus(if (apiId.startsWith("user_api")) "正在初始化音源…" else null, persistent = true)
         if (apiId.startsWith("user_api")) {
             viewModelScope.launch {
                 // 注意不能在这里直接 awaitInit()：setApiSource 只是往 Main 队列里派发，此时
@@ -123,7 +143,7 @@ class SourceViewModel : ViewModel() {
                 onResult(false, message)
                 return@launch
             }
-            setStatus("正在下载脚本…")
+            setStatus("正在下载脚本…", persistent = true)
             runCatching {
                 withContext(Dispatchers.IO) {
                     val client = OkHttpClient()
@@ -168,7 +188,7 @@ class SourceViewModel : ViewModel() {
                 setStatus("最多只能添加 ${ApiSourceRepository.MAX_COUNT} 个自定义音源", isError = true)
                 return@launch
             }
-            setStatus("正在读取文件…")
+            setStatus("正在读取文件…", persistent = true)
             runCatching {
                 withContext(Dispatchers.IO) {
                     val resolver = LxApp.app.contentResolver
@@ -254,7 +274,7 @@ class SourceViewModel : ViewModel() {
      */
     fun exportScript(id: String, uri: Uri) {
         viewModelScope.launch {
-            setStatus("正在导出音源…")
+            setStatus("正在导出音源…", persistent = true)
             runCatching {
                 withContext(Dispatchers.IO) {
                     val script = repo.getScript(id)

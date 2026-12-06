@@ -1,3 +1,14 @@
+## 第一百一十五轮：音源操作结果提示对齐原版 toast 自动淡出（本次）
+
+> 对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `UserApiEditModal/action.ts:5,9`（导入成功/失败用 `toast(...)`，约 3.5s 自动消失），定位到移植版音源页 `SourceViewModel.setStatus()` 把结果写进页尾 `statusMessage` 后无任何自动清除（仅 `switchSource` 成功分支清空），"导入成功：X""导出成功""已删除"等提示永久挂在页尾遮挡列表，与上游瞬时反馈语义不符（源码 `:44` 注释自称"瞬时闪现"与实现不符）。本轮改 1 个源码文件（`SourceViewModel.kt` +25/-5），零新增依赖/未升级/未改锁文件，不改导入/导出/删除/切换业务逻辑与仓库/引擎/播放/路由/状态管理结构/Glass 采样边界。
+
+- **功能**：`setStatus` 内统一加自动消失——结果态 3s 后清空 `statusMessage`（常量 `STATUS_AUTO_DISMISS_MS=3000L` 收在 companion，对齐上游 toast LONG），`statusSeq` 序号防上一条延时任务误清新提示；"正在初始化/下载/读取/导出…"过程态显式 `persistent=true` 保持常驻至被最终结果替换；`message=null` 直接清空不启动定时器（与改动前一致）。老用户除"提示不再永久挂页尾"外零突变。
+- **UI / 动效 / 可访问性 / 性能**：无新增动画，清空时复用 `SourceScreen.kt` 既有 `AnimatedVisibility` + `fadeOut(tween(MotionFastMs))` 自然淡出（减弱动效静帧），只动 alpha、不触发布局；保留 `liveRegion=Polite` 读屏语义；每次结果态仅一条 `delay(3000)` 轻量协程（序号比较、无轮询/逐帧），频率极低、开销可忽略。
+- **验证**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 1m 54s`（48 tasks，10 executed，`compileReleaseKotlin` 实跑通过），复核退出码 0、`error:` 计数 0，产物 19.7MB。
+- **待确认**：3s 停留真机观感、读屏播报时机、seq 防串扰在多操作连续触发下的表现、无弹窗回显的失败提示 3s 是否足够（上游同为短 toast）；音源更新弹窗检查（上游走原生桥，高风险）按默认策略跳过；其余高风险差异维持跳过。
+
+---
+
 ## 第一百一十四轮：音源/搜索文案对齐原版 + 动效时长记号统一（本次）
 
 > 逐项对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `zh-cn.json` 与 `src/screens/Home/Views/Search/BlankView/{HotSearch.tsx:62,HistorySearch.tsx:82}`、`Setting/settings/Basic/UserApiEditModal/ScriptImportOnline.tsx:29,117`，定位到用户最直接的「搜索」「音源导入」两块仍有 6 处中文文案与上游原文不一致。改 5 个源码文件（+23/-14），全部为文案字面量或等值记号替换，零新增依赖、未升级、未改锁文件，不改 ViewModel/仓库/路由/状态管理/播放内核/音源协议/Glass 采样边界。

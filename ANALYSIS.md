@@ -1,3 +1,24 @@
+## 第一百一十五轮执行状态（音源操作结果提示对齐原版 toast 自动淡出）
+
+> 目标：对比上游 `lyswhut/lx-music-mobile` v1.9.4 与移植版，在用户点名的「音源导入 / 音源使用 / 搜索」范围内做低风险功能对齐与 UI/动效打磨，保持现有功能与移植逻辑不被破坏。
+
+**核对来源（上游逐字）**：`src/screens/Home/Views/Setting/settings/Basic/UserApiEditModal/action.ts:5` `toast(t('user_api_import_success_tip'))`、`:9` `toast(t('user_api_import_failed_tip', { message: err.message }), 'long')`；`lang/zh-cn.json:489` `user_api_import_success_tip` = 导入成功 🎉、`:488` `user_api_import_failed_tip` = 自定义源导入失败：\n{message}。Android toast 约 3.5s 自动消失。
+
+**差异与处理**
+
+| 上游行为 | 移植版改动前 | 处理 |
+|---|---|---|
+| 导入/导出/删除结果走 `toast`，短暂显示后自动消失 | `SourceViewModel.setStatus()` 写入 `statusMessage` 后无任何自动清除，仅 `switchSource` 成功分支清空；"导入成功：X""导出成功""已删除"等永久挂页尾 | `setStatus` 内结果态 3s 后清空 `statusMessage`（`STATUS_AUTO_DISMISS_MS=3000L`），`statusSeq` 序号防旧定时器误清新提示 |
+| 过程态需持续可见直到完成 | 同样写 `statusMessage`，若套用统一超时会在长任务中途消失 | 过程态（「正在初始化/下载/读取/导出…」）显式传 `persistent=true` 不启动定时器，由最终结果态覆盖 |
+
+**逐项核对无差异（本轮排除）**：上游 v1.9.4 唯一变更 `d0e74cf` 音频卸载设置迁移（移植版 DataStore 默认 false、无需移植）；新建歌单同名确认三入口已全站对齐；音源导入（URL trim/校验/9MB/20 上限/失败重试/键盘 Uri/自动聚焦）、音源使用（切换/初始化状态标签/删当前回退/导出/更新开关）、搜索（FlowRow 热搜/30 条历史/kw 联想/250ms 防抖/切源重取/强算法/到底提示/换源重试）、历史记录开关（关闭不记录，与上游 `core/search/search.ts:25` 同款）逐项对齐。
+
+**未触碰 / 风险**：不改导入/导出/删除/切换业务逻辑与所有判断分支（URL 校验、9MB、20 上限、删当前回退等逐字不变）；不改 ViewModel 之外任何文件、不改仓库/引擎/播放内核/路由/状态管理结构/Glass 采样边界；零新增依赖（仅补 1 条项目已有的 `kotlinx.coroutines.delay` import）、未升级、未改锁文件；无新 I/O/重监听。
+
+**假设与待确认**：① 3s 停留对齐上游 toast LONG（≈3.5s），真机可按需调 `STATUS_AUTO_DISMISS_MS`；② 失败提示同样 3s 自动消失——网络导入失败原因在弹窗内 `urlImportError` 常驻回显（可改后重试），页尾消失不影响看到原因；文件/剪贴板失败无弹窗回显，待真机确认 3s 是否足够；③ 沙箱无 GUI，真机读屏播报时机、淡出观感、seq 防串扰在多操作连续触发下的表现未验证；④ 音源更新弹窗检查（上游走原生模块 `utils/nativeModules/userApi.ts:88` 的脚本初始化检查，涉 QuickJS 引擎与原生桥并发，高风险）按默认策略跳过；其余高风险差异（蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/抽屉位置/自动清除已播放列表等）继续跳过。
+
+---
+
 ## 第一百一十四轮执行状态（音源/搜索文案对齐原版 + 动效时长记号统一）
 
 > 目标：对比上游 `lyswhut/lx-music-mobile` v1.9.4 与移植版，在用户点名的「音源导入 / 音源使用 / 搜索」范围内做低风险功能对齐与 UI/动效打磨，保持现有功能与移植逻辑不被破坏。
