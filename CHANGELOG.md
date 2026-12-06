@@ -1,3 +1,14 @@
+## 第一百一十六轮：音源数量上限提示对齐原版完整文案（本次）
+
+> 对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `UserApiEditModal/ImportBtn.tsx:36` 与 `lang/zh-cn.json:490`（`user_api_max_tip` = "最多只能同时存在 20 个源哦🤪\n想要继续导入的话，请先移除一些旧的源腾出位置吧"），定位到移植版 `SourceViewModel.kt` 把上限提示缩为单行「最多只能添加 20 个自定义音源」，用户看不到「先移除旧源腾位置」的后续指引；且 5 处上限提示中 3 处把「20」写死、与 `ApiSourceRepository.MAX_COUNT` 脱钩。本轮改 1 个源码文件（`SourceViewModel.kt` +15/-4），零新增依赖/未升级/未改锁文件，不改导入/导出/删除/切换任何判断分支与仓库/引擎/播放/路由/状态管理结构/Glass 采样边界。
+
+- **功能/文案对齐**：companion 新增 `MAX_COUNT_TIP`（用 `MAX_COUNT` 插值的两行完整文案，逐字对齐上游），网络导入前置拦截（`importFromUrl`）与文件导入前置拦截（`importFromFile`）的 `setStatus` 改用该常量——页尾 `statusMessage` 为 `maxLines=2` 恰容纳两行、在线导入弹窗错误回显无行数限制，用户能看到原版完整指引；3 处并发兜底校验（`throw IllegalStateException`）的「20」改为 `MAX_COUNT` 插值，保持单行简短（会被 catch 包成「导入失败：…」），消除与常量脱钩的维护隐患。老用户除上限提示更完整外零突变。
+- **UI / 动效 / 可访问性 / 性能**：纯文案字面量与等值常量替换，不改字号/颜色/间距/圆角/阴影/布局结构/动画参数/交互回调；新增文案沿用 `liveRegion=Polite` 读屏语义（页尾与弹窗回显 Text 均已具备）；无新协程/新 I/O/新监听，性能影响可忽略；深浅色与 Monet 取色下无硬编码色。
+- **验证**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）基线 `BUILD SUCCESSFUL in 54s`（48 tasks，3 executed），改动后 `BUILD SUCCESSFUL in 1m 8s`（48 tasks，8 executed，`compileReleaseKotlin` 实跑通过），两次退出码 0、`error:` 计数 0，产物 19MB。
+- **待确认**：两行 emoji 文案在窄屏/1.5x 大字号下页尾 `maxLines=2` 是否完整不截断、在线导入弹窗内回显观感、读屏播报时机未做真机验证（沙箱无 GUI）；此前有意保留的本地化取舍（示例 URL 占位、音源卡「更新提示」短标签）维持不变；其余高风险差异按默认策略继续跳过。
+
+---
+
 ## 第一百一十五轮：音源操作结果提示对齐原版 toast 自动淡出（本次）
 
 > 对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `UserApiEditModal/action.ts:5,9`（导入成功/失败用 `toast(...)`，约 3.5s 自动消失），定位到移植版音源页 `SourceViewModel.setStatus()` 把结果写进页尾 `statusMessage` 后无任何自动清除（仅 `switchSource` 成功分支清空），"导入成功：X""导出成功""已删除"等提示永久挂在页尾遮挡列表，与上游瞬时反馈语义不符（源码 `:44` 注释自称"瞬时闪现"与实现不符）。本轮改 1 个源码文件（`SourceViewModel.kt` +25/-5），零新增依赖/未升级/未改锁文件，不改导入/导出/删除/切换业务逻辑与仓库/引擎/播放/路由/状态管理结构/Glass 采样边界。

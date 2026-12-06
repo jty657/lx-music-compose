@@ -83,6 +83,19 @@ class SourceViewModel : ViewModel() {
     private companion object {
         /** 结果提示停留时长：对齐上游 toast（LONG ≈ 3.5s），取 3s 兼顾可读与不遮挡 */
         const val STATUS_AUTO_DISMISS_MS = 3000L
+
+        /**
+         * 音源数量达上限时的提示：对齐原版 zh-cn.json:490 user_api_max_tip 的两行文案。
+         *
+         * 此前移植版缩为单行「最多只能添加 20 个自定义音源」，且 3 处 throw 写死「20」
+         * 与 ApiSourceRepository.MAX_COUNT 脱钩（若上限调整，文案会失真）。这里统一用
+         * MAX_COUNT 插值：前置拦截（网络/文件导入）用完整两行文案——页尾 statusMessage
+         * 为 maxLines=2 恰好容纳两行、在线导入弹窗错误回显无行数限制，能给出原版
+         * 「先移除旧源腾位置」的后续指引；throw 的并发兜底校验保持单行（见下方说明）。
+         */
+        val MAX_COUNT_TIP: String =
+            "最多只能同时存在 ${ApiSourceRepository.MAX_COUNT} 个源哦🤪\n" +
+                "想要继续导入的话，请先移除一些旧的源腾出位置吧"
     }
 
     init {
@@ -137,7 +150,7 @@ class SourceViewModel : ViewModel() {
         viewModelScope.launch {
             // 对齐原版 ImportBtn：达到上限立即拦截，不做无谓的网络下载
             if (repo.count() >= ApiSourceRepository.MAX_COUNT) {
-                val message = "最多只能添加 ${ApiSourceRepository.MAX_COUNT} 个自定义音源"
+                val message = MAX_COUNT_TIP
                 setStatus(message, isError = true)
                 importing = false
                 onResult(false, message)
@@ -160,7 +173,7 @@ class SourceViewModel : ViewModel() {
             }.onSuccess { script ->
                 runCatching {
                     if (repo.count() >= ApiSourceRepository.MAX_COUNT) {
-                        throw IllegalStateException("最多只能添加 20 个自定义音源")
+                        throw IllegalStateException("最多只能添加 ${ApiSourceRepository.MAX_COUNT} 个自定义音源")
                     }
                     repo.importScript(script)
                 }.onSuccess { info ->
@@ -185,7 +198,7 @@ class SourceViewModel : ViewModel() {
         viewModelScope.launch {
             // 对齐原版 ImportBtn：达到上限立即拦截，不做无谓的文件读取
             if (repo.count() >= ApiSourceRepository.MAX_COUNT) {
-                setStatus("最多只能添加 ${ApiSourceRepository.MAX_COUNT} 个自定义音源", isError = true)
+                setStatus(MAX_COUNT_TIP, isError = true)
                 return@launch
             }
             setStatus("正在读取文件…", persistent = true)
@@ -203,7 +216,7 @@ class SourceViewModel : ViewModel() {
             }.onSuccess { script ->
                 runCatching {
                     if (repo.count() >= ApiSourceRepository.MAX_COUNT) {
-                        throw IllegalStateException("最多只能添加 20 个自定义音源")
+                        throw IllegalStateException("最多只能添加 ${ApiSourceRepository.MAX_COUNT} 个自定义音源")
                     }
                     repo.importScript(script)
                 }.onSuccess { info ->
@@ -247,7 +260,7 @@ class SourceViewModel : ViewModel() {
         viewModelScope.launch {
             runCatching {
                 if (repo.count() >= ApiSourceRepository.MAX_COUNT) {
-                    throw IllegalStateException("最多只能添加 20 个自定义音源")
+                    throw IllegalStateException("最多只能添加 ${ApiSourceRepository.MAX_COUNT} 个自定义音源")
                 }
                 repo.importScript(script)
             }.onSuccess { info ->

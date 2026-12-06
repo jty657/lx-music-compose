@@ -5,6 +5,12 @@
 聆序是 [洛雪音乐（lx-music-mobile）](https://github.com/lyswhut/lx-music-mobile) v1.9.1 的 Compose 多平台移植版，使用 Kotlin + Jetpack Compose 从零重写 UI 层，功能对齐原版，并带来液态玻璃（Liquid Glass）视觉风格。包名 `com.lingxu.mobile`，当前版本 `1.9.2`。
 
 
+## 本轮执行状态（第一百一十六轮 · 音源数量上限提示对齐原版完整文案）
+
+对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `ImportBtn.tsx:36` 与 `zh-cn.json:490`，上游音源达上限时弹完整两行提示「最多只能同时存在 20 个源哦🤪\n想要继续导入的话，请先移除一些旧的源腾出位置吧」，而移植版 `SourceViewModel.kt` 缩为单行「最多只能添加 20 个自定义音源」，用户看不到「先移除旧源腾位置」的指引；且 5 处上限提示中 3 处写死「20」、与 `ApiSourceRepository.MAX_COUNT` 脱钩。本轮改 1 个源码文件（`SourceViewModel.kt` +15/-4）：companion 新增 `MAX_COUNT_TIP`（`MAX_COUNT` 插值两行文案，逐字对齐上游），网络/文件导入前置拦截 `setStatus` 改用之（页尾 `maxLines=2` 恰容纳两行、在线导入弹窗错误回显无行数限制），3 处并发兜底 `throw` 的「20」改为 `MAX_COUNT` 插值保持单行简短，消除与常量脱钩隐患。纯文案字面量与等值常量替换，不改字号/颜色/间距/布局/动画参数/交互回调，不改导入/导出/删除/切换任何判断分支与仓库/引擎/播放内核/路由/状态管理结构/Glass 采样边界，零新增依赖、未升级、未改锁文件，读屏 `liveRegion=Polite` 语义保留、深浅色无硬编码色。`python3 scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）基线 `BUILD SUCCESSFUL in 54s`、改动后 `BUILD SUCCESSFUL in 1m 8s`（48 tasks，8 executed，`compileReleaseKotlin` 实跑通过），退出码 0、`error:` 计数 0，产物 19MB。待确认：两行 emoji 文案在窄屏/大字号下的截断与观感、读屏播报时机未做真机验证（详见 [ANALYSIS.md](ANALYSIS.md)）。
+
+---
+
 ## 本轮执行状态（第一百一十五轮 · 音源操作结果提示对齐原版 toast 自动淡出）
 
 对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `UserApiEditModal/action.ts`，上游音源导入/导出/删除结果用 `toast(...)`（约 3.5s 自动消失），而移植版 `SourceViewModel.setStatus()` 把结果写进页尾 `statusMessage` 后**永久常驻**——"导入成功：X""导出成功""已删除""剪贴板中没有可导入的内容"等会一直挂在音源页尾直到用户切换音源（源码 `:44` 注释自称"瞬时闪现"，与实现不符）。本轮改 1 个源码文件（`SourceViewModel.kt` +25/-5）：在私有 `setStatus` 内统一加自动消失机制——结果态停留 3s 后清空 `statusMessage`（对齐上游 toast 时长，常量 `STATUS_AUTO_DISMISS_MS` 收在 companion），用 `statusSeq` 序号防上一条延时任务误清新提示；"正在初始化/下载/读取/导出…"过程态显式 `persistent=true` 保持常驻直到被最终结果替换。UI 层既有 `AnimatedVisibility` + `fadeOut(MotionFastMs)` 让清空自然淡出（只动 alpha、减弱动效静帧），零新增动画。不改导入/导出/删除/切换业务逻辑与所有判断分支，不改仓库/引擎/播放内核/路由/状态管理结构/Glass 采样边界，零新增依赖（仅补 1 条项目已有的协程 `delay` import）、未升级、未改锁文件。`python3 scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 1m 54s`（48 tasks，10 executed，`compileReleaseKotlin` 实跑通过），复核退出码 0、`error:` 计数 0，产物 `app-release.apk` 19.7MB。待确认：3s 停留真机观感、读屏播报时机、无弹窗回显的失败提示 3s 是否足够（详见 [ANALYSIS.md](ANALYSIS.md)）。
