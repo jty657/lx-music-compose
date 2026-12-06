@@ -5,7 +5,13 @@
 聆序是 [洛雪音乐（lx-music-mobile）](https://github.com/lyswhut/lx-music-mobile) v1.9.1 的 Compose 多平台移植版，使用 Kotlin + Jetpack Compose 从零重写 UI 层，功能对齐原版，并带来液态玻璃（Liquid Glass）视觉风格。包名 `com.lingxu.mobile`，当前版本 `1.9.2`。
 
 
-## 本轮执行状态（第一百一十三轮 · 新建歌单同名二次确认）
+## 本轮执行状态（第一百一十四轮 · 音源/搜索文案对齐原版 + 动效时长记号统一）
+
+逐项对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `zh-cn.json` 与 `Search/BlankView/HotSearch.tsx:62`、`HistorySearch.tsx:82`、`ScriptImportOnline.tsx:29,117` 后，定位到移植版在用户最直接可见的「搜索」与「音源导入」两块仍有 6 处中文文案与上游原文不一致：搜索引导页标题「热搜」/「搜索历史」、设置开关「显示热搜」/「显示搜索历史」、音源页「网络导入」按钮与同名弹窗标题。本轮改 5 个源码文件（+23/-14）：六个字符串改为上游 `zh-cn.json` 逐字原文（`search_hot_search:220`→热门搜索、`search_history_search:219`→历史搜索、`setting_search_show_hot_search:370`→显示热门搜索、`setting_search_show_history_search:369`→显示历史搜索记录、`user_api_btn_import_online:482`→在线导入），并在改动处加一行出处注释；另把 `PlayerScreen.kt`/`TrackCover.kt` 中 7 处散落的淡变硬编码 `180` 统一为既有记号 `MotionIconFadeMs`（值恒为 180，**零数值/视觉变化**，TrackCover 补 1 条 import）——延续第 69 轮「动效时长记号统一」未覆盖的遗漏点。全部为文案字面量或等值记号替换，不改字号/颜色/间距/布局/动画参数/交互回调，零新增依赖、未升级、未改锁文件，不改 ViewModel/仓库/路由/状态管理/播放内核/音源协议/Glass 采样边界；深浅色与 Monet 取色下均无硬编码色。有意保留的 2 项记为待确认：网络导入占位符用示例 URL `https://example.com/source.js`（比上游「请输入 HTTP 链接」更能提示格式）、音源卡「更新提示」短标签（上游「允许显示更新弹窗」过长会撑破行内开关布局，已由读屏语义补完整）。`python3 scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，离线）`BUILD SUCCESSFUL in 2m 26s`（48 tasks，29 executed，`compileReleaseKotlin` 实跑通过），增量复核退出码 0，产物 `app-release.apk` 19.7MB。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
+
+---
+
+## 上一轮执行状态（第一百一十三轮 · 新建歌单同名二次确认）
 
 对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `CreateUserList.tsx:39-42`（`confirmDialog` + `list_duplicate_tip`）与 `zh-cn.json:61`（"已存在同名列表，是否继续创建？"），定位到移植版《我的列表 → 新建》此前点「创建」无条件落盘、与现有列表同名时静默生成第二个同名歌单的功能差异（`ANALYSIS.md:315` 第九十五轮已记此点"留待后续"）。本轮改 1 个源码文件（`MyListsScreen.kt` +38/-1）：新增局部状态 `pendingCreateName`，同名时先关新建弹窗、弹二次确认（取消/继续创建），确认后沿用原 `viewModel.create(name)`；非同名保持原路径、老用户零突变；仓库 `create` 仍允许同名（生成随机 id），与原版"确认后仍创建"语义一致。复用全站 `GlassDialog`/`Button`，文案沿用上游 zh-cn 原文，语义色深浅自适应、无硬编码色；无新增动画（先关旧弹窗避免叠加闪烁），按钮沿用全站读屏语义/48dp 热区；纯 UI 局部状态 + 一次内存列表名比较，零 I/O、零新协程，不改 ViewModel/仓库/路由/状态管理/播放内核/音源协议/Glass 采样边界，零新增依赖/import/锁文件。`python3 scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 41s`（48 tasks，9 executed，`compileReleaseKotlin` 实跑通过）。详见 [ANALYSIS.md](ANALYSIS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
 

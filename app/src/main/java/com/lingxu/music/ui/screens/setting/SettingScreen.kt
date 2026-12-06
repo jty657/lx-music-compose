@@ -813,13 +813,15 @@ fun SettingScreen(
         // ============ 搜索设置 ============
         SectionTitle("搜索设置")
         SwitchPreference(
-            title = "显示热搜",
+            // 对齐原版 zh-cn.json:370 setting_search_show_hot_search「显示热门搜索」
+            title = "显示热门搜索",
             summary = "在首页展示平台热搜词",
             checked = isShowHotSearch,
             onCheckedChange = { viewModel.setIsShowHotSearch(it) },
         )
         SwitchPreference(
-            title = "显示搜索历史",
+            // 对齐原版 zh-cn.json:369 setting_search_show_history_search「显示历史搜索记录」
+            title = "显示历史搜索记录",
             checked = isShowHistorySearch,
             onCheckedChange = { viewModel.setIsShowHistorySearch(it) },
         )

@@ -1,3 +1,38 @@
+## 第一百一十四轮执行状态（音源/搜索文案对齐原版 + 动效时长记号统一）
+
+> 目标：对比上游 `lyswhut/lx-music-mobile` v1.9.4 与移植版，在用户点名的「音源导入 / 音源使用 / 搜索」范围内做低风险功能对齐与 UI/动效打磨，保持现有功能与移植逻辑不被破坏。
+
+**核对来源（上游逐字）**：`src/lang/zh-cn.json` — `search_history_search:219`=历史搜索、`search_hot_search:220`=热门搜索、`setting_search_show_history_search:369`=显示历史搜索记录、`setting_search_show_hot_search:370`=显示热门搜索、`user_api_allow_show_update_alert:479`=允许显示更新弹窗、`user_api_btn_import_online:482`=在线导入、`user_api_btn_import_online_input_tip:485`=请输入 HTTP 链接、`user_api_empty:486`=这里竟然是空的 😲、`user_api_max_tip:490`=两行文案；组件 `src/screens/Home/Views/Search/BlankView/HotSearch.tsx:62`、`HistorySearch.tsx:82`、`Setting/settings/Basic/UserApiEditModal/ScriptImportOnline.tsx:29,117`。
+
+### 差异与处理
+
+| 上游原文（zh-cn.json） | 移植版改动前 | 处理 |
+|---|---|---|
+| `search_hot_search` 热门搜索 | `SearchScreen.kt:394`「热搜」 | 改为「热门搜索」+出处注释 |
+| `search_history_search` 历史搜索 | `SearchScreen.kt:424`「搜索历史」 | 改为「历史搜索」+出处注释 |
+| `setting_search_show_hot_search` 显示热门搜索 | `SettingScreen.kt:816`「显示热搜」 | 改为「显示热门搜索」+出处注释 |
+| `setting_search_show_history_search` 显示历史搜索记录 | `SettingScreen.kt:822`「显示搜索历史」 | 改为「显示历史搜索记录」+出处注释 |
+| `user_api_btn_import_online` 在线导入 | `SourceScreen.kt:163`「网络导入」、`:450`「网络导入音源」 | 均改为「在线导入」（弹窗为「在线导入音源」）+出处注释 |
+
+另：第 69 轮「动效时长记号统一」只覆盖了 AppRoot/播放页主键等，遗漏 `PlayerScreen.kt` 的提示条、缓冲态、歌词定位线/回中按钮（6 处）与 `TrackCover.kt` 封面淡入（1 处）的硬编码 `180`。本轮统一替换为既有 `MotionIconFadeMs`（值恒为 180，零数值/视觉变化），TrackCover 补 1 条 import。
+
+### 未触碰 / 风险
+
+- 不改 ViewModel / 仓库 / 路由 / 状态管理 / 播放内核 / 音源协议 / QuickJS 脚本 / Glass 采样边界。
+- 不改字号、颜色、间距、圆角、动画时长数值、缓动、交互回调；文案长度变化限于单行标题与开关内，不触发布局重排。
+- 零新增依赖、未升级、未改锁文件；无新协程/新 I/O。
+- 编译警告（BuiltinSdkBridge/LrcParser 等 deprecation）均为既有，与本轮无关。
+
+### 假设与待确认
+
+- `user_api_btn_import_online_input_tip`「请输入 HTTP 链接」：移植版 `SourceScreen.kt:460` 用示例 URL `https://example.com/source.js`，对格式提示更友好；按默认策略保留原实现，记为待确认。
+- `user_api_allow_show_update_alert`「允许显示更新弹窗」：移植版 `SourceScreen.kt:383` 用短标签「更新提示」，上游长标签会撑破行内开关布局；读屏语义（`:397,399`）已补完整，保留短标签，记为待确认。
+- `user_api_empty`「这里竟然是空的 😲」、`user_api_max_tip`（两行带 emoji）：移植版为更有指导性的本地化文案，保留，记为待确认。
+- 真机观感（文案长度、深浅色、Monet 取色）与减弱动效表现未做 GUI 验证；本地以构建通过 + 静态自检为准。
+- 上游 v1.9.4 其余高风险差异（简繁转换 opencc 重依赖、蓝牙歌词、云同步、逐字歌词等）按默认策略继续跳过。
+
+---
+
 ## 第一百一十三轮执行状态（新建歌单同名二次确认）
 
 **功能差异定位**：对照上游 `lyswhut/lx-music-mobile` v1.9.4 逐项复核（唯一变更 `d0e74cf` 音频卸载设置迁移移植版无需移植），功能层已高度对齐；转而从 `ANALYSIS.md:315`（第九十五轮）明确记载"留待后续"的待办中，锁定新建歌单同名确认这一客观差异——上游 `src/components/MusicAddModal/CreateUserList.tsx:39-42` 的 `handleSubmitEditing`：trim 后非空、且与 `listState.userList` 存在同名时 `confirmDialog({ message: t('list_duplicate_tip') })`，用户取消则不创建；`zh-cn.json:61` `list_duplicate_tip` = "已存在同名列表，是否继续创建？"。移植版 `ui/screens/mylist/MyListsScreen.kt` 新建弹窗点「创建」此前无条件 `viewModel.create(newName.trim())`，仓库 `create` 允许同名（生成随机 id），静默生成第二个同名歌单，用户难以区分。

@@ -355,9 +355,10 @@ fun PlayerScreen(viewModel: PlayerViewModel = viewModel()) {
             androidx.compose.animation.AnimatedVisibility(
                 visible = hintText != null,
                 enter = androidx.compose.animation.fadeIn(
-                    animationSpec = tween(if (reduceMotion) 0 else 180),
+                    // 统一用 MotionIconFadeMs（=180，值与改动前一致，纯记号替换）
+                    animationSpec = tween(if (reduceMotion) 0 else MotionIconFadeMs),
                 ) + androidx.compose.animation.slideInVertically(
-                    animationSpec = tween(if (reduceMotion) 0 else 180),
+                    animationSpec = tween(if (reduceMotion) 0 else MotionIconFadeMs),
                     initialOffsetY = { -it / 3 },
                 ),
                 exit = androidx.compose.animation.fadeOut(
@@ -408,10 +409,10 @@ fun PlayerScreen(viewModel: PlayerViewModel = viewModel()) {
             androidx.compose.animation.AnimatedVisibility(
                 visible = state.loading && state.error == null,
                 enter = androidx.compose.animation.fadeIn(
-                    animationSpec = tween(if (reduceMotion) 0 else 180),
+                    animationSpec = tween(if (reduceMotion) 0 else MotionIconFadeMs),
                 ),
                 exit = androidx.compose.animation.fadeOut(
-                    animationSpec = tween(if (reduceMotion) 0 else 180),
+                    animationSpec = tween(if (reduceMotion) 0 else MotionIconFadeMs),
                 ),
             ) {
                 Text(
@@ -1217,7 +1218,7 @@ private fun LyricView(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .padding(top = edgePad),
-            enter = fadeIn(tween(if (reduceMotion) 0 else 180)),
+            enter = fadeIn(tween(if (reduceMotion) 0 else MotionIconFadeMs)),
             exit = fadeOut(tween(if (reduceMotion) 0 else 120)),
         ) {
             val lineIndex = targetLine
@@ -1292,8 +1293,8 @@ private fun LyricView(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = 10.dp),
-            enter = fadeIn(tween(if (reduceMotion) 0 else 180)) +
-                slideInVertically(tween(if (reduceMotion) 0 else 180)) { it / 2 },
+            enter = fadeIn(tween(if (reduceMotion) 0 else MotionIconFadeMs)) +
+                slideInVertically(tween(if (reduceMotion) 0 else MotionIconFadeMs)) { it / 2 },
             exit = fadeOut(tween(if (reduceMotion) 0 else 120)) +
                 slideOutVertically(tween(if (reduceMotion) 0 else 120)) { it / 2 },
         ) {

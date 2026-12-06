@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lingxu.music.core.request.HttpClient
 import com.lingxu.music.ui.theme.Dimens
+import com.lingxu.music.ui.theme.MotionIconFadeMs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -218,7 +219,8 @@ fun TrackCover(
     // 这样 image 仍为空时占位音符的 alpha=1-alpha 才不会被误置 0（否则会出现空封面）。
     val alpha by androidx.compose.animation.core.animateFloatAsState(
         targetValue = if (image != null) 1f else 0f,
-        animationSpec = androidx.compose.animation.core.tween(if (reduceMotion) 0 else 180),
+        // 统一用 MotionIconFadeMs（=180，值与改动前一致，纯记号替换）
+        animationSpec = androidx.compose.animation.core.tween(if (reduceMotion) 0 else MotionIconFadeMs),
         label = "coverAlpha",
     )
     Box(

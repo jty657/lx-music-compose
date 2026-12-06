@@ -391,7 +391,8 @@ fun SearchScreen(initialKeyword: String = "", viewModel: SearchViewModel = viewM
             // 热搜在上（对齐原版 BlankView：HotSearch 位于 HistorySearch 之前）
             if (showHotBlock) {
                 Column(Modifier.graphicsLayer { alpha = guideAlpha }) {
-                    Text("热搜", fontSize = MiuixTheme.textStyles.title1.fontSize)
+                    // 对齐原版 zh-cn.json:220 search_hot_search「热门搜索」（此前移植版简写为「热搜」）
+                    Text("热门搜索", fontSize = MiuixTheme.textStyles.title1.fontSize)
                     Spacer(Modifier.height(8.dp))
                     // 对齐原版 BlankView 的 flexWrap 换行：聚合后最多 50 词（原仅 12），
                     // 单行 LazyRow 横向滚动难以纵览，改 FlowRow 自动换行、纵占更省。
@@ -421,7 +422,8 @@ fun SearchScreen(initialKeyword: String = "", viewModel: SearchViewModel = viewM
             // 历史在下（对齐原版 HistorySearch）；占据剩余空间滚动，兼容最多 30 条
             if (showHistoryBlock) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Text("搜索历史", fontSize = MiuixTheme.textStyles.body2.fontSize)
+                    // 对齐原版 zh-cn.json:219 search_history_search「历史搜索」（此前移植版写作「搜索历史」）
+                    Text("历史搜索", fontSize = MiuixTheme.textStyles.body2.fontSize)
                     Spacer(Modifier.weight(1f))
                     Text(
                         "长按删除单条",

@@ -160,7 +160,8 @@ fun SourceScreen(viewModel: SourceViewModel = viewModel()) {
                     urlImportError = null
                     showUrlInput = true
                 }) {
-                    Text("网络导入")
+                    // 对齐原版 zh-cn.json:482 user_api_btn_import_online「在线导入」
+                    Text("在线导入")
                 }
             }
             item {
@@ -447,7 +448,8 @@ fun SourceScreen(viewModel: SourceViewModel = viewModel()) {
         ) {
             Column(Modifier.padding(horizontal = 4.dp)) {
                 Text(
-                    "网络导入音源",
+                    // 对齐原版 zh-cn.json:482 user_api_btn_import_online「在线导入」
+                    "在线导入音源",
                     fontSize = MiuixTheme.textStyles.title1.fontSize,
                 )
                 Spacer(Modifier.size(12.dp))

@@ -1,4 +1,16 @@
-## 第一百一十三轮：新建歌单同名二次确认（本次）
+## 第一百一十四轮：音源/搜索文案对齐原版 + 动效时长记号统一（本次）
+
+> 逐项对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `zh-cn.json` 与 `src/screens/Home/Views/Search/BlankView/{HotSearch.tsx:62,HistorySearch.tsx:82}`、`Setting/settings/Basic/UserApiEditModal/ScriptImportOnline.tsx:29,117`，定位到用户最直接的「搜索」「音源导入」两块仍有 6 处中文文案与上游原文不一致。改 5 个源码文件（+23/-14），全部为文案字面量或等值记号替换，零新增依赖、未升级、未改锁文件，不改 ViewModel/仓库/路由/状态管理/播放内核/音源协议/Glass 采样边界。
+
+- **功能/文案对齐**：搜索引导页标题「热搜」→「热门搜索」（`search_hot_search:220`）、「搜索历史」→「历史搜索」（`search_history_search:219`）；设置开关「显示热搜」→「显示热门搜索」（`:370`）、「显示搜索历史」→「显示历史搜索记录」（`:369`）；音源页「网络导入」按钮与同名弹窗标题→「在线导入」（`user_api_btn_import_online:482`）。各改动处加一行上游出处注释，便于后续维护核对。
+- **动效/记号**：`PlayerScreen.kt`（提示条淡入/上浮、缓冲态淡入淡出、歌词定位线/回中按钮入场共 6 处）与 `TrackCover.kt`（封面淡入 1 处）的硬编码 `180` 统一为既有 `MotionIconFadeMs`（值恒为 180，纯记号替换、零数值与视觉变化，覆盖第 69 轮未及处）；TrackCover 补 1 条 `MotionIconFadeMs` import。
+- **UI/动效/可访问性/性能**：文案长度变化均在单行标题/开关内，不触发布局重排；字号/颜色/间距/动画参数/交互回调一律不变；减弱动效静帧、48dp 热区、读屏语义等全站约定零改动；无新协程/新 I/O，性能影响可忽略。
+- **验证**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 2m 26s`（48 tasks，29 executed，`compileReleaseKotlin` 实跑通过），增量复核退出码 0，`app-release.apk` 19.7MB；编译警告均为既有（引擎/解析器 deprecation，与本轮无关）。
+- **待确认**：网络导入占位符保留示例 URL（比上游通用提示更能提示格式）、音源卡「更新提示」短标签保留（上游长标签会撑破行内开关布局，已由读屏语义补完整）——两项为有意本地化取舍，真机观感未验证；上游 v1.9.4 其余高风险差异（简繁转换 opencc 重依赖、蓝牙歌词、云同步等）按默认策略继续跳过。
+
+---
+
+## 第一百一十三轮：新建歌单同名二次确认
 
 > 对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `src/components/MusicAddModal/CreateUserList.tsx:39-42`（`handleSubmitEditing`：trim 后非空且与 `listState.userList` 同名时 `confirmDialog({ message: t('list_duplicate_tip') })`，取消则不创建）与 `zh-cn.json:61`（`list_duplicate_tip` = "已存在同名列表，是否继续创建？"），定位到一个明确、有据可查的功能差异：移植版《我的列表 → 新建》此前点「创建」无条件 `viewModel.create(newName.trim())`，仓库 `create` 允许同名（生成随机 id），静默生成第二个同名歌单，用户难以区分、与上游观感不一致。`ANALYSIS.md:315`（第九十五轮）已明确记此点"留待后续"，本轮落实。改 1 个源码文件（`MyListsScreen.kt` +38/-1），零新增依赖/import、未升级、未改锁文件，不改 ViewModel/仓库 create/路由/状态管理/播放内核/音源协议/Glass 采样边界。
 
