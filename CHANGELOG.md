@@ -1,3 +1,15 @@
+## 第一百一十七轮：音源数量 UI 计数对齐仓库常量（本次）
+
+> 承接第一百一十六轮（ViewModel 侧 3 处写死的「20」已统一到 `ApiSourceRepository.MAX_COUNT`）后的全项目排查，定位到音源管理页 UI 最后一处遗漏：`SourceScreen.kt:268`「自定义音源（x/20）」仍把上限写死。本轮改 1 个源码文件（+8/-1，含 1 条 import 与说明注释），零新增依赖、未升级、未改锁文件，不改任何判断分支与 ViewModel/仓库/引擎/播放内核/路由/状态管理结构/Glass 采样边界。
+
+- **功能/文案对齐**：分母由写死的 `20` 改为 `ApiSourceRepository.MAX_COUNT` 插值，与 ViewModel 的导入拦截判断、`MAX_COUNT_TIP` 提示文案同源；数值仍为 20，显示逐字不变（老用户零突变）。这是维护性/一致性收敛，消除「调整上限后 UI 分母失真」的隐患。
+- **UI / 动效 / 可访问性 / 性能**：纯等值字面量替换，不改字号/颜色/间距/圆角/阴影/布局结构/动画参数/交互回调；读屏语义、48dp 热区、减弱动效静帧等全站约定零改动；无新协程/新 I/O/新监听，性能影响可忽略；深浅色与 Monet 取色下无硬编码色。
+- **对比结论**：对照上游 `lyswhut/lx-music-mobile` v1.9.4 音源导入/使用/搜索全链路与 `zh-cn.json` 520 项文案，`user_api_readme`「源编写说明：」、`user_api_note`、`user_api_remove_tip`、`user_api_empty` 等移植版均已逐字对齐或为已记录的本地化取舍（示例 URL 占位、更新提示短标签、示例空态文案），功能层未发现新的低风险缺口。
+- **验证**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 1m 55s`（48 tasks，29 executed），退出码 0、`error:` 计数 0。
+- **待确认**：真机观感未验证（沙箱无 GUI）；高风险差异（蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑等）按默认策略继续跳过。
+
+---
+
 ## 第一百一十六轮：音源数量上限提示对齐原版完整文案（本次）
 
 > 对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `UserApiEditModal/ImportBtn.tsx:36` 与 `lang/zh-cn.json:490`（`user_api_max_tip` = "最多只能同时存在 20 个源哦🤪\n想要继续导入的话，请先移除一些旧的源腾出位置吧"），定位到移植版 `SourceViewModel.kt` 把上限提示缩为单行「最多只能添加 20 个自定义音源」，用户看不到「先移除旧源腾位置」的后续指引；且 5 处上限提示中 3 处把「20」写死、与 `ApiSourceRepository.MAX_COUNT` 脱钩。本轮改 1 个源码文件（`SourceViewModel.kt` +15/-4），零新增依赖/未升级/未改锁文件，不改导入/导出/删除/切换任何判断分支与仓库/引擎/播放/路由/状态管理结构/Glass 采样边界。

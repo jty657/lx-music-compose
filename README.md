@@ -5,6 +5,12 @@
 聆序是 [洛雪音乐（lx-music-mobile）](https://github.com/lyswhut/lx-music-mobile) v1.9.1 的 Compose 多平台移植版，使用 Kotlin + Jetpack Compose 从零重写 UI 层，功能对齐原版，并带来液态玻璃（Liquid Glass）视觉风格。包名 `com.lingxu.mobile`，当前版本 `1.9.2`。
 
 
+## 本轮执行状态（第一百一十七轮 · 音源数量 UI 计数对齐仓库常量）
+
+承接上一轮把 ViewModel 侧 3 处写死的音源上限「20」统一到 `ApiSourceRepository.MAX_COUNT` 之后，全项目排查发现音源管理页 UI 仍有一处遗漏：`SourceScreen.kt:268` 的标题「自定义音源（x/20）」把上限写死。若将来调整 `MAX_COUNT`，这里会与导入拦截判断和提示文案脱钩，用户看到的计数分母与实际可导入数不符。本轮改 1 个源码文件（`SourceScreen.kt` +8/-1，含 1 条 import 与说明注释）：分母改为 `ApiSourceRepository.MAX_COUNT` 插值，数值仍为 20、显示逐字不变，纯等值字面量替换，不改字号/颜色/间距/布局/动画参数/交互回调，不改导入/导出/删除/切换任何判断分支与 ViewModel/仓库/引擎/播放内核/路由/状态管理结构/Glass 采样边界，零新增依赖、未升级、未改锁文件。对比上游 `lyswhut/lx-music-mobile` v1.9.4 的音源导入（`ImportBtn.tsx`/`ScriptImportOnline.tsx`/`ScriptImportExport.tsx`/`action.ts`）、音源列表（`List.tsx`）、搜索（热搜/历史/联想/防抖/强算法/换源重试）与中文文案（`zh-cn.json` 520 项）——`user_api_readme`「源编写说明：」、`user_api_note`、`user_api_remove_tip`、`user_api_empty` 等移植版均已逐字对齐或为已记录的本地化取舍，功能层未发现新的低风险缺口。`python3 scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 1m 55s`（48 tasks，29 executed），退出码 0、`error:` 计数 0。待确认：真机观感未验证（沙箱无 GUI）；高风险差异（蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑等）按默认策略继续跳过（详见 [ANALYSIS.md](ANALYSIS.md)）。
+
+---
+
 ## 本轮执行状态（第一百一十六轮 · 音源数量上限提示对齐原版完整文案）
 
 对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `ImportBtn.tsx:36` 与 `zh-cn.json:490`，上游音源达上限时弹完整两行提示「最多只能同时存在 20 个源哦🤪\n想要继续导入的话，请先移除一些旧的源腾出位置吧」，而移植版 `SourceViewModel.kt` 缩为单行「最多只能添加 20 个自定义音源」，用户看不到「先移除旧源腾位置」的指引；且 5 处上限提示中 3 处写死「20」、与 `ApiSourceRepository.MAX_COUNT` 脱钩。本轮改 1 个源码文件（`SourceViewModel.kt` +15/-4）：companion 新增 `MAX_COUNT_TIP`（`MAX_COUNT` 插值两行文案，逐字对齐上游），网络/文件导入前置拦截 `setStatus` 改用之（页尾 `maxLines=2` 恰容纳两行、在线导入弹窗错误回显无行数限制），3 处并发兜底 `throw` 的「20」改为 `MAX_COUNT` 插值保持单行简短，消除与常量脱钩隐患。纯文案字面量与等值常量替换，不改字号/颜色/间距/布局/动画参数/交互回调，不改导入/导出/删除/切换任何判断分支与仓库/引擎/播放内核/路由/状态管理结构/Glass 采样边界，零新增依赖、未升级、未改锁文件，读屏 `liveRegion=Polite` 语义保留、深浅色无硬编码色。`python3 scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）基线 `BUILD SUCCESSFUL in 54s`、改动后 `BUILD SUCCESSFUL in 1m 8s`（48 tasks，8 executed，`compileReleaseKotlin` 实跑通过），退出码 0、`error:` 计数 0，产物 19MB。待确认：两行 emoji 文案在窄屏/大字号下的截断与观感、读屏播报时机未做真机验证（详见 [ANALYSIS.md](ANALYSIS.md)）。
