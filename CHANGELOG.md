@@ -1,3 +1,14 @@
+## 第一百二十一轮：深层楼中楼回复递归渲染（本次）
+
+> 承接第一百二十轮（楼中楼回复配图）留下的后续项。对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `CommentFloor.tsx:34-48`：上游对 `comment.reply` 每条递归 `<CommentFloor>`，任意深度回复均可见；移植版 SDK 桥 `BuiltinSdkBridge.parseCommentItem` 已递归解析 `reply.reply`，但 UI 层只渲染第一层，深层回复数据全部被丢弃。本轮改 1 个源码文件（`CommentScreen.kt` +58/-29，净 +29 行，含出处注释），零新增依赖、未升级、未改锁文件，不改评论数据/ViewModel/SDK 桥/路由/状态管理/播放内核/音源协议/Glass 采样边界。
+
+- **功能对齐**：抽出公共 `@Composable ReplyList(replies, depth)`，主评论与每层深层回复共用原有「默认 3 条 + 查看全部 N 条回复 / 收起回复」；`ReplyItem(reply, depth)` 在配图之后递归渲染 `reply.reply`，逐层再缩进 12dp（`Dimens.PageH`）与上层回复文字对齐。新增 `MAX_REPLY_LEVELS=3` 限制病态深度（第一层 + 两层嵌套）；无更深层回复时零节点，老用户观感零变化。
+- **UI / 动效 / 可访问性 / 性能**：字号/颜色/间距/圆角/阴影/动画参数/交互回调一律不变；颜色走 `MiuixTheme` 语义色与 `Dimens` 记号，深浅色与 Monet 取色自适应无硬编码色；展开/收起沿用全站 `TextActionButton`（48dp 热区、按压缩放、`Role.Button` 读屏语义、`LocalReduceMotion` 静帧），只动 transform 不触发布局；无新协程/新 I/O/新监听，性能影响可忽略。
+- **验证**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 1m 34s`（48 tasks，9 executed，`compileReleaseKotlin` 实跑通过），退出码 0、`error:` 计数 0，产物 19MB。
+- **待确认**：3 层嵌套的逐层缩进在窄屏 / 大字号下观感、深层回复展开的读屏播报未做真机验证（沙箱无 GUI）；上游无深度上限而本轮设 3 层上限（保守性能折中，可按需上调常量）；深层回复沿用「默认 3 条 + 展开」而非上游全量展开。
+
+---
+
 ## 第一百二十轮：楼中楼回复配图渲染补齐上游递归 images 展示（本次）
 
 > 承接第一百一十九轮（主评论配图渲染）留下的后续项。对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `CommentFloor.tsx:34-48,84-94`——上游对 `comment.reply` 递归调用 `CommentFloor`，因此每条楼中楼回复同样渲染 `comment.images`；移植版 SDK 桥 `BuiltinSdkBridge.kt:658-690` 的 `parseCommentItem` 已递归解析回复的 `images`，`Comment` 模型字段已存在，但 `CommentScreen.kt` 的 `ReplyItem` 只渲染文字，带图回复对用户不可见。本轮改 1 个源码文件（`CommentScreen.kt` +16/-0，含 7 行出处/意图注释），零新增依赖、未升级、未改锁文件，不改评论数据、ViewModel、SDK 桥、路由、状态管理、播放内核、音源协议与 Glass 采样边界。

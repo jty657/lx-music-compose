@@ -100,6 +100,13 @@ private const val CommentTextLimit = 160
 private const val CommentSubTextLimit = 192
 
 /**
+ * 深层回复最大渲染层级：第一层楼中楼 + 两层嵌套。
+ * 上游 CommentFloor 无深度上限，但极少数音源会返回异常深的 reply 链；保留与移植版
+ * 「默认 3 条 + 可展开」同款的性能折中，避免病态数据把 LazyColumn 撑爆。
+ */
+private const val MAX_REPLY_LEVELS = 3
+
+/**
  * 复刻原版 `screens/Comment/components/CommentText.tsx` 的「视觉长度」计数，返回应截断到的
  * 字符下标（0 表示无需折叠）。原版把换行按 24 倍权重计入，避免一段长评论在窄屏上撑满整屏；
  * 这里逐字等价移植，只决定「展示多少」，不改评论数据、不碰 ViewModel 与播放内核。
@@ -375,38 +382,49 @@ private fun CommentItem(
                     Spacer(Modifier.size(6.dp))
                 }
             }
-            // 楼中楼回复
+            // 楼中楼回复：抽为公共 ReplyList，主评论与更深层 reply.reply 共用同一套
+            // 「默认 3 条 + 展开全部」与展开/收起按钮（详见 ReplyList 的说明）。
             if (comment.reply.isNotEmpty()) {
                 Spacer(Modifier.size(8.dp))
-                // 原版 CommentFloor 对 comment.reply 全量递归渲染，没有条数截断。
-                // 移植版此前固定 take(3)，下方「查看全部 N 条回复」只是一段主色 Text，
-                // 点击没有任何效果——既是「看不到第 4 条及以后回复」的功能缺口，
-                // 又是一个看起来可点、实则无响应的误导性 UI。这里把它升级为真正的
-                // 展开/收起按钮：默认仍只显示前 3 条（避免长回复流撑爆列表），
-                // 点击后展开全部，再点收起。纯 UI 局部状态，不改评论数据、
-                // ViewModel 与播放内核；复用全站 TextActionButton 获得 48dp 热区、
-                // 按压缩放、Role.Button 读屏语义与减弱动效静帧，文字直接切换不叠层。
-                var repliesExpanded by remember(comment.reply) { mutableStateOf(false) }
-                val visibleReplies = if (repliesExpanded) comment.reply else comment.reply.take(3)
-                visibleReplies.forEach { reply ->
-                    ReplyItem(reply)
-                }
-                if (comment.reply.size > 3) {
-                    TextActionButton(
-                        text = if (repliesExpanded) "收起回复" else "查看全部 ${comment.reply.size} 条回复",
-                        onClick = { repliesExpanded = !repliesExpanded },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .semantics {
-                                contentDescription = if (repliesExpanded) "收起回复" else "查看全部 ${comment.reply.size} 条回复"
-                            },
-                        fontSize = MiuixTheme.textStyles.footnote1.fontSize,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.End,
-                        color = MiuixTheme.colorScheme.primary,
-                    )
-                }
+                ReplyList(comment.reply)
             }
         }
+    }
+}
+
+/**
+ * 楼中楼回复列表（可递归渲染更深层 reply）。
+ *
+ * 上游 `CommentFloor.tsx:34-48` 对 `comment.reply` 每条都递归 `<CommentFloor>`；移植版 SDK 桥
+ * `BuiltinSdkBridge.parseCommentItem` 已递归解析任意深度 reply，但 UI 此前只渲染第一层，
+ * `reply.reply` 的数据全部被丢弃。这里把主评论原有的「默认 3 条 + 展开全部」抽成公共列表，
+ * 供主评论与每层深层回复复用：既保留长回复流的性能折中，也让更深层回复真正可见。
+ *
+ * 纯 UI 局部状态：不改评论数据、ViewModel、SDK 桥、路由、状态管理与播放内核；不引入新依赖。
+ * 展开/收起复用全站 TextActionButton（48dp 热区、按压缩放、Role.Button 读屏语义、
+ * LocalReduceMotion 静帧降级），文字直接切换不叠层、不触发布局动画。
+ */
+@Composable
+private fun ReplyList(replies: List<Comment>, depth: Int = 0) {
+    if (replies.isEmpty() || depth >= MAX_REPLY_LEVELS) return
+    var repliesExpanded by remember(replies) { mutableStateOf(false) }
+    val visibleReplies = if (repliesExpanded) replies else replies.take(3)
+    visibleReplies.forEach { reply ->
+        ReplyItem(reply, depth)
+    }
+    if (replies.size > 3) {
+        TextActionButton(
+            text = if (repliesExpanded) "收起回复" else "查看全部 ${replies.size} 条回复",
+            onClick = { repliesExpanded = !repliesExpanded },
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics {
+                    contentDescription = if (repliesExpanded) "收起回复" else "查看全部 ${replies.size} 条回复"
+                },
+            fontSize = MiuixTheme.textStyles.footnote1.fontSize,
+            textAlign = androidx.compose.ui.text.style.TextAlign.End,
+            color = MiuixTheme.colorScheme.primary,
+        )
     }
 }
 
@@ -419,7 +437,7 @@ private fun CommentItem(
  * 不碰评论数据、ViewModel 与播放内核；短回复（无需折叠）保持原样，零视觉突变。
  */
 @Composable
-private fun ReplyItem(reply: Comment) {
+private fun ReplyItem(reply: Comment, depth: Int = 0) {
     val foldIndex = remember(reply.text) { commentFoldIndex(reply.text) }
     var expanded by remember(reply.text) { mutableStateOf(false) }
     Column(
@@ -486,6 +504,17 @@ private fun ReplyItem(reply: Comment) {
                     CommentPicture(url = imageUrl)
                     Spacer(Modifier.size(6.dp))
                 }
+            }
+        }
+        // 更深层回复（对齐上游 CommentFloor.tsx:34-48 的递归 <CommentFloor>）：
+        // 数据链路已完整（parseCommentItem 递归解析 reply.reply），此前 UI 只渲染第一层，
+        // 深层回复虽已解析却全部不可见。这里在配图之后递归渲染 ReplyList，逐层再缩进
+        // 12dp（Dimens.PageH）与上方回复文字对齐；用 MAX_REPLY_LEVELS 限制病态深度，
+        // 每层仍保留「默认 3 条 + 展开全部」的性能折中。无更深层回复时零节点、老用户零变化。
+        if (depth + 1 < MAX_REPLY_LEVELS && reply.reply.isNotEmpty()) {
+            Spacer(Modifier.size(Dimens.ItemGap))
+            Column(Modifier.padding(start = Dimens.PageH)) {
+                ReplyList(reply.reply, depth + 1)
             }
         }
     }

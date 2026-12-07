@@ -5,7 +5,13 @@
 聆序是 [洛雪音乐（lx-music-mobile）](https://github.com/lyswhut/lx-music-mobile) v1.9.1 的 Compose 多平台移植版，使用 Kotlin + Jetpack Compose 从零重写 UI 层，功能对齐原版，并带来液态玻璃（Liquid Glass）视觉风格。包名 `com.lingxu.mobile`，当前版本 `1.9.2`。
 
 
-## 本轮执行状态（第一百二十轮 · 楼中楼回复配图渲染补齐上游递归 images 展示）
+## 本轮执行状态（第一百二十一轮 · 深层楼中楼回复递归渲染）
+
+承接上一轮「楼中楼回复配图」后的明确遗留项。对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `CommentFloor.tsx:34-48`：上游对 `comment.reply` 每条递归调用 `<CommentFloor>`，任意深度回复均可见；移植版 SDK 桥 `BuiltinSdkBridge.parseCommentItem` 也已递归解析 `reply.reply`，但 UI 此前只渲染第一层，更深层回复虽已解析却全部不可见。本轮改 1 个源码文件（`CommentScreen.kt` +58/-29，含出处注释，净 +29 行）：把主评论原有「默认 3 条 + 展开全部」抽成公共 `ReplyList(replies, depth)`，主评论与每层深层回复共用；`ReplyItem(reply, depth)` 在配图之后递归渲染 `reply.reply`，逐层再缩进 12dp（`Dimens.PageH`），并用 `MAX_REPLY_LEVELS=3` 限制病态深度（第一层 + 两层嵌套）。无更深层回复时零渲染节点，老用户观感零变化。纯 UI 层：不改评论数据、ViewModel、SDK 桥、路由、状态管理、播放内核、音源协议与 Glass 采样边界；字号/颜色/间距/圆角/阴影/动画参数/交互回调一律不变，颜色走 `MiuixTheme` 语义色与 `Dimens` 记号，深浅色与 Monet 取色自适应无硬编码色；展开/收起沿用全站 `TextActionButton`（48dp 热区、按压缩放、`Role.Button` 读屏语义、`LocalReduceMotion` 静帧降级），只动 transform 不触发布局；零新增依赖、未升级、未改锁文件，无新协程/新 I/O/新监听。`python3 scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 1m 34s`（48 tasks，9 executed，`compileReleaseKotlin` 实跑通过），`error:` 计数 0，产物 19MB；云端构建由推送 master 触发的 GitHub Actions 验证。待确认：三层嵌套的逐层缩进在窄屏/大字号下的观感、深层回复展开按钮的读屏播报、上游无深度上限而本轮设 3 层上限的行为差异（详见 [ANALYSIS.md](ANALYSIS.md)；完整交付报告见本地 reports/round121/，未入库）。
+
+---
+
+## 上一轮执行状态（第一百二十轮 · 楼中楼回复配图渲染补齐上游递归 images 展示）
 
 承接上一轮主评论配图渲染后明确留下的后续项。对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `CommentFloor.tsx:34-48,84-94`：上游对每条楼中楼回复递归调用 `CommentFloor`，因此 `reply.images` 同样逐张展示；移植版 SDK 桥 `BuiltinSdkBridge.kt:658-690` 的 `parseCommentItem` 早已递归解析回复图片，`Comment.images` 字段完整，但 `CommentScreen.kt` 的 `ReplyItem` 只渲染文字，带图回复对用户不可见。本轮改 1 个源码文件（`CommentScreen.kt` +16/-0，含出处注释）：在回复折叠/展开键之后按 `reply.images` 逐张渲染 `CommentPicture`，复用主评论同一组件的全部行为（点击后才加载的省流量虚线占位、等比 Fit 缩放、最大高度 260dp、纯 alpha 淡入 180ms 与减弱动效静帧）和封面 LRU 缓存链路；用 `Column(Modifier.padding(start = 12.dp))` 与回复文字缩进对齐，避免在 `Row` 中 `fillMaxWidth` 撑破父容器。零新增依赖、未升级、未改锁文件，不改评论数据、ViewModel、SDK 桥、路由、状态管理、播放内核、音源协议与 Glass 采样边界；无图回复不渲染任何节点，老用户观感零变化。`python3 scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 1m 35s`（48 tasks，9 executed，`compileReleaseKotlin` 实跑通过）、`error:` 计数 0，产物 19MB；云端构建由推送 master 触发的 GitHub Actions 验证。待确认：真机观感（回复内配图缩进/占位对比度/Monet 深浅色）、更深层 `reply.reply` 递归渲染（多数音源为单层，列为后续建议）、个别音源图片防盗链加载失败（详见 [ANALYSIS.md](ANALYSIS.md)；完整交付报告见本地 reports/execution-report.md，未入库）。
 

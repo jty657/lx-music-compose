@@ -1,3 +1,17 @@
+## 第一百二十一轮执行状态（深层楼中楼回复递归渲染）
+
+> 目标：对比上游 `lyswhut/lx-music-mobile` v1.9.4 与移植版，在用户点名的「音源导入 / 音源使用 / 搜索」范围内做低风险对齐与 UI 打磨，同时承接上一轮明确留下的后续项，保持现有功能与移植逻辑不被破坏。
+
+**核对来源（上游逐字）**：`src/screens/Comment/components/CommentFloor.tsx:34-48` 对 `comment.reply` 全量 `map`，每条递归 `<CommentFloor comment={c} isLast={index === endIndex} key={...} />`，无条数/深度截断（`:84-94` 每个递归节点同样渲染 `comment.images`，上一轮已对齐）。移植版 `BuiltinSdkBridge.kt:658-690` 的 `parseCommentItem` 对 `reply` JSArray 递归调用自身，模型 `Comment.reply: List<Comment>` 支持任意深度，但 UI 层 `CommentScreen.kt` 的 `CommentItem` 只把第一层交给 `ReplyItem`，而 `ReplyItem`（原 `:421-476`）完全不读取 `reply.reply` —— 深层回复数据已解析、对用户不可见。
+
+**差异与处理**：把主评论原有的「默认 3 条 + 查看全部 N 条回复 / 收起回复」逻辑从 `CommentItem` 抽成公共 `@Composable ReplyList(replies, depth)`，主评论与每层深层回复共用；`ReplyItem(reply, depth)` 在配图之后按 `reply.reply` 递归调用 `ReplyList(reply.reply, depth+1)`，逐层再缩进 `Dimens.PageH`（12dp）与上层回复文字对齐；新增 `MAX_REPLY_LEVELS = 3` 作为病态数据保护（第一层楼中楼 + 两层嵌套，与移植版既有「默认 3 条 + 可展开」性能折中同思路）。只改 1 个源码文件（`CommentScreen.kt` +58/-29，净 +29 行，大部分为出处/意图注释与既有块搬迁），无图、无深层回复的老数据零节点、老用户观感零变化。
+
+**未触碰 / 风险**：不改评论数据模型、ViewModel、SDK 桥、仓库、路由、状态管理、播放内核、音源协议与 Glass 采样边界；不改字号/颜色/间距/圆角/阴影/布局结构/动画参数/交互回调；零新增依赖、未升级、未改锁文件；颜色沿用 `MiuixTheme.colorScheme` 与 `Dimens` 语义记号，无硬编码色；展开/收起复用 `TextActionButton`（48dp 热区、按压缩放、读屏语义、减弱动效静帧），只动 transform、不触发布局；无新协程/新 I/O/新监听，性能影响可忽略。
+
+**假设与待确认**：① 假设上游「无限深度递归」在真实音源中极少超过 3 层，3 层上限是性能与还原度的保守折中——与上游行为存在差异，真机若有深层回复需求可上调常量（纯 UI，零依赖）；② 深层回复沿用「默认 3 条 + 展开全部」而非上游全量展开，保持移植版既有性能取舍；③ 逐层 12dp 缩进在窄屏 / 1.5x 大字号下可能累积偏深，待真机确认；④ 沙箱无 GUI，深层回复展开按钮读屏播报与 Monet 深浅色观感未验证，本地构建通过为主要保证；⑤ 音源导入 / 使用 / 搜索全链路与其余中高风险功能差异按默认策略维持既有结论，本轮无新增低风险缺口。
+
+---
+
 ## 第一百二十轮执行状态（楼中楼回复配图渲染补齐上游递归 images 展示）
 
 > 目标：对比上游 `lyswhut/lx-music-mobile` v1.9.4 与移植版，在用户点名的「音源导入 / 音源使用 / 搜索」范围内做低风险对齐与 UI 打磨，保持现有功能与移植逻辑不被破坏。
