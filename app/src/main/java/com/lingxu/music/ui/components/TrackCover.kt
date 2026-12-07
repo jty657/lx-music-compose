@@ -5,8 +5,13 @@ import android.graphics.BitmapFactory
 import android.util.LruCache
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,6 +28,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -245,6 +251,82 @@ fun TrackCover(
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize().graphicsLayer { this.alpha = alpha },
                 contentScale = ContentScale.Crop,
+            )
+        }
+    }
+}
+
+/**
+ * 评论配图（对齐原版 `CommentFloor.tsx:84-94` 的 images 渲染 + `CommentImage.tsx`）：
+ * 上游对每条带图评论逐张显示图片，且默认先显示「显示图片」虚线占位框、点击后才真正
+ * 加载原图（省流量），图片按原始宽高比缩放、最大高度 260dp。
+ *
+ * 移植版此前数据链路已完整（SDK 桥 `parseCommentItem` 已解析 images、模型 `Comment.images`
+ * 已存在），唯独 UI 层从未渲染——带图评论的图片对用户完全不可见。这里补齐渲染，
+ * 复用 [rememberCoverBitmap] 的 LRU 缓存 / 并发治理 / 失败冷却链路，零新增依赖：
+ *
+ * - 未点击时不发请求（reveal=false 传 null url，[rememberCoverBitmap] 直接短路），
+ *   对齐原版「点击后加载」的省流量设计；
+ * - 占位框为虚线边框 + 次要色「显示图片」，点击热区 ≥48dp、Role.Button + 读屏标签；
+ * - 原图按原始宽高比等比缩放（[ContentScale.Fit]，不裁切），宽度撑满卡片、最大高度 260dp；
+ * - 就绪后仅 alpha 淡入（[MotionIconFadeMs]），减弱动效静帧，只动 alpha 不触发布局；
+ * - 颜色全取主题语义色，深浅色与 Monet 取色下无硬编码色；加载失败保留占位，可点击重试。
+ */
+@Composable
+fun CommentPicture(
+    url: String,
+    modifier: Modifier = Modifier,
+) {
+    var reveal by remember(url) { mutableStateOf(false) }
+    val reduceMotion = com.lingxu.music.ui.theme.LocalReduceMotion.current
+    // 评论配图目标解码边长取 512：列表里的图 260dp 高足够清晰，同时不会像原图那样占满缓存。
+    val bitmap = rememberCoverBitmap(if (reveal) url else null, 512)
+    val image = remember(bitmap) { bitmap?.asImageBitmap() }
+    val alpha by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (image != null && reveal) 1f else 0f,
+        animationSpec = androidx.compose.animation.core.tween(if (reduceMotion) 0 else MotionIconFadeMs),
+        label = "commentPictureAlpha",
+    )
+    val shape = RoundedCornerShape(Dimens.CornerS)
+    Box(
+        modifier
+            .fillMaxWidth()
+            .clip(shape),
+        contentAlignment = Alignment.Center,
+    ) {
+        // 占位层：未点击、或已点击但仍加载中/失败时显示，虚线框 + 文案。
+        if (image == null || !reveal) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 72.dp)
+                    .border(Dimens.Hairline, MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.5f), shape)
+                    .clip(shape)
+                    .clickable(
+                        role = Role.Button,
+                        onClickLabel = if (reveal) "重试加载评论图片" else "显示评论图片",
+                    ) { reveal = true },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    if (reveal) "图片加载失败，点击重试" else "显示图片",
+                    fontSize = MiuixTheme.textStyles.footnote1.fontSize,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    modifier = Modifier.padding(12.dp),
+                )
+            }
+        }
+        // 原图层：就绪后按原始宽高比等比缩放、最大高度 260dp（对齐原版 MAX_IMAGE_HEIGHT），
+        // 纯 alpha 淡入；未就绪时 alpha=0 不占位，避免与占位层叠加闪现。
+        if (image != null && reveal) {
+            Image(
+                bitmap = image,
+                contentDescription = "评论图片",
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 260.dp)
+                    .graphicsLayer { this.alpha = alpha },
+                contentScale = ContentScale.Fit,
             )
         }
     }

@@ -55,6 +55,7 @@ import com.lingxu.music.core.model.MusicInfo
 import com.lingxu.music.core.model.MusicMeta
 import com.lingxu.music.core.model.SourceConst
 import com.lingxu.music.ui.components.BackIconButton
+import com.lingxu.music.ui.components.CommentPicture
 import com.lingxu.music.ui.components.ContentWidthLimit
 import com.lingxu.music.ui.components.EmptyHint
 import com.lingxu.music.ui.components.FilterChip
@@ -359,6 +360,19 @@ private fun CommentItem(
                         fontSize = MiuixTheme.textStyles.footnote1.fontSize,
                         textAlign = androidx.compose.ui.text.style.TextAlign.End,
                     )
+                }
+            }
+            // 评论配图（对齐原版 CommentFloor.tsx:84-94 的 comment.images 渲染）：
+            // 数据链路此前已完整（SDK 桥已解析 images、模型字段已存在），但 UI 从未渲染，
+            // 带图评论的图片对用户完全不可见。这里逐张补上 CommentPicture——默认「显示图片」
+            // 虚线占位、点击后才加载（省流量，对齐原版 CommentImage.tsx），按原始宽高比等比
+            // 缩放、最大高度 260dp；复用封面 LRU 缓存链路，零新增依赖。纯展示，不改评论数据、
+            // 不碰 ViewModel 与播放内核；无图评论不渲染任何节点，老用户观感零变化。
+            if (comment.images.isNotEmpty()) {
+                Spacer(Modifier.size(8.dp))
+                comment.images.forEach { imageUrl ->
+                    CommentPicture(url = imageUrl)
+                    Spacer(Modifier.size(6.dp))
                 }
             }
             // 楼中楼回复
