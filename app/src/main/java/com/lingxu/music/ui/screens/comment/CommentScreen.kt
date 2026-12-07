@@ -472,19 +472,20 @@ private fun ReplyItem(reply: Comment) {
                 textAlign = androidx.compose.ui.text.style.TextAlign.End,
             )
         }
-        // 楼中楼回复配图（承接上一轮主评论配图补齐的遗留项）：上游 CommentFloor 递归渲染
-        // 每条 reply，递归节点都会走同一套 images 渲染（CommentFloor.tsx:84-94），因此带图
-        // 回复在原版可见、移植版此前不可见。这里复用主评论已落地的 CommentPicture（点击后
-        // 才加载 + 虚线占位 + 原始宽高比 Fit + 最大高度 260dp + 纯 alpha 淡入），左侧 12dp
-        // 缩进与回复正文对齐；无图回复不渲染任何节点，老用户观感零变化。
+        // 楼中楼配图（对齐原版 CommentFloor.tsx:84-94 的递归渲染）：上游对每条回复
+        // 递归调用 CommentFloor，因此 reply.images 与主评论一样逐张展示；移植版 SDK 桥
+        // parseCommentItem 已递归解析 images、模型字段已存在，此前 ReplyItem 只渲染文字，
+        // 带图回复对用户不可见。这里复用主评论的 CommentPicture（点击后才加载、虚线占位、
+        // 等比缩放/最大 260dp、纯 alpha 淡入与减弱动效静帧），零新增依赖、不改数据链路。
+        // 用 start padding 而非 Row+weight，避免 CommentPicture 内部 fillMaxWidth 在 Row 中
+        // 撑破父容器；仅缩进量与回复文字对齐，无图回复不渲染任何节点，老用户观感零变化。
         if (reply.images.isNotEmpty()) {
             Spacer(Modifier.size(6.dp))
-            reply.images.forEach { imageUrl ->
-                CommentPicture(
-                    url = imageUrl,
-                    modifier = Modifier.padding(start = 12.dp),
-                )
-                Spacer(Modifier.size(6.dp))
+            Column(Modifier.padding(start = 12.dp)) {
+                reply.images.forEach { imageUrl ->
+                    CommentPicture(url = imageUrl)
+                    Spacer(Modifier.size(6.dp))
+                }
             }
         }
     }
