@@ -5,9 +5,9 @@
 聆序是 [洛雪音乐（lx-music-mobile）](https://github.com/lyswhut/lx-music-mobile) v1.9.1 的 Compose 多平台移植版，使用 Kotlin + Jetpack Compose 从零重写 UI 层，功能对齐原版，并带来液态玻璃（Liquid Glass）视觉风格。包名 `com.lingxu.mobile`，当前版本 `1.9.2`。
 
 
-## 本轮执行状态（第一百二十轮 · 楼中楼回复配图补齐）
+## 本轮执行状态（第一百二十轮 · 楼中楼回复配图渲染补齐上游递归 images 展示）
 
-承接上一轮补齐主评论配图时明确列出的遗留项：对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `CommentFloor.tsx:34-48`（对 `comment.reply` 用 `.map` 递归渲染 `CommentFloor`）与 `:84-94`（每个递归节点同样渲染 `comment.images`），带图楼中楼回复在原版可见；移植版 `ReplyItem` 此前只渲染文字，回复配图完全不可见。本轮改 1 个源码文件（`CommentScreen.kt` +15/-0）：在 `ReplyItem` 正文/展开按钮之后插入 `reply.images` 逐张渲染，复用上一轮落地的 `CommentPicture`（点击后才加载 + 虚线占位 + 原始宽高比 Fit 缩放 + 最大高度 260dp + 纯 alpha 淡入），左侧 12dp 缩进与回复正文对齐；无图回复不渲染任何节点，老用户观感零变化。纯 UI 展示，不改评论数据、ViewModel、SDK 桥、路由、状态管理、播放内核、音源协议与 Glass 采样边界，零新增依赖、未升级、未改锁文件。逐项复核上游 v1.9.4 全量（设置键差集、音源导入/使用/搜索全链路、动效与可访问性）后，其余功能差异均为高风险（蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件等）、等价实现或有意取舍，无新增低风险缺口。`python3 scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 1m 59s`（48 tasks，29 executed，`compileReleaseKotlin` 实跑通过）与增量复核均退出码 0、`error:` 计数 0；云端构建由推送 master 触发的 GitHub Actions 验证。待确认：真机观感（回复内配图尺寸/缩进/深浅色对比）、个别图片防盗链经现有 `HttpClient` 可能加载失败、嵌套楼中楼递归深度表现（详见 [ANALYSIS.md](ANALYSIS.md)；完整交付报告见本地 reports/execution-report.md，未入库）。
+承接上一轮主评论配图渲染后明确留下的后续项。对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `CommentFloor.tsx:34-48,84-94`：上游对每条楼中楼回复递归调用 `CommentFloor`，因此 `reply.images` 同样逐张展示；移植版 SDK 桥 `BuiltinSdkBridge.kt:658-690` 的 `parseCommentItem` 早已递归解析回复图片，`Comment.images` 字段完整，但 `CommentScreen.kt` 的 `ReplyItem` 只渲染文字，带图回复对用户不可见。本轮改 1 个源码文件（`CommentScreen.kt` +16/-0，含出处注释）：在回复折叠/展开键之后按 `reply.images` 逐张渲染 `CommentPicture`，复用主评论同一组件的全部行为（点击后才加载的省流量虚线占位、等比 Fit 缩放、最大高度 260dp、纯 alpha 淡入 180ms 与减弱动效静帧）和封面 LRU 缓存链路；用 `Column(Modifier.padding(start = 12.dp))` 与回复文字缩进对齐，避免在 `Row` 中 `fillMaxWidth` 撑破父容器。零新增依赖、未升级、未改锁文件，不改评论数据、ViewModel、SDK 桥、路由、状态管理、播放内核、音源协议与 Glass 采样边界；无图回复不渲染任何节点，老用户观感零变化。`python3 scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 1m 35s`（48 tasks，9 executed，`compileReleaseKotlin` 实跑通过）、`error:` 计数 0，产物 19MB；云端构建由推送 master 触发的 GitHub Actions 验证。待确认：真机观感（回复内配图缩进/占位对比度/Monet 深浅色）、更深层 `reply.reply` 递归渲染（多数音源为单层，列为后续建议）、个别音源图片防盗链加载失败（详见 [ANALYSIS.md](ANALYSIS.md)；完整交付报告见本地 reports/execution-report.md，未入库）。
 
 ---
 

@@ -1,12 +1,11 @@
-## 第一百二十轮：楼中楼回复配图补齐（本次）
+## 第一百二十轮：楼中楼回复配图渲染补齐上游递归 images 展示（本次）
 
-> 对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `CommentFloor.tsx:34-48`（递归渲染 `comment.reply`）与 `:84-94`（每个递归节点同样渲染 `comment.images`），定位到移植版 `ReplyItem` 只渲染文字、带图楼中楼回复完全不可见的缺口。本轮改 1 个源码文件（`CommentScreen.kt` +15/-0），零新增依赖、未升级、未改锁文件，不改评论数据/ViewModel/SDK 桥/路由/状态管理/播放内核/音源协议/Glass 采样边界。
+> 承接第一百一十九轮（主评论配图渲染）留下的后续项。对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `CommentFloor.tsx:34-48,84-94`——上游对 `comment.reply` 递归调用 `CommentFloor`，因此每条楼中楼回复同样渲染 `comment.images`；移植版 SDK 桥 `BuiltinSdkBridge.kt:658-690` 的 `parseCommentItem` 已递归解析回复的 `images`，`Comment` 模型字段已存在，但 `CommentScreen.kt` 的 `ReplyItem` 只渲染文字，带图回复对用户不可见。本轮改 1 个源码文件（`CommentScreen.kt` +16/-0，含 7 行出处/意图注释），零新增依赖、未升级、未改锁文件，不改评论数据、ViewModel、SDK 桥、路由、状态管理、播放内核、音源协议与 Glass 采样边界。
 
-- **功能对齐**：复用上一轮落地的 `CommentPicture`（点击后才加载 + 虚线占位 + 原始宽高比 Fit 缩放 + 最大高度 260dp + 纯 alpha 淡入），在 `ReplyItem` 正文/展开按钮之后逐张渲染 `reply.images`；左侧 12dp 缩进与回复正文对齐；无图回复不渲染任何节点，老用户观感零变化。
-- **UI / 动效 / 可访问性 / 性能**：颜色/圆角/描边/动效全部继承 `CommentPicture` 已验证实现（Miuix 语义色、`MotionIconFadeMs` 180ms、`LocalReduceMotion` 静帧、`Role.Button` 读屏语义、≥48dp 热区），只动 alpha 不触发布局；无新协程/新 I/O/新监听/逐帧调度，性能影响可忽略。
-- **对比结论**：上游 v1.9.4 其余差异（蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/抽屉位置/自动清除已播放列表等）均为高风险、等价实现或有意取舍，功能层无新增低风险缺口。
-- **验证**：`python3 scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 1m 59s`（48 tasks，29 executed，`compileReleaseKotlin` 实跑通过），增量复核退出码 0、`error:` 计数 0；云端构建由推送 master 触发的 GitHub Actions 验证。
-- **待确认**：真机观感（回复内配图尺寸/缩进/深浅色/Monet 对比）、个别图片防盗链加载失败、嵌套楼中楼递归深度表现未验证（沙箱无 GUI）。
+- **功能对齐**：`ReplyItem` 在折叠/展开键之后按 `reply.images` 逐张渲染 `CommentPicture`（复用主评论同一组件）：默认「显示图片」虚线占位、点击后才加载（省流量，对齐上游 `CommentImage.tsx`）、按原始宽高比 `ContentScale.Fit` 等比缩放、最大高度 260dp；仅用 `Modifier.padding(start = 12.dp)` 与回复文字缩进对齐，避免在 `Row` 中使用 `fillMaxWidth` 撑破父容器。无图回复不渲染任何节点，老用户观感零变化。
+- **UI / 动效 / 可访问性 / 性能**：不改字号/颜色/间距/圆角/阴影/布局结构/交互回调；颜色全部取 `MiuixTheme.colorScheme.onSurfaceVariantSummary` 与 `Dimens` 语义记号，深浅色与 Monet 取色自适应无硬编码色；动效仅 `CommentPicture` 既有 alpha 淡入（`MotionIconFadeMs` 180ms）+ `LocalReduceMotion` 静帧，不触发布局；占位与图片带 `Role.Button` 读屏语义与 `contentDescription`，热区 ≥48dp；复用封面 LRU 缓存与并发上限，点击前不发请求，无新协程/新监听，性能影响可忽略。
+- **验证**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 1m 35s`（48 tasks，9 executed，`compileReleaseKotlin` 实跑通过），退出码 0、`error:` 计数 0，产物 19MB。
+- **待确认**：真机观感（回复内配图与文字缩进、虚线占位对比度、Monet 深浅色）未验证（沙箱无 GUI）；上游递归渲染更深层的 `reply.reply`（移植版 `ReplyItem` 仍未递归），本轮聚焦已解析且高频的 `reply.images`，列为后续建议；部分音源图片防盗链可能加载失败（沿用「点击重试」占位）。
 
 ---
 
