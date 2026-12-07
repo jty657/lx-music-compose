@@ -1,3 +1,15 @@
+## 第一百二十轮：楼中楼回复配图补齐（本次）
+
+> 对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `CommentFloor.tsx:34-48`（递归渲染 `comment.reply`）与 `:84-94`（每个递归节点同样渲染 `comment.images`），定位到移植版 `ReplyItem` 只渲染文字、带图楼中楼回复完全不可见的缺口。本轮改 1 个源码文件（`CommentScreen.kt` +15/-0），零新增依赖、未升级、未改锁文件，不改评论数据/ViewModel/SDK 桥/路由/状态管理/播放内核/音源协议/Glass 采样边界。
+
+- **功能对齐**：复用上一轮落地的 `CommentPicture`（点击后才加载 + 虚线占位 + 原始宽高比 Fit 缩放 + 最大高度 260dp + 纯 alpha 淡入），在 `ReplyItem` 正文/展开按钮之后逐张渲染 `reply.images`；左侧 12dp 缩进与回复正文对齐；无图回复不渲染任何节点，老用户观感零变化。
+- **UI / 动效 / 可访问性 / 性能**：颜色/圆角/描边/动效全部继承 `CommentPicture` 已验证实现（Miuix 语义色、`MotionIconFadeMs` 180ms、`LocalReduceMotion` 静帧、`Role.Button` 读屏语义、≥48dp 热区），只动 alpha 不触发布局；无新协程/新 I/O/新监听/逐帧调度，性能影响可忽略。
+- **对比结论**：上游 v1.9.4 其余差异（蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/抽屉位置/自动清除已播放列表等）均为高风险、等价实现或有意取舍，功能层无新增低风险缺口。
+- **验证**：`python3 scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 1m 59s`（48 tasks，29 executed，`compileReleaseKotlin` 实跑通过），增量复核退出码 0、`error:` 计数 0；云端构建由推送 master 触发的 GitHub Actions 验证。
+- **待确认**：真机观感（回复内配图尺寸/缩进/深浅色/Monet 对比）、个别图片防盗链加载失败、嵌套楼中楼递归深度表现未验证（沙箱无 GUI）。
+
+---
+
 ## 第一百一十八轮：音频卸载说明补齐上游关键恢复指引（本次）
 
 > 对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `zh-cn.json:349`（`setting_play_audio_offload_tip`）：上游 v1.9.3 后默认关闭音频卸载，并明确告知用户遇到「音频加载出错 / 无法完整播放」时**关闭该选项后需完全重启应用再试**。移植版 `SettingScreen.kt`「启用音频卸载」开关的 summary 此前只说明副作用与「默认关闭」，缺失该恢复指引（`PlayerRepository.kt:183` 注释记录了上游提示但 UI 未呈现）。本轮改 1 个源码文件（+6/-1，含 4 行出处注释），零新增依赖、未升级、未改锁文件，不改任何开关读写/播放器下发/路由/状态管理/播放内核/音源协议/Glass 采样边界。

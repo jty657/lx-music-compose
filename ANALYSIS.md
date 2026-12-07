@@ -1,3 +1,19 @@
+## 第一百二十轮执行状态（楼中楼回复配图补齐）
+
+> 目标：承接上一轮主评论配图补齐时明确列出的遗留项，对比上游 `lyswhut/lx-music-mobile` v1.9.4 与移植版，做低风险的功能/视觉对齐，保持现有功能与移植逻辑不被破坏。
+
+**核对来源（上游逐字）**：`src/screens/Comment/components/CommentFloor.tsx:34-48` 对 `comment.reply` 用 `.map` 递归渲染 `CommentFloor`，`:84-94` 每个递归节点都执行 `comment.images?.length ? <View>{comment.images.map(url => <CommentImage url={url} maxWidth={width} />)}</View> : null`；`CommentImage.tsx:10,45-59` 默认显示「显示图片」虚线占位、点击后加载、按原始宽高比缩放、最大高度 `scaleSizeH(260)`。即带图楼中楼回复在原版与带图主评论使用完全相同的渲染链路。
+
+**差异与处理**：移植版上一轮已在 `CommentScreen.kt:365-377` 的 `CommentItem` 中补齐主评论 `comment.images` 渲染，并新增可复用 `CommentPicture`；但 `ReplyItem`（本轮改动前 `:421-476`）只渲染「用户名：正文」与折叠按钮，完全没有 `reply.images` 分支——数据链路（`Comment.images` 字段、SDK 桥 `parseCommentItem`）已完整，缺的只是 UI 渲染，带图回复对用户不可见。本轮在 `ReplyItem` 正文/展开按钮之后插入 `if (reply.images.isNotEmpty())`，逐张复用 `CommentPicture`，并传 `modifier = Modifier.padding(start = 12.dp)` 与回复正文的 12dp 缩进对齐。无图回复不渲染任何节点；未点击图片时不发请求（省流量，对齐原版交互）；纯 UI 展示，不改评论数据、ViewModel、SDK 桥。
+
+**未触碰 / 风险**：只改 1 个源码文件（+15/-0，含 5 行出处/意图注释），不改字号/颜色/间距（复用既有 6dp 间距与 12dp 缩进）/圆角/阴影/布局结构/动画参数/交互回调；不改 ViewModel/仓库/路由/状态管理/播放内核/音源协议/Glass 采样边界；零新增依赖、未升级、未改锁文件，无新协程/新 I/O/新监听。`CommentPicture` 自身的取值与动效已在上轮验证：颜色全取 `MiuixTheme` 语义色，深浅色与 Monet 下无硬编码色；只动 alpha（`graphicsLayer`）、`MotionIconFadeMs`(180ms)、`LocalReduceMotion` 静帧，不触发布局；占位与图片均带 `Role.Button` 读屏语义与 `contentDescription`。
+
+**假设与待确认**：① 假设上游「每条递归 CommentFloor 都渲染 images」即楼中楼回复需要配图（依据 `CommentFloor.tsx:34-48` 递归与 `:84-94` 无条件渲染），移植版保留「默认 3 条 + 可展开」截断，是对长列表性能的既有取舍，展开后超过 3 条的回复同样会渲染配图；② 回复内配图沿用 260dp 最大高度，可能让长回复流变长，真机观感待确认；③ 个别音源图片防盗链走现有 `HttpClient` 可能加载失败（保留占位可点击重试）；④ 沙箱无 GUI，真机缩进对齐、深浅色/Monet 对比、读屏播报未验证，本地构建通过为主要保证；⑤ 上游其余差异（蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/抽屉位置/自动清除已播放列表等）按默认策略继续跳过。
+
+**验证与提交**：`python3 scripts/selfcheck.py` 退出码 0；改动前基线 `git rev-parse HEAD` = `43105e7cb3bca147528c9e0d60abc473a1424cd5`，改动后本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）首轮 `BUILD SUCCESSFUL in 1m 59s`（48 tasks，29 executed，`compileReleaseKotlin` 实跑通过）、增量复核 `BUILD SUCCESSFUL in 9s`，两次退出码 0、`error:` 计数 0。推送与云端构建结果见本文件后续更新与 README 本轮状态。
+
+---
+
 ## 第一百一十八轮执行状态（音频卸载说明补齐上游关键恢复指引）
 
 > 目标：对比上游 `lyswhut/lx-music-mobile` v1.9.4 与移植版，在用户点名的「音源导入 / 音源使用 / 搜索」范围内做低风险对齐与 UI 打磨，保持现有功能与移植逻辑不被破坏。
