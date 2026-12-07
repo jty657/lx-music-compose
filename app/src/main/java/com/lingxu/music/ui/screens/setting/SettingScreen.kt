@@ -482,7 +482,12 @@ fun SettingScreen(
         )
         SwitchPreference(
             title = "启用音频卸载",
-            summary = "由系统 DSP 解码以省电；部分设备可能出现「音频加载出错」或无法完整播放，默认关闭（对齐原版 v1.9.2）",
+            // 对齐原版 zh-cn.json:349 setting_play_audio_offload_tip 的关键恢复指引：
+            // 上游 v1.9.3 后默认关闭该选项，并明确告知「关闭后需完全重启应用再试」。
+            // 此前 summary 只说副作用与「默认关闭」，用户遇到「音频加载出错」时不知如何恢复；
+            // 补入这一句操作指引。保持单行可读长度（不复刻上游含 \n\n 的长文案），
+            // 纯文案字面量改动，不改开关读写/播放器下发与重启提示逻辑。
+            summary = "由系统 DSP 解码以省电；部分设备可能出现「音频加载出错」或无法完整播放，遇此问题请关闭并重启应用，默认关闭（对齐原版 v1.9.2）",
             checked = enableAudioOffload,
             onCheckedChange = { viewModel.setEnableAudioOffload(it) },
         )

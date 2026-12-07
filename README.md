@@ -5,6 +5,12 @@
 聆序是 [洛雪音乐（lx-music-mobile）](https://github.com/lyswhut/lx-music-mobile) v1.9.1 的 Compose 多平台移植版，使用 Kotlin + Jetpack Compose 从零重写 UI 层，功能对齐原版，并带来液态玻璃（Liquid Glass）视觉风格。包名 `com.lingxu.mobile`，当前版本 `1.9.2`。
 
 
+## 本轮执行状态（第一百一十八轮 · 音频卸载说明补齐上游关键恢复指引）
+
+对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `zh-cn.json:349`（`setting_play_audio_offload_tip`），上游在 v1.9.3 后明确告知用户：遇到「音频加载出错 / 无法完整播放」时**关闭该选项后需完全重启应用再试**（切换 offload 需重建音频渲染器，运行时下发不一定立即生效）。移植版设置页「启用音频卸载」开关的 `summary` 只说明副作用与「默认关闭」，缺失这一唯一可行的恢复指引——`PlayerRepository.kt:183` 注释记录了上游该提示但 UI 未呈现，用户遇错时不知如何恢复。本轮改 1 个源码文件（`SettingScreen.kt` +6/-1，含 4 行出处/意图注释）：在 summary 中补入「遇此问题请关闭并重启应用」，保持单行可读长度（不复刻上游含 `\n\n` 的长文案，Miuix `SwitchPreference` summary 走 BasicComponent 单行显示），纯文案字面量改动，不改字号/颜色/间距/圆角/阴影/布局/动画参数/交互回调，不改开关读写（`enableAudioOffload` Flow/setter）、播放器下发（`LxApp`→`PlayerRepository.setEnableAudioOffload`）、路由、状态管理、播放内核、音源协议、Glass 采样边界，零新增依赖、未升级、未改锁文件，深浅色与 Monet 取色下无硬编码色，无新协程/I/O/监听，性能影响可忽略。对比上游 v1.9.4 全量（设置键差集、音源导入/使用/搜索全链路、`zh-cn.json` 520 项文案与动效/可访问性）后，功能层其余项均为高风险（蓝牙歌词/云同步/自动主题/逐字歌词等）、等价实现（`alwaysKeepStatusbarHeight` 由 Scaffold 默认满足、`useSystemFileSelector` 已全面走 SAF）或有意取舍，无新增低风险缺口。`python3 scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 1m 39s`（48 tasks，9 executed，`compileReleaseKotlin` 实跑通过），复核 `error:` 计数 0，产物 19MB。待确认：65 字新文案在窄屏/1.5x 大字号下的完整显示与读屏播报未做真机验证（沙箱无 GUI，详见 [ANALYSIS.md](ANALYSIS.md)）。
+
+---
+
 ## 本轮执行状态（第一百一十七轮 · 音源数量 UI 计数对齐仓库常量）
 
 承接上一轮把 ViewModel 侧 3 处写死的音源上限「20」统一到 `ApiSourceRepository.MAX_COUNT` 之后，全项目排查发现音源管理页 UI 仍有一处遗漏：`SourceScreen.kt:268` 的标题「自定义音源（x/20）」把上限写死。若将来调整 `MAX_COUNT`，这里会与导入拦截判断和提示文案脱钩，用户看到的计数分母与实际可导入数不符。本轮改 1 个源码文件（`SourceScreen.kt` +8/-1，含 1 条 import 与说明注释）：分母改为 `ApiSourceRepository.MAX_COUNT` 插值，数值仍为 20、显示逐字不变，纯等值字面量替换，不改字号/颜色/间距/布局/动画参数/交互回调，不改导入/导出/删除/切换任何判断分支与 ViewModel/仓库/引擎/播放内核/路由/状态管理结构/Glass 采样边界，零新增依赖、未升级、未改锁文件。对比上游 `lyswhut/lx-music-mobile` v1.9.4 的音源导入（`ImportBtn.tsx`/`ScriptImportOnline.tsx`/`ScriptImportExport.tsx`/`action.ts`）、音源列表（`List.tsx`）、搜索（热搜/历史/联想/防抖/强算法/换源重试）与中文文案（`zh-cn.json` 520 项）——`user_api_readme`「源编写说明：」、`user_api_note`、`user_api_remove_tip`、`user_api_empty` 等移植版均已逐字对齐或为已记录的本地化取舍，功能层未发现新的低风险缺口。`python3 scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 1m 55s`（48 tasks，29 executed），退出码 0、`error:` 计数 0。待确认：真机观感未验证（沙箱无 GUI）；高风险差异（蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑等）按默认策略继续跳过（详见 [ANALYSIS.md](ANALYSIS.md)）。

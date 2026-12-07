@@ -1,3 +1,15 @@
+## 第一百一十八轮：音频卸载说明补齐上游关键恢复指引（本次）
+
+> 对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `zh-cn.json:349`（`setting_play_audio_offload_tip`）：上游 v1.9.3 后默认关闭音频卸载，并明确告知用户遇到「音频加载出错 / 无法完整播放」时**关闭该选项后需完全重启应用再试**。移植版 `SettingScreen.kt`「启用音频卸载」开关的 summary 此前只说明副作用与「默认关闭」，缺失该恢复指引（`PlayerRepository.kt:183` 注释记录了上游提示但 UI 未呈现）。本轮改 1 个源码文件（+6/-1，含 4 行出处注释），零新增依赖、未升级、未改锁文件，不改任何开关读写/播放器下发/路由/状态管理/播放内核/音源协议/Glass 采样边界。
+
+- **功能/文案对齐**：summary 由「…默认关闭（对齐原版 v1.9.2）」补为「…遇此问题请关闭并重启应用，默认关闭（对齐原版 v1.9.2）」。保留上游唯一可操作的恢复路径（关闭 + 重启，因切换 offload 需重建音频渲染器）。不复刻上游含 `\n\n` 的完整长文案：Miuix `SwitchPreference` 的 summary 走 `BasicComponent` 单行显示，硬换行可能显示异常/截断；改为单行精简表述，长度 65 字仍在设置页 summary 常规可读范围。
+- **UI / 动效 / 可访问性 / 性能**：纯文案字面量替换，不改字号/颜色/间距/圆角/阴影/布局/动画参数/交互回调；沿用 Miuix 主题语义色，深浅色与 Monet 取色下无硬编码色；`SwitchPreference` 自带读屏语义，新文案可完整播报，未改 semantics/热区；无新协程/新 I/O/新监听/逐帧调度，性能影响可忽略。
+- **对比结论**：上游 v1.9.4 设置键差集中 `alwaysKeepStatusbarHeight`（Miuix Scaffold 默认 `systemBars() union displayCutout()` 已满足）、`useSystemFileSelector`（移植版全面走 SAF）为等价实现；`toggle_source_failed` 与移植版播放器错误提示场景不同（手动换源 vs 自动取链）不套用；`source_alias_all`「聚合大会」因上游应用逻辑已整体注释、当前版本未启用，依据不足不改；其余为高风险（蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/抽屉位置/音源更新弹窗/随机清空已播放列表）或有意取舍，功能层无新增低风险缺口。
+- **验证**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 1m 39s`（48 tasks，9 executed，`compileReleaseKotlin` 实跑通过），复核 `error:` 计数 0，产物 19MB。
+- **待确认**：65 字新文案在窄屏/1.5x 大字号下的完整显示、读屏播报、深色/Monet 主题观感未做真机验证（沙箱无 GUI）；高风险差异按默认策略继续跳过。
+
+---
+
 ## 第一百一十七轮：音源数量 UI 计数对齐仓库常量（本次）
 
 > 承接第一百一十六轮（ViewModel 侧 3 处写死的「20」已统一到 `ApiSourceRepository.MAX_COUNT`）后的全项目排查，定位到音源管理页 UI 最后一处遗漏：`SourceScreen.kt:268`「自定义音源（x/20）」仍把上限写死。本轮改 1 个源码文件（+8/-1，含 1 条 import 与说明注释），零新增依赖、未升级、未改锁文件，不改任何判断分支与 ViewModel/仓库/引擎/播放内核/路由/状态管理结构/Glass 采样边界。
