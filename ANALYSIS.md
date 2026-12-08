@@ -1,3 +1,21 @@
+## 第一百二十五轮执行状态（搜索框软键盘搜索键对齐原版 onSubmitEditing）
+
+> 目标：对比上游 `lyswhut/lx-music-mobile` v1.9.4 与移植版，在用户点名的「音源导入 / 音源使用 / 搜索」范围内做低风险对齐与 UI 打磨，保持现有功能与移植逻辑不被破坏。
+
+**核对来源（上游逐字）**：`src/screens/Home/Views/Search/HeaderBar/SearchInput.tsx:62` `onSubmitEditing={handleSubmit}`，`:50-52` `handleSubmit` 取 `nativeEvent.text` 调 `onSubmit(text)` → `Search/index.tsx:64 handleSearch`（记历史 + `loadList`）。即软键盘「搜索/回车」键直接提交搜索。移植版 `ui/screens/search/SearchScreen.kt:171-227` 搜索框仅右侧 `Button(onClick=...)` 可提交，`TextField` 未设置 `keyboardOptions`/`onKeyboardAction`，键盘搜索键无响应。
+
+**差异与处理**：抽出局部函数 `submitSearch()`（非空白词先 `clearSuggestions()` 再 `scope.launch { viewModel.search(text, selectedSource) }`，空白词不搜索）供按钮与键盘动作共用；`TextField` 补 `keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search)` 与 `onKeyboardAction = KeyboardActionHandler { submitSearch() }`；按钮 onClick 简化为 `{ submitSearch() }`。只改 1 个源码文件（+25/-9）。`viewModel.search` 内部已含 `recordHistory`（确认即记历史）+ 联想收起 + `requestSeq` 版本锁，行为与上游等价。
+
+**未触碰 / 风险**：不改动搜索算法、联想、历史、热搜、音源导入/使用全链路、路由、状态管理、播放内核、音源协议与 Glass 采样边界；不新增依赖/升级/锁文件（三处 import 均为现有 Compose Foundation API，Miuix `TextField(state=...)` 重载原生支持）；不改字号/颜色/间距/圆角/阴影/布局/动画参数/交互回调。音源导入（9MB 上限、20 源上限、失败保留 URL、状态标签、安全警示）、音源使用、搜索（防抖联想、热搜/历史并列、强算法、下拉刷新、换源重搜、清除按钮、到底提示）逐项核对均已对齐，未发现新的低风险缺口。
+
+**视觉 / 动效 / a11y / 深色 / 响应式 / 性能**：无样式变量改动，颜色走 Miuix 语义色；无新增动画，键盘提交沿用既有联想收起淡出与列表入场；无新协程/I/O/监听，性能影响可忽略；键盘动作不改布局与读屏语义，深色模式与窄屏无风险。
+
+**验证**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）基线 `BUILD SUCCESSFUL in 38s`、最终 `BUILD SUCCESSFUL in 1m 7s`（`compileReleaseKotlin` 实跑），`error:` 计数 0。源码 commit `f4af580` 已推送 master（git push 第 6 次成功），远端/本地 SHA 经 `git ls-remote` 与 GitHub API 双通道校验一致，凭证已清理。
+
+**假设与待确认**：① 假设原版 `onSubmitEditing` 的用户意图是「回车即搜索」，是最低风险的显式交互补齐；② 沙箱无 GUI，真机各输入法 IME 图标/触发、与联想下拉手势共存未验证，本地构建通过为主要保证；③ 中高风险差异按默认策略继续跳过；④ 云端 Actions 由 push 自动触发，本轮未轮询 Run 结果。
+
+---
+
 ## 第一百二十四轮执行状态（搜索类型标签「音乐」→「歌曲」对齐上游）
 
 > 目标：对比上游 `lyswhut/lx-music-mobile` v1.9.4 与移植版，在用户点名的「音源导入 / 音源使用 / 搜索」范围内做低风险对齐与 UI 打磨，保持现有功能与移植逻辑不被破坏。

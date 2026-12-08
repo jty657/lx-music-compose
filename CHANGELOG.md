@@ -1,3 +1,15 @@
+## 第一百二十五轮：搜索框软键盘搜索键对齐原版 onSubmitEditing（本次）
+
+> 对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `SearchInput.tsx:62 onSubmitEditing`，移植版搜索框此前只能点右侧按钮、按软键盘搜索/回车键无反应。本轮改 1 个源码文件（`SearchScreen.kt` +25/-9），零新增依赖、未升级、未改锁文件，不改搜索算法/联想/历史/音源链路/路由/状态管理/播放内核/音源协议/Glass 采样边界。
+
+- **交互对齐**：抽出 `submitSearch()` 局部函数供右侧按钮与软键盘搜索键共用；`TextField` 补 `keyboardOptions(imeAction=Search)`（IME 显示搜索图标键）与 `onKeyboardAction = KeyboardActionHandler { submitSearch() }`。非空白词先收起联想再走同一个 `viewModel.search` 链路（内含确认即记历史 + 版本锁），空白词不搜索，与原版 `handleSubmit → handleSearch` 行为等价。
+- **UI / 动效 / 深色模式 / 响应式 / 性能**：字号/颜色/间距/圆角/阴影/布局/动画参数/交互回调一律不变；颜色走 `MiuixTheme` 语义色，深浅色与 Monet 取色自适应无硬编码色；无新增动画/协程/I/O/监听，`submitSearch()` 仅用户显式触发时执行，性能影响可忽略。
+- **验证**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）基线 `BUILD SUCCESSFUL in 38s`、最终 `BUILD SUCCESSFUL in 1m 7s`（`compileReleaseKotlin` 实跑），退出码 0、`error:` 计数 0。
+- **提交与推送**：源码 commit `f4af580` 已推送 master（git push 前 5 次 502、第 6 次成功，`74cc300..f4af580`），远端/本地 SHA 经 `git ls-remote` 与 GitHub API 双通道校验一致；凭证已清理无泄露。
+- **待确认**：真机各输入法下软键盘「搜索」键的 IME 图标与触发、与联想下拉手势共存未验证（沙箱无 GUI）。
+
+---
+
 ## 第一百二十四轮：搜索类型标签「音乐」→「歌曲」对齐上游（本次）
 
 > 对照上游 `lyswhut/lx-music-mobile` v1.9.4 在「音源导入 / 音源使用 / 搜索」范围内逐项复核：上游 `src/lang/zh-cn.json:221/222` 定义 `search_type_music="歌曲"`、`search_type_songlist="歌单"`（`en-us` Song/Playlist、`zh-tw` 歌曲/歌單），移植版 `SearchScreen.kt:274` 搜索类型切换标签却写作「音乐」，注释也自述「对应原版 音乐/歌单」与上游不符。本轮改 1 个源码文件（`SearchScreen.kt`），零新增依赖、未升级、未改锁文件，不改路由/状态管理/播放内核/音源协议/Glass 采样边界。
