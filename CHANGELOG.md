@@ -1,3 +1,14 @@
+## 第一百二十四轮：搜索类型标签「音乐」→「歌曲」对齐上游（本次）
+
+> 对照上游 `lyswhut/lx-music-mobile` v1.9.4 在「音源导入 / 音源使用 / 搜索」范围内逐项复核：上游 `src/lang/zh-cn.json:221/222` 定义 `search_type_music="歌曲"`、`search_type_songlist="歌单"`（`en-us` Song/Playlist、`zh-tw` 歌曲/歌單），移植版 `SearchScreen.kt:274` 搜索类型切换标签却写作「音乐」，注释也自述「对应原版 音乐/歌单」与上游不符。本轮改 1 个源码文件（`SearchScreen.kt`），零新增依赖、未升级、未改锁文件，不改路由/状态管理/播放内核/音源协议/Glass 采样边界。
+
+- **文案对齐**：`SearchType.MUSIC` 标签「音乐」→「歌曲」，与上游 `search_type_music` 逐字一致；「歌单」标签本就正确保持不变。同步修正出处注释（标明 `zh-cn.json:221/222` 与上、下、繁三语文案）。`FilterChip` 结构、选中态主色胶囊、点击 `viewModel.setType(type)`、`SearchType` 枚举与 `setType` 持久化逻辑全部零改动；老用户除标签两字外观感零变化。
+- **UI / 动效 / 深色模式 / 响应式 / 性能**：字号/颜色/间距/圆角/阴影/布局/动画参数/交互回调一律不变；颜色走 `MiuixTheme` 语义色与全站 `FilterChip`，深浅色与 Monet 取色自适应无硬编码色；无新增动画、无逐帧调度、无新协程/I/O/监听，性能影响可忽略。纯 UI 文案改动，不触碰数据解析、搜索算法、音源链路与播放器。
+- **验证**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 1m 24s`（48 tasks，9 executed，39 up-to-date），退出码 0、`error:` 计数 0，产物正常。
+- **待确认**：真机标签观感与窄屏下两个胶囊的排布未验证（沙箱无 GUI）。
+
+---
+
 ## 第一百二十三轮：评论正文/用户名可复制 + 折叠层级间距（本次）
 
 > 承接前几轮评论模块改动后，对上游 `lyswhut/lx-music-mobile` v1.9.4 逐字复核：`CommentText.tsx:39/47` 的正文、`CommentFloor.tsx:73` 的用户名均带 `selectable`（长按可复制），楼中楼每条回复递归复用同一 `CommentText`；移植版 `CommentScreen.kt` 无选中能力，用户只能截图复制。本轮改 1 个源码文件（`CommentScreen.kt` +57/-35，含出处/意图注释），零新增依赖、未升级、未改锁文件，不改评论数据/ViewModel/SDK 桥/路由/状态管理/播放内核/音源协议/Glass 采样边界。

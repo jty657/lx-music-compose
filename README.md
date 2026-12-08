@@ -5,7 +5,13 @@
 聆序是 [洛雪音乐（lx-music-mobile）](https://github.com/lyswhut/lx-music-mobile) v1.9.1 的 Compose 多平台移植版，使用 Kotlin + Jetpack Compose 从零重写 UI 层，功能对齐原版，并带来液态玻璃（Liquid Glass）视觉风格。包名 `com.lingxu.mobile`，当前版本 `1.9.2`。
 
 
-## 本轮执行状态（第一百二十三轮 · 评论文本/用户名可复制 + 折叠层级间距）
+## 本轮执行状态（第一百二十四轮 · 搜索类型标签「音乐」→「歌曲」对齐上游）
+
+对照上游 `lyswhut/lx-music-mobile` v1.9.4 在用户点名的「音源导入 / 音源使用 / 搜索」范围内逐项复核：上游 `src/lang/zh-cn.json:221` `search_type_music="歌曲"`、`:222` `search_type_songlist="歌单"`（`en-us`「Song / Playlist」、`zh-tw`「歌曲 / 歌單」），移植版 `SearchScreen.kt:274` 的搜索类型切换标签却写成「音乐」，且注释自述「对应原版 音乐/歌单」与上游逐字不符。本轮改 1 个源码文件（`SearchScreen.kt`）：把 `SearchType.MUSIC` 的标签「音乐」→「歌曲」，并同步修正出处注释，逐字对齐上游；`FilterChip` 结构、选中态、点击回调、`SearchType` 枚举与 `setType` 逻辑一律不改。纯 UI 文案改动，零新增依赖、未升级、未改锁文件，不改路由、状态管理、播放内核、音源协议与 Glass 采样边界；字号/颜色/间距/圆角/阴影/动效参数/深色模式/响应式全部沿用现有 `MiuixTheme` 语义色与全站组件，视觉层级仅由两字文案变化，无新增动画/协程/I/O/监听，性能影响可忽略。`python3 scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 1m 24s`（48 tasks，9 executed，39 up-to-date），退出码 0、`error:` 计数 0，产物正常。待确认：真机标签观感（沙箱无 GUI，详见 [ANALYSIS.md](ANALYSIS.md)；完整交付报告见本地 reports/round124/，未入库）。
+
+---
+
+## 上一轮执行状态（第一百二十三轮 · 评论文本/用户名可复制 + 折叠层级间距）
 
 承接前几轮评论模块改动后，对上游 `lyswhut/lx-music-mobile` v1.9.4 的 `CommentText.tsx:39/47` 与 `CommentFloor.tsx:73` 逐字复核：上游评论正文与用户名均为 `selectable`（可长按选中复制），楼中楼每条回复递归复用同一 `CommentText`；移植版 `CommentScreen.kt` 从未提供选中能力，用户想复制评论只能截图。本轮改 1 个源码文件（`CommentScreen.kt` +57/-35，含出处/意图注释）：为主评论用户名、主评论正文（折叠/展开同一分支）、楼中楼回复整行分别包 `SelectionContainer`，复用 Compose Foundation 既有 API，零新增依赖、未升级、未改锁文件；同时按上游 `CommentText.tsx:53` toggle `marginTop=15` 的设计意图，在两处折叠按钮前补 6dp 静态间距，改善正文与操作的视觉层级（保守折中，不照搬 15dp）。不改评论数据模型、ViewModel、SDK 桥、路由、状态管理、播放内核、音源协议与 Glass 采样边界；截断算法、字号、颜色、间距、圆角、阴影、动画参数与点击回调一律不变，颜色走 `MiuixTheme` 语义色，深浅色与 Monet 取色自适应无硬编码色；无新增动画/协程/I/O/监听，性能影响可忽略。`python3 scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 2m 10s`（48 tasks，28 executed，19 from cache，1 up-to-date），产物 19MB；云端「Build APK」Run `48141342029`（head `31445dea`）`conclusion=success`。待确认：长按选中与 LazyColumn 滚动的手势共存、真机复制菜单样式、6dp 间距在 1.5x 大字号下的观感（沙箱无 GUI，详见 [ANALYSIS.md](ANALYSIS.md)；完整交付报告见本地 reports/round123/，未入库）。
 

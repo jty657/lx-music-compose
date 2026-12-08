@@ -267,11 +267,12 @@ fun SearchScreen(initialKeyword: String = "", viewModel: SearchViewModel = viewM
 
         Spacer(Modifier.height(8.dp))
 
-        // 搜索类型切换（对应原版 音乐/歌单）。
+        // 搜索类型切换（对齐原版 SearchTypeSelector，标签取上游 zh-cn.json:221/222
+        // search_type_music「歌曲」/ search_type_songlist「歌单」；此前音乐标签误写为「音乐」）。
         // 原先两个 Button 容器相同，只靠文字颜色区分选中态，扫视时看不出当前在哪一栏；
         // 改为与上方音源 chip 同一套「选中 = 主色淡底 + 主色文字」的玻璃胶囊。
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(SearchType.MUSIC to "音乐", SearchType.SONGLIST to "歌单").forEach { (type, label) ->
+            listOf(SearchType.MUSIC to "歌曲", SearchType.SONGLIST to "歌单").forEach { (type, label) ->
                 FilterChip(
                     label = label,
                     selected = viewModel.searchType == type,
