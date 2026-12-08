@@ -32,6 +32,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
@@ -54,6 +56,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.lingxu.music.LxApp
@@ -158,6 +161,19 @@ fun SearchScreen(initialKeyword: String = "", viewModel: SearchViewModel = viewM
         }
     }
 
+    // 搜索提交入口：右侧搜索按钮与软键盘「搜索」键共用同一条逻辑，避免两处行为不一致。
+    // 对齐原版 SearchInput.tsx:50-52 handleSubmit（onSubmitEditing）与 Search/index.tsx:64 handleSearch：
+    // 非空白词先收起联想、再走同一个 viewModel.search 链路；空白词不发起搜索（与原版一致）。
+    fun submitSearch() {
+        val text = textFieldState.text.toString()
+        if (text.isNotBlank()) {
+            viewModel.clearSuggestions()
+            scope.launch {
+                viewModel.search(text, selectedSource)
+            }
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize(),
@@ -173,6 +189,13 @@ fun SearchScreen(initialKeyword: String = "", viewModel: SearchViewModel = viewM
                     label = "搜索歌曲、歌手",
                     useLabelAsPlaceholder = true,
                     modifier = Modifier.weight(1f),
+                    // 对齐原版 SearchInput.tsx:62 onSubmitEditing：软键盘回车/搜索键直接触发搜索。
+                    // 键盘动作 IME 设为 Search（搜索图标），点击后走与右侧按钮同一条 submitSearch 链路，
+                    // 避免「按键盘搜索没反应、必须点按钮」的体验断层。零新增依赖：KeyboardOptions /
+                    // ImeAction / KeyboardActionHandler 均为现有 Compose Foundation API，与 Miuix
+                    // TextField(state=...) 重载原生参数，不改变输入文本监听与联想逻辑。
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    onKeyboardAction = KeyboardActionHandler { submitSearch() },
                     // 对齐原版 SearchInput 的 clearBtn（Input.tsx:124-127 / SearchInput.tsx:44-48）：
                     // 输入非空时在框尾显示一键清除，点击清空文本。清空后已有的 snapshotFlow 监听
                     // 会走 resetForBlank() 回到引导页，与原版 handleClearText 的 onSubmit('') 等价。
@@ -212,15 +235,8 @@ fun SearchScreen(initialKeyword: String = "", viewModel: SearchViewModel = viewM
                 )
                 Spacer(Modifier.size(8.dp))
                 Button(
-                    onClick = {
-                        val text = textFieldState.text.toString()
-                        if (text.isNotBlank()) {
-                            viewModel.clearSuggestions()
-                            scope.launch {
-                                viewModel.search(text, selectedSource)
-                            }
-                        }
-                    },
+                    // 与软键盘搜索键共用 submitSearch：单一逻辑来源，避免两处行为漂移。
+                    onClick = { submitSearch() },
                 ) {
                     Icon(MiuixIcons.Search, contentDescription = "搜索")
                 }
