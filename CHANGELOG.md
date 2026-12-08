@@ -1,3 +1,15 @@
+## 第一百二十六轮：搜索联想下拉限高+滚动对齐原版 maxHeight（本次）
+
+> 对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `SearchTipList/index.tsx styles.container.maxHeight='80%'` + `List.tsx` 可滚动 `FlatList`，移植版搜索联想此前是无上限 `Column`，词多时会无限撑高、把下方热搜/历史/结果挤出屏幕。本轮改 1 个源码文件（`SearchScreen.kt` +36/-18），零新增依赖、未升级、未改锁文件，不改点击回调/词条内容/ViewModel/搜索算法/联想数据源/音源链路/路由/状态管理/播放内核/音源协议/Glass 采样边界。
+
+- **响应式/UI**：给联想词外层加 `heightIn(max=320.dp)` + `verticalScroll`，「收起联想」移出滚动区常驻可点；词少时观感零变化，词多时滚动不挤占下方内容。320.dp 为局部保守上限（约 6~7 行），避免引入 `BoxWithConstraints` 百分比测量。
+- **动效/深色/响应式/性能/可访问性**：动效参数、语义色深浅自适应、读屏语义一律不变；滚动为系统手势无逐帧动画，与 `LocalReduceMotion` 静帧一致；词条 48dp 热区与 `contentDescription` 保留；无新协程/I/O/监听，性能影响可忽略。
+- **验证**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 1m 19s`（`compileReleaseKotlin` 实跑），退出码 0、`error:` 计数 0，产物 19MB。
+- **提交与推送**：源码 commit `acf0177` 待推送 master（推送结果与远端 SHA 校验见本轮交付报告 `reports/round126/06_commit_push.md`）。
+- **待确认**：真机长联想列表滚动手感与垂落入场动画叠加观感未验证（沙箱无 GUI）。
+
+---
+
 ## 第一百二十五轮：搜索框软键盘搜索键对齐原版 onSubmitEditing（本次）
 
 > 对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `SearchInput.tsx:62 onSubmitEditing`，移植版搜索框此前只能点右侧按钮、按软键盘搜索/回车键无反应。本轮改 1 个源码文件（`SearchScreen.kt` +25/-9），零新增依赖、未升级、未改锁文件，不改搜索算法/联想/历史/音源链路/路由/状态管理/播放内核/音源协议/Glass 采样边界。

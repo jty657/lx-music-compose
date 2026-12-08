@@ -1,3 +1,21 @@
+## 第一百二十六轮执行状态（搜索联想下拉限高+滚动对齐原版 maxHeight）
+
+> 目标：对比上游 `lyswhut/lx-music-mobile` v1.9.4 与移植版，在用户点名的「音源导入 / 音源使用 / 搜索」范围内做低风险对齐与 UI 打磨，保持现有功能与移植逻辑不被破坏。
+
+**核对来源（上游逐字）**：`src/components/SearchTipList/index.tsx` 的 `styles.container = { flex: 0, maxHeight: '80%', elevation: 2 }`——联想容器最多占内容区 80% 高度；`src/components/SearchTipList/List.tsx` 用 `<FlatList removeClippedSubviews keyboardShouldPersistTaps='always'>`——超出可滚动。移植版 `ui/screens/search/SearchScreen.kt` 联想此前是 `GlassSurface` 内一层无上限 `Column`，`lastSuggestions` 全量平铺，词多时无限撑高。
+
+**差异与处理**：给联想词外层新增受限 `Column`：`Modifier.heightIn(max = suggestionMaxHeight).verticalScroll(rememberScrollState())`，`suggestionMaxHeight = 320.dp`（约 6~7 行），「收起联想」移出滚动区常驻可点。只改 1 个源码文件（+36/-18，含 1 条 `heightIn` import）。词少时高度远小于上限、观感零变化；词多时滚动、不挤占下方热搜/历史/结果。
+
+**未触碰 / 风险**：不改任何点击回调/词条内容/ViewModel/搜索算法/联想数据源/防抖/历史/热搜/音源导入使用全链路/路由/状态管理/播放内核/音源协议/Glass 采样边界；零新增依赖/升级/锁文件；不改字号/颜色/间距/圆角/阴影/动画参数。音源导入（9MB 上限、20 源上限、失败保留 URL、状态标签、安全警示、键盘 Uri、自动聚焦）、音源使用（切换/初始化状态/删当前回退/导出/更新开关/原名别名）、搜索（防抖联想、热搜/历史并列、强算法、下拉刷新、换源重搜、清除按钮、软键盘搜索键、到底提示）逐项核对均已对齐，未发现新的低风险缺口。
+
+**视觉 / 动效 / a11y / 深色 / 响应式 / 性能**：无全局样式变量改动，局部 320.dp 保守上限，颜色全走 Miuix 语义色；无新增动画——入场垂落 `scaleY`/淡入、`LocalReduceMotion` 静帧、按压缩放全部保留，滚动为系统手势无逐帧动画；无新协程/I/O/监听，性能影响可忽略；响应式**改善**（联想多时不挤占/溢出下方内容），读屏语义与 48dp 热区保留，「收起联想」常驻更易触达；深色与窄屏无风险。
+
+**验证**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 1m 19s`（`compileReleaseKotlin` 实跑），`error:` 计数 0，产物 `app-release.apk` 19MB。源码 commit `acf0177` 待推送 master。
+
+**假设与待确认**：① 假设上游 `maxHeight:80%` 的意图是「联想多时限高、露出下方内容」，移植版无现成百分比约束，用保守固定 320.dp 等价达成，避免引入 `BoxWithConstraints` 嵌套测量；② 沙箱无 GUI，真机极长联想列表滚动手感与垂落入场叠加观感未实测，本地构建通过为主要保证；③ 云端 Actions 由 push 自动触发，本轮未轮询 Run 结果；④ 中高风险差异按默认策略继续跳过。
+
+---
+
 ## 第一百二十五轮执行状态（搜索框软键盘搜索键对齐原版 onSubmitEditing）
 
 > 目标：对比上游 `lyswhut/lx-music-mobile` v1.9.4 与移植版，在用户点名的「音源导入 / 音源使用 / 搜索」范围内做低风险对齐与 UI 打磨，保持现有功能与移植逻辑不被破坏。

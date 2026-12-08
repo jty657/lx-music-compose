@@ -5,7 +5,13 @@
 聆序是 [洛雪音乐（lx-music-mobile）](https://github.com/lyswhut/lx-music-mobile) v1.9.1 的 Compose 多平台移植版，使用 Kotlin + Jetpack Compose 从零重写 UI 层，功能对齐原版，并带来液态玻璃（Liquid Glass）视觉风格。包名 `com.lingxu.mobile`，当前版本 `1.9.2`。
 
 
-## 本轮执行状态（第一百二十五轮 · 搜索框软键盘搜索键对齐原版 onSubmitEditing）
+## 本轮执行状态（第一百二十六轮 · 搜索联想下拉限高+滚动对齐原版 maxHeight）
+
+对照上游 `lyswhut/lx-music-mobile` v1.9.4 在「音源导入 / 音源使用 / 搜索」范围内复核：上游 `src/components/SearchTipList/index.tsx` 的 `styles.container.maxHeight='80%'` + `List.tsx` 的可滚动 `FlatList` 限制联想列表高度、超出可滚动，移植版搜索联想此前是无上限 `Column`（`SearchScreen.kt` 联想 `GlassSurface` 内），联想词一多就会无限撑高、把下方热搜/历史/结果挤出屏幕甚至溢出。本轮改 1 个源码文件（`SearchScreen.kt` +36/-18）：给联想词区加 `heightIn(max=320.dp)` + `verticalScroll`，「收起联想」移出滚动区常驻可点；词少时观感零变化，词多时滚动不挤占下方内容。零新增依赖（`heightIn` 为现有 Compose Foundation API）、未升级、未改锁文件，不改任何点击回调/词条内容/ViewModel/搜索算法/联想数据源/历史/热搜/音源导入使用链路/路由/状态管理/播放内核/音源协议/Glass 采样边界；动效参数、语义色深浅自适应、读屏语义一律不变，滚动为系统手势无逐帧动画、与 `LocalReduceMotion` 静帧一致。`python3 scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 1m 19s`（`compileReleaseKotlin` 实跑通过），`error:` 计数 0，产物 19MB。源码 commit `acf0177` 待推送 master。待确认：真机长联想列表滚动手感与垂落入场动画叠加观感未验证（沙箱无 GUI，详见 [ANALYSIS.md](ANALYSIS.md)；完整交付报告见本地 `reports/round126/`，未入库）。
+
+---
+
+## 上一轮执行状态（第一百二十五轮 · 搜索框软键盘搜索键对齐原版 onSubmitEditing）
 
 对照上游 `lyswhut/lx-music-mobile` v1.9.4 在「音源导入 / 音源使用 / 搜索」范围内复核：上游 `SearchInput.tsx:62` 用 `onSubmitEditing` 支持软键盘「搜索/回车」键直接提交搜索（`Search/index.tsx:64 handleSearch`），移植版搜索框仅右侧按钮可提交、按软键盘搜索键无反应。本轮改 1 个源码文件（`SearchScreen.kt` +25/-9）：抽出 `submitSearch()` 局部函数供右侧按钮与软键盘搜索键共用，Miuix `TextField` 补 `keyboardOptions(imeAction=Search)` 与 `onKeyboardAction`；非空白词先收起联想再走同一条 `viewModel.search` 链路，空白词不搜索（与原版一致）。零新增依赖（`KeyboardOptions`/`ImeAction`/`KeyboardActionHandler` 均为现有 Compose Foundation API）、未升级、未改锁文件，不改搜索算法/联想/历史/音源导入使用链路、路由、状态管理、播放内核、音源协议与 Glass 采样边界；字号/颜色/间距/圆角/阴影/布局/动画参数/交互回调一律不变，颜色走 `MiuixTheme` 语义色，深色模式与 Monet 取色自适应无硬编码色；无新增动画/协程/I/O/监听。音源导入（9MB 大小上限、20 源上限、失败保留 URL、状态标签、安全警示）、音源使用、搜索（防抖联想/热搜历史/强算法/下拉刷新/换源重搜/清除按钮）逐项核对均已对齐，中高风险差异（自动主题/蓝牙歌词/云同步/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/抽屉位置等）按默认策略继续跳过。`python3 scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）改动前基线 `BUILD SUCCESSFUL in 38s`、最终代码 `BUILD SUCCESSFUL in 1m 7s`（`compileReleaseKotlin` 实跑通过），退出码 0、`error:` 计数 0。源码 commit `f4af580` 已推送 master（git push 第 1–5 次 502、第 6 次成功，`74cc300..f4af580`），远端/本地 SHA 经 `git ls-remote` 与 GitHub API 双通道校验一致；凭证已清理无泄露。待确认：真机各输入法下软键盘「搜索」键的 IME 图标与触发、与联想下拉手势共存未验证（沙箱无 GUI，详见 [ANALYSIS.md](ANALYSIS.md)；完整交付报告见本地 `reports/round125/`，未入库）。
 
