@@ -1,3 +1,35 @@
+## 第一百二十二轮执行状态（评论元信息文案对齐原版 + 点赞数读屏语义）
+
+> 目标：对比上游 `lyswhut/lx-music-mobile` v1.9.4 与移植版，在用户点名的「音源导入 / 音源使用 / 搜索」范围内做低风险对齐与 UI 打磨，同时逐项核对评论卡片元信息，保持现有功能与移植逻辑不被破坏。承接前几轮评论模块改动（配图、楼中楼配图、长回复折叠、深层递归）后，本轮定位到两处尚未对齐的元信息细节。
+
+**核对来源（上游逐字）**：
+- `src/screens/Comment/components/CommentFloor.tsx:70-78`：`{comment.location ? <Text ...>{t('location', { location: comment.location })}</Text> : null}`，`src/lang/zh-cn.json:133` 定义 `"location": "来自{location}"`（en-us「From {location}」、zh-tw「來自{location}」），即属地须带「来自」前缀。
+- `CommentFloor.tsx:50-58,81`：`likedCount` 非空时渲染 `<Icon name="thumbs-up" size={12} /> + <Text size={12}>{comment.likedCount}</Text>`。
+- 移植版 `CommentScreen.kt:266-278` `Comment` 模型含 `location: String?` / `likedCount: Int`，`BuiltinSdkBridge.kt:682` 已解析 `location`，数据链路完整；但 `CommentItem` 的元信息行 `comment.location?.let { append(it) }` 只显示裸值，点赞数 `Row` 图标 `contentDescription = null` 且整行无语义。
+
+**改动（1 个源码文件，+15/-3）**：
+1. `CommentItem` 元信息行：`append(it)` → `append("来自").append(it)`，属地显示「来自上海」逐字对齐上游；属地为空时零渲染变化。
+2. 点赞数 `Row` 补 `Modifier.semantics(mergeDescendants = true) { contentDescription = "点赞 ${formatCount(comment.likedCount)}" }`：把图标 + 数字合并为单一读屏节点、只播报一次「点赞 N」，消除此前孤立数字念读；图标仍 `contentDescription=null`（装饰性），视觉零变化。`semantics` / `contentDescription` 均为文件既有 import，零新增符号。两处均带出处/意图注释。
+
+**未触碰 / 风险**：
+- 不改评论数据、`Comment` 模型、`CommentViewModel`、SDK 桥 `parseCommentItem`、`BuiltinSdkBridge` 的 `location`/`likedCount` 解析、路由、状态管理、播放内核、音源协议与 Glass 采样边界。
+- 不新增依赖、不升级、不改锁文件；`semantics` / `contentDescription` 为 Compose foundation 既有 API 与文件既有 import。
+- 音源导入 / 使用 / 搜索全链路（`ImportBtn.tsx`、`ScriptImportOnline.tsx`、`ScriptImportExport.tsx`、`action.ts`、`List.tsx`、热搜/历史/联想/防抖/换源重试）本轮再次逐项核对，仍未发现新增低风险缺口；此前轮次已对齐音源上限提示、计数常量、toast 自动淡出、搜索框清除、联想动效、搜索回顶与强算法。
+
+**视觉 / 动效 / a11y / 深色 / 响应式 / 性能**：
+- 字号/颜色/间距/圆角/阴影/布局/动画参数/交互回调一律不变；颜色取 `MiuixTheme.colorScheme.onSurfaceVariantSummary`，深浅色与 Monet 取色自适应无硬编码色。
+- `mergeDescendants = true` 只改语义树合并行为，不改绘制与布局；无新增动画、无逐帧调度、无新协程/I/O/监听，性能影响可忽略。
+- 「时间 · 来自属地」保持 `maxLines=1` + `TextOverflow.Ellipsis`，长属地不撑破行高；点赞数读屏语义与视觉文本同源（`formatCount`），无数据分叉。
+
+**验证**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）改动前基线 `BUILD SUCCESSFUL in 1m 22s`、最终代码 `BUILD SUCCESSFUL in 42s`（48 tasks，8 executed，`compileReleaseKotlin` 实跑通过），退出码 0、`error:` 计数 0，产物 19MB。
+
+**假设与待确认**：
+- ① 假设上游「来自」前缀为属地语义的必要组成，故逐字补入；若产品希望更紧凑可去掉前缀（低收益，未做）。
+- ② 上游还有 zh-tw / en-us 多语言，移植版 UI 为简体中文固定文案（无 i18n 切换架构），本轮仅补简体「来自」，与项目既定本地化策略一致。
+- ③ `mergeDescendants = true` 的 TalkBack 实际播报、窄屏/大字号下「时间 · 来自属地」省略效果未做真机验证（沙箱无 GUI）。
+
+---
+
 ## 第一百二十一轮执行状态（深层楼中楼回复递归渲染）
 
 > 目标：对比上游 `lyswhut/lx-music-mobile` v1.9.4 与移植版，在用户点名的「音源导入 / 音源使用 / 搜索」范围内做低风险对齐与 UI 打磨，同时承接上一轮明确留下的后续项，保持现有功能与移植逻辑不被破坏。

@@ -1,3 +1,15 @@
+## 第一百二十二轮：评论元信息文案对齐原版 + 点赞数读屏语义（本次）
+
+> 承接第一百二十一轮（深层楼中楼递归）后对评论卡片元信息的逐字核对。对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `CommentFloor.tsx:70-78` 与 `zh-cn.json:133`：上游属地走 `t('location', { location })` = **「来自{location}」**，且点赞数行由 `Icon(thumbs-up) + Text(likedCount)` 组成。移植版 `CommentScreen.kt` 侧：属地此前只显示裸值（如「上海」），缺「来自」前缀；点赞数 `Row` 的图标 `contentDescription = null`、整行无语义，读屏只会把 `formatCount` 的结果当孤立数字念出（如「1.2k」），用户不知含义。本轮改 1 个源码文件（`CommentScreen.kt` +15/-3，含出处/意图注释），零新增依赖、未升级、未改锁文件，不改评论数据/ViewModel/SDK 桥/路由/状态管理/播放内核/音源协议/Glass 采样边界。
+
+- **功能/文案对齐**：属地由 `append(it)` 改为 `append("来自").append(it)`，与上游 `location: "来自{location}"` 逐字一致（如「上海」→「来自上海」）；属地为空时零渲染变化。两处均带 `maxLines=1` + 省略，长属地/长文案不撑破行高。
+- **可访问性**：点赞数 `Row` 补 `Modifier.semantics(mergeDescendants = true) { contentDescription = "点赞 ${formatCount(likedCount)}" }`，让图标与数字合并为单一读屏节点、只播报一次「点赞 N」，消除此前孤立数字念读；图标仍 `contentDescription=null`（装饰性），视觉零变化。`semantics`/`contentDescription` 均为文件既有 import，零新增符号。
+- **UI / 动效 / 深色模式 / 响应式 / 性能**：字号/颜色/间距/圆角/阴影/布局/动画参数/交互回调一律不变；颜色取 `MiuixTheme.colorScheme.onSurfaceVariantSummary`，深浅色与 Monet 取色自适应无硬编码色；无新增动画、无逐帧调度、无新协程/I/O/监听，性能影响可忽略。纯 UI 文案 + a11y 语义层，不改任何数据解析（`BuiltinSdkBridge.parseCommentItem` 的 `location`/`likedCount` 字段原样）、不碰播放与音源链路。
+- **验证**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）改动前基线 `BUILD SUCCESSFUL in 1m 22s`、最终代码 `BUILD SUCCESSFUL in 42s`（48 tasks，8 executed，`compileReleaseKotlin` 实跑通过），退出码 0、`error:` 计数 0，产物 19MB；云端构建由推送 master 触发的 GitHub Actions 验证。
+- **待确认**：真机 TalkBack 对「点赞 N」播报与属地「来自」前缀的观感、窄屏/大字号下「时间 · 来自属地」单行省略效果未验证（沙箱无 GUI）。
+
+---
+
 ## 第一百二十一轮：深层楼中楼回复递归渲染（本次）
 
 > 承接第一百二十轮（楼中楼回复配图）留下的后续项。对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `CommentFloor.tsx:34-48`：上游对 `comment.reply` 每条递归 `<CommentFloor>`，任意深度回复均可见；移植版 SDK 桥 `BuiltinSdkBridge.parseCommentItem` 已递归解析 `reply.reply`，但 UI 层只渲染第一层，深层回复数据全部被丢弃。本轮改 1 个源码文件（`CommentScreen.kt` +58/-29，净 +29 行，含出处注释），零新增依赖、未升级、未改锁文件，不改评论数据/ViewModel/SDK 桥/路由/状态管理/播放内核/音源协议/Glass 采样边界。

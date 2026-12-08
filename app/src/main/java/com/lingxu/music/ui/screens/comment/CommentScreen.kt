@@ -297,7 +297,12 @@ private fun CommentItem(
                                 if (!comment.timeStr.isNullOrBlank() && !comment.location.isNullOrBlank()) {
                                     append(" · ")
                                 }
-                                comment.location?.let { append(it) }
+                                // 对齐原版 zh-cn.json:133 `location`: "来自{location}"：属地前补
+                                // 「来自」前缀，用户能明确这是 IP 属地而非其它元信息。此前只显示
+                                // 裸属地值（如「上海」），与原版「来自上海」语义不一致。仅补文案，
+                                // 不改数据解析（BuiltinSdkBridge.parseCommentItem 的 location 字段）、
+                                // 不改布局/字号/颜色/动效，属地为空时零变化。
+                                comment.location?.let { append("来自").append(it) }
                             },
                             fontSize = MiuixTheme.textStyles.footnote2.fontSize,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
@@ -308,7 +313,16 @@ private fun CommentItem(
                 }
                 // 点赞数
                 if (comment.likedCount > 0) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    // 图标 contentDescription=null（装饰性），但整行补语义：此前读屏只会把
+                    // formatCount 的结果当孤立数字念出（如「1.2k」），用户不知是点赞数。
+                    // 用 semantics(contentDescription) 覆盖整行的读屏文本，图标与数字仍视觉照旧。
+                    // 对齐全站可点/可读元素的读屏语义习惯；纯 a11y，不改布局/数据/交互/动效。
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.semantics(mergeDescendants = true) {
+                            contentDescription = "点赞 ${formatCount(comment.likedCount)}"
+                        },
+                    ) {
                         Icon(
                             MiuixIcons.Favorites,
                             contentDescription = null,
