@@ -18,7 +18,7 @@
 
 **视觉 / 动效 / a11y / 深色 / 响应式 / 性能**：字号/颜色/圆角/阴影/布局结构/动画参数/交互回调一律不变；颜色取 `MiuixTheme.colorScheme`，深浅色与 Monet 取色自适应无硬编码色；`SelectionContainer` 只挂文本选择语义与手势，不触发布局重排；新增 6dp 为静态间距，无逐帧调度；无新协程/I/O/监听，性能影响可忽略。长按选中为新增可访问性/操作能力，原有点按与滚动路径不变。
 
-**验证**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 2m 10s`（48 tasks，28 executed，19 from cache，1 up-to-date），退出码 0、`error:` 计数 0，产物 19MB；云端构建由推送 master 触发的 GitHub Actions 验证。
+**验证**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 2m 10s`（48 tasks，28 executed，19 from cache，1 up-to-date），退出码 0、`error:` 计数 0，产物 19MB；云端「Build APK」Run `48141342029`（head `31445dea`）`conclusion=success`。
 
 **假设与待确认**：
 - ① 假设上游 `selectable` 的用户意图是「复制评论/昵称」，是最低风险的显式功能补齐；若产品不希望评论可选中，只需移除 3 处 `SelectionContainer`（纯 UI，可回滚）。
