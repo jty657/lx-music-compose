@@ -1,3 +1,14 @@
+## 第一百二十三轮：评论正文/用户名可复制 + 折叠层级间距（本次）
+
+> 承接前几轮评论模块改动后，对上游 `lyswhut/lx-music-mobile` v1.9.4 逐字复核：`CommentText.tsx:39/47` 的正文、`CommentFloor.tsx:73` 的用户名均带 `selectable`（长按可复制），楼中楼每条回复递归复用同一 `CommentText`；移植版 `CommentScreen.kt` 无选中能力，用户只能截图复制。本轮改 1 个源码文件（`CommentScreen.kt` +57/-35，含出处/意图注释），零新增依赖、未升级、未改锁文件，不改评论数据/ViewModel/SDK 桥/路由/状态管理/播放内核/音源协议/Glass 采样边界。
+
+- **功能对齐**：主评论用户名、主评论正文（折叠/展开同一分支）、楼中楼回复整行分别包 `androidx.compose.foundation.text.selection.SelectionContainer`（Compose Foundation 既有 API），用户可长按选中并复制评论文字/昵称。展开/收起键仍在容器外独立点击，截断算法与 Score 计算零改动；无选中需求时视觉零变化。
+- **UI / 动效 / 深色模式 / 响应式 / 性能**：按上游 `CommentText.tsx:53` toggle `marginTop=15` 的层级意图，在两处折叠按钮前补 6dp 静态间距（全站 ItemGap 一半的保守折中，不照搬 15dp，避免窄屏过度留白）；字号/颜色/圆角/阴影/布局结构/动画参数/交互回调一律不变；颜色走 `MiuixTheme` 语义色，深浅色与 Monet 取色自适应无硬编码色；`SelectionContainer` 不触发布局重排，只挂选择语义与手势，无新协程/新 I/O/新监听/逐帧调度，性能影响可忽略。
+- **验证**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 2m 10s`（48 tasks，28 executed，19 from cache，1 up-to-date），退出码 0，`error:` 计数 0，产物 19MB；云端构建由推送 master 触发的 GitHub Actions 验证。
+- **待确认**：真机长按选中与 LazyColumn 滚动的手势共存、系统复制菜单样式、6dp 间距在 1.5x 大字号下的观感未验证（沙箱无 GUI）。
+
+---
+
 ## 第一百二十二轮：评论元信息文案对齐原版 + 点赞数读屏语义（本次）
 
 > 承接第一百二十一轮（深层楼中楼递归）后对评论卡片元信息的逐字核对。对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `CommentFloor.tsx:70-78` 与 `zh-cn.json:133`：上游属地走 `t('location', { location })` = **「来自{location}」**，且点赞数行由 `Icon(thumbs-up) + Text(likedCount)` 组成。移植版 `CommentScreen.kt` 侧：属地此前只显示裸值（如「上海」），缺「来自」前缀；点赞数 `Row` 的图标 `contentDescription = null`、整行无语义，读屏只会把 `formatCount` 的结果当孤立数字念出（如「1.2k」），用户不知含义。本轮改 1 个源码文件（`CommentScreen.kt` +15/-3，含出处/意图注释），零新增依赖、未升级、未改锁文件，不改评论数据/ViewModel/SDK 桥/路由/状态管理/播放内核/音源协议/Glass 采样边界。

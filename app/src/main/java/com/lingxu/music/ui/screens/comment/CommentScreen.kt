@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -283,13 +284,18 @@ private fun CommentItem(
                 CommentAvatar(comment.avatar, comment.userName)
                 Spacer(Modifier.size(10.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(
-                        comment.userName.ifBlank { "匿名用户" },
-                        fontSize = MiuixTheme.textStyles.body2.fontSize,
-                        color = MiuixTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    // 上游 CommentFloor.tsx:73 的用户名带 selectable（可长按复制）。
+                    // 只包住用户名一个 Text，元信息行与卡片点击/滚动均不受影响；
+                    // SelectionContainer 不改字号/颜色/布局，长用户名仍单行省略。
+                    SelectionContainer {
+                        Text(
+                            comment.userName.ifBlank { "匿名用户" },
+                            fontSize = MiuixTheme.textStyles.body2.fontSize,
+                            color = MiuixTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                     if (!comment.timeStr.isNullOrBlank() || !comment.location.isNullOrBlank()) {
                         Text(
                             buildString {
@@ -361,12 +367,21 @@ private fun CommentItem(
                 } else {
                     AnnotatedString(comment.text)
                 }
-                Text(
-                    foldedText,
-                    fontSize = MiuixTheme.textStyles.body1.fontSize,
-                    color = MiuixTheme.colorScheme.onSurface,
-                )
+                // 上游 CommentText.tsx:39/47 正文带 selectable：长按可选中复制评论内容。
+                // 只包正文 Text，展开/收起键仍保持独立点击；折叠态与展开态同一分支，
+                // 不改变截断算法、字号、行高、颜色与动画，选中行为之外零视觉变化。
+                SelectionContainer {
+                    Text(
+                        foldedText,
+                        fontSize = MiuixTheme.textStyles.body1.fontSize,
+                        color = MiuixTheme.colorScheme.onSurface,
+                    )
+                }
                 if (foldIndex > 0) {
+                    // 上游 CommentText.tsx:53 的 toggle 与正文有 marginTop=15 的呼吸间距；
+                    // 移植版此前紧贴正文，补 6dp（全站 ItemGap 的一半）做低风险层级区分，
+                    // 只加静态间距、不引入动画，不改变 TextActionButton 的点击行为。
+                    Spacer(Modifier.size(6.dp))
                     // 展开/收起键复用全站 TextActionButton：48dp 热区、按压缩放（只动
                     // transform）、Role.Button 读屏语义、减弱动效静帧；右对齐与原版 toggle 一致。
                     // 文字直接切换，不叠两层可点区域、不触发布局动画，保持小步低风险。
@@ -464,32 +479,39 @@ private fun ReplyItem(reply: Comment, depth: Int = 0) {
             // 与主评论同一处理：折叠省略号用次要色对齐上游 CommentText 的 c-font-label。
             // 楼中楼整行本就是 onSurfaceVariantSummary（次要色），省略号再淡一档以区分
             // 「正文 / 被截断标记」——用 onSurfaceVariantSummary 的 0.65 alpha，深浅色自适应。
-            Text(
-                buildAnnotatedString {
-                    append(reply.userName.ifBlank { "匿名用户" })
-                    append("：")
-                    if (foldIndex > 0 && !expanded) {
-                        append(reply.text.substring(0, foldIndex))
-                        withStyle(
-                            SpanStyle(
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.65f),
-                            ),
-                        ) {
-                            append("……")
+            // 上游 CommentFloor 递归渲染的每条回复正文同样来自 selectable 的 CommentText，
+            // 这里一并支持长按复制；包住整行（用户名 + 正文）保持与上游一致，不改排版与折叠。
+            SelectionContainer {
+                Text(
+                    buildAnnotatedString {
+                        append(reply.userName.ifBlank { "匿名用户" })
+                        append("：")
+                        if (foldIndex > 0 && !expanded) {
+                            append(reply.text.substring(0, foldIndex))
+                            withStyle(
+                                SpanStyle(
+                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.65f),
+                                ),
+                            ) {
+                                append("……")
+                            }
+                        } else {
+                            append(reply.text)
                         }
-                    } else {
-                        append(reply.text)
-                    }
-                },
-                fontSize = MiuixTheme.textStyles.footnote1.fontSize,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                // 长回复的折叠态已由 commentFoldIndex 截断（视觉长度≤192）、展开态显示全文，
-                // 两者都不再限行数，与原版 CommentText 一致；无需折叠的短回复沿用原 2 行截断。
-                maxLines = if (foldIndex > 0) Int.MAX_VALUE else 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+                    },
+                    fontSize = MiuixTheme.textStyles.footnote1.fontSize,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    // 长回复的折叠态已由 commentFoldIndex 截断（视觉长度≤192）、展开态显示全文，
+                    // 两者都不再限行数，与原版 CommentText 一致；无需折叠的短回复沿用原 2 行截断。
+                    maxLines = if (foldIndex > 0) Int.MAX_VALUE else 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
         if (foldIndex > 0) {
+            // 与主评论同样补 6dp 呼吸间距（上游 CommentText.tsx:53 marginTop=15 的保守折中），
+            // 折叠回复与展开键不再贴在一起；静态间距，不改点击/动画/语义。
+            Spacer(Modifier.size(6.dp))
             // 展开/收起键复用全站 TextActionButton：48dp 热区、按压缩放（只动 transform）、
             // Role.Button 读屏语义、减弱动效静帧；字号比主评论小一档，右对齐与原版一致。
             TextActionButton(

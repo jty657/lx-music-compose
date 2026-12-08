@@ -1,3 +1,33 @@
+## 第一百二十三轮执行状态（评论文本/用户名可复制 + 折叠层级间距）
+
+> 目标：对比上游 `lyswhut/lx-music-mobile` v1.9.4 与移植版，在用户点名的「音源导入 / 音源使用 / 搜索」范围内做低风险对齐与 UI 打磨，同时承接前几轮评论模块改动，保持现有功能与移植逻辑不被破坏。
+
+**核对来源（上游逐字）**：
+- `src/screens/Comment/components/CommentText.tsx:39` / `:47`：折叠态与完整态正文均为 `<Text selectable style={styles.text}>`，即评论正文可长按选中复制；`:53` toggle 容器 `marginTop: 15`，展开/收起按钮与正文之间有明确呼吸间距。
+- `src/screens/Comment/components/CommentFloor.tsx:73`：`{comment.userName}` 同带 `selectable`；`:83` 正文用 `CommentText`；`:40-42` 每条 `comment.reply` 递归 `<CommentFloor>`，因此楼中楼每条回复的用户名与正文同样可复制。
+- 移植版 `ui/screens/comment/CommentScreen.kt`：`CommentItem` 用户名与正文、`ReplyItem` 回复行均为裸 `Text`，无选中能力；折叠按钮紧贴正文/回复，缺少上游间距层级。数据链路（`BuiltinSdkBridge.parseCommentItem` 的 `userName` / `text` / `reply`）完整，纯 UI 缺口。
+
+**改动（1 个源码文件，+57/-35，含出处/意图注释）**：
+1. 新增 `androidx.compose.foundation.text.selection.SelectionContainer` import（Compose Foundation 既有 API，零新增依赖）。
+2. `CommentItem` 用户名 `Text` 包 `SelectionContainer`——只包昵称一个节点，元信息行、卡片点击与 LazyColumn 滚动不受影响；长昵称仍 `maxLines=1` + 省略。
+3. `CommentItem` 正文 `Text(foldedText)` 包 `SelectionContainer`——折叠态 `AnnotatedString`（省略号次要色）与展开态走同一分支，截断算法、字号、行高、颜色零改动；展开/收起键留在容器外，点击行为不变。
+4. `ReplyItem` 回复整行（用户名 + 正文的 `AnnotatedString`）包 `SelectionContainer`——与上游递归 `CommentText` 的可复制语义一致，不改缩进、折叠阈值与配图链路。
+5. 两处折叠按钮前各补 `Spacer(Modifier.size(6.dp))`——按上游 `marginTop=15` 的层级意图做保守折中（全站 `ItemGap` 的一半），静态间距、不引入动画，窄屏不过度留白。
+
+**未触碰 / 风险**：不改评论数据、`Comment` 模型、`CommentViewModel`、SDK 桥、仓库、路由、状态管理、播放内核、音源协议与 Glass 采样边界；不改截断算法（`commentFoldIndex`）、展开状态、分页、刷新、属地/点赞文案与读屏语义；零新增依赖、未升级、未改锁文件。音源导入 / 使用 / 搜索全链路本轮再次逐项核对，仍未发现新增低风险缺口。
+
+**视觉 / 动效 / a11y / 深色 / 响应式 / 性能**：字号/颜色/圆角/阴影/布局结构/动画参数/交互回调一律不变；颜色取 `MiuixTheme.colorScheme`，深浅色与 Monet 取色自适应无硬编码色；`SelectionContainer` 只挂文本选择语义与手势，不触发布局重排；新增 6dp 为静态间距，无逐帧调度；无新协程/I/O/监听，性能影响可忽略。长按选中为新增可访问性/操作能力，原有点按与滚动路径不变。
+
+**验证**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 2m 10s`（48 tasks，28 executed，19 from cache，1 up-to-date），退出码 0、`error:` 计数 0，产物 19MB；云端构建由推送 master 触发的 GitHub Actions 验证。
+
+**假设与待确认**：
+- ① 假设上游 `selectable` 的用户意图是「复制评论/昵称」，是最低风险的显式功能补齐；若产品不希望评论可选中，只需移除 3 处 `SelectionContainer`（纯 UI，可回滚）。
+- ② 上游 toggle `marginTop=15` 在 RN 像素比例下约 15dp，本轮取 6dp 为保守折中，遵循「沿用项目现有设计语言、无现成变量时低风险调整」的默认策略；真机窄屏 / 1.5x 大字号观感待确认。
+- ③ 楼中楼回复把「用户名 + 正文」包在同一 `SelectionContainer`，复制时会连同昵称一起选中（与上游逐行 `CommentText` 的视觉结构一致）；若只需复制正文可拆开，零依赖。
+- ④ 沙箱无 GUI，长按选中与 LazyColumn 滚动手势共存、系统复制菜单样式未做真机验证，本地构建通过为主要保证。
+
+---
+
 ## 第一百二十二轮执行状态（评论元信息文案对齐原版 + 点赞数读屏语义）
 
 > 目标：对比上游 `lyswhut/lx-music-mobile` v1.9.4 与移植版，在用户点名的「音源导入 / 音源使用 / 搜索」范围内做低风险对齐与 UI 打磨，同时逐项核对评论卡片元信息，保持现有功能与移植逻辑不被破坏。承接前几轮评论模块改动（配图、楼中楼配图、长回复折叠、深层递归）后，本轮定位到两处尚未对齐的元信息细节。
