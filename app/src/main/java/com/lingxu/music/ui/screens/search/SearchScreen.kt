@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -102,6 +103,10 @@ import top.yukonga.miuix.kmp.basic.TextField
 @Composable
 fun SearchScreen(initialKeyword: String = "", viewModel: SearchViewModel = viewModel()) {
     val scope = rememberCoroutineScope()
+    // 联想下拉的最大高度：对齐上游 SearchTipList 的 maxHeight:'80%'（父容器占比）。
+    // 用保守的固定 dp 上限替代百分比，避免为取父容器高度引入 BoxWithConstraints 嵌套测量；
+    // 约容纳 6~7 行联想词，超出部分滚动，词少时观感零变化。
+    val suggestionMaxHeight = 320.dp
     val navigator = LocalNavigator.current
     val textFieldState = remember { TextFieldState() }
     val sources = listOf("all") + SourceConst.ONLINE
@@ -330,25 +335,38 @@ fun SearchScreen(initialKeyword: String = "", viewModel: SearchViewModel = viewM
                 }
             ) {
                 GlassSurface(modifier = Modifier.fillMaxWidth()) {
+                    // 对齐上游 SearchTipList/index.tsx 的 styles.container `maxHeight: '80%'`
+                    // + List.tsx 的 FlatList（可滚动）：联想词多时不能让卡片无限撑高、把下方热搜/
+                    // 历史/结果挤出屏幕。移植版联想此前是无上限 Column，词一多就会挤占下方内容。
+                    // 用语义化的固定上限（不依赖父容器百分比，避免嵌套测量复杂度），超出部分
+                    // verticalScroll 滚动；「收起联想」放在滚动区外常驻，始终可点。
+                    // 只加布局约束，不改任何点击回调/词条内容/ViewModel；滚动是系统手势、
+                    // 无逐帧动画，与 LocalReduceMotion 静帧语义一致。
                     Column(Modifier.padding(vertical = 2.dp)) {
-                        lastSuggestions.value.forEach { word ->
-                            TextActionButton(
-                                text = word,
-                                onClick = {
-                                    textFieldState.setTextAndPlaceCursorAtEnd(word)
-                                    viewModel.clearSuggestions()
-                                    scope.launch { viewModel.search(word, selectedSource) }
-                                },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .semantics { contentDescription = "联想搜索：$word" },
-                                color = MiuixTheme.colorScheme.onSurface,
-                                fontSize = MiuixTheme.textStyles.body1.fontSize,
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Start,
-                                // 对齐原版 TipList 的 numberOfLines={1}：超长联想词单行省略，
-                                // 避免换行撑高下拉、挤动下方结果列表。
-                                maxLines = 1,
-                            )
+                        Column(
+                            Modifier
+                                .heightIn(max = suggestionMaxHeight)
+                                .verticalScroll(rememberScrollState()),
+                        ) {
+                            lastSuggestions.value.forEach { word ->
+                                TextActionButton(
+                                    text = word,
+                                    onClick = {
+                                        textFieldState.setTextAndPlaceCursorAtEnd(word)
+                                        viewModel.clearSuggestions()
+                                        scope.launch { viewModel.search(word, selectedSource) }
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .semantics { contentDescription = "联想搜索：$word" },
+                                    color = MiuixTheme.colorScheme.onSurface,
+                                    fontSize = MiuixTheme.textStyles.body1.fontSize,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Start,
+                                    // 对齐原版 TipList 的 numberOfLines={1}：超长联想词单行省略，
+                                    // 避免换行撑高下拉、挤动下方结果列表。
+                                    maxLines = 1,
+                                )
+                            }
                         }
                         // 对齐原版 SearchTipList 的 onPressBg「点击空白收起联想」：原版联想是
                         // 绝对定位覆盖层，点联动图外空白即 setList([]) 收起；移植版联想是内嵌
