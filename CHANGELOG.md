@@ -1,4 +1,16 @@
-## 第一百二十八轮：在线导入提交后收起软键盘，避免遮挡错误回显（本次）
+## 第一百二十九轮：搜索历史上限注释对齐实现并提取具名常量（本次）
+
+> 对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `src/store/search/action.ts:53`（`addHistoryWord` 历史上限 15 条）：移植版 `SearchViewModel.recordHistory` 用 `.take(15)` 实现一致，但 4 处注释误写「最多 30 条」，会误导维护者。本轮改 2 个源码文件（`SearchViewModel.kt` +8/-2、`SearchScreen.kt` +3/-3），零新增依赖、未升级、未改锁文件，不改搜索算法/历史落盘/音源导入使用全链路、路由、状态管理、播放内核、音源协议与 Glass 采样边界。
+
+- **注释对齐 + 单一真相来源**：提取 `const val SEARCH_HISTORY_LIMIT = 15`，`recordHistory` 的 `.take(15)` 改用该常量，字段 KDoc 与 3 处 UI 注释「30 条」→「15 条」，UI 注释一处指向 `take(SEARCH_HISTORY_LIMIT)` 明示来源；`SearchScreen.kt` 与 ViewModel 同包可直接引用、无新增 import。消除注释与实现的偏差并防止再次漂移。
+- **UI / 动效 / 深色模式 / 响应式 / 性能 / a11y**：纯注释/常量改动，历史上限数值仍 15、去重/置顶/落盘逻辑逐字不变；字号/颜色/间距/圆角/阴影/布局/动画参数/读屏语义一律不变；颜色走 `MiuixTheme.colorScheme` 语义色；`const val` 编译期内联、零运行时开销。
+- **验证**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 1m 38s`（48 tasks，29 executed，19 from cache），`error:` 计数 0，产物 19MB。
+- **提交与推送**：源码 commit `207bec1` 已推送 master，`git ls-remote` 与 GitHub API 双通道校验远端 HEAD 一致 `207bec1846c524f353deefded98f88e73162b436`，工作区干净、凭证已清理。云端「Build APK」Run `48395581868`（head `207bec1`）触发时 `in_progress`（本地构建已成功为主要保证）。
+- **待确认**：真机搜索历史满 15 条时列表滚动/长按删除/深色与读屏观感未实测（沙箱无 GUI）；云端 Run 最终 `conclusion` 以 Actions 页面为准。
+
+---
+
+## 第一百二十八轮：在线导入提交后收起软键盘，避免遮挡错误回显（上一轮）
 
 > 对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `ScriptImportOnline.tsx:82-106 handleImport`：成功即 `setVisible(false)` 关窗、失败用 `toast`（浮层不被软键盘遮挡）提示；移植版 `SourceScreen.kt` 失败时保留弹窗并在输入框下方就地回显 `urlImportError`，此前提交未收键盘会挡住错误原因。本轮改 1 个源码文件（`SourceScreen.kt` +8/-0），零新增依赖、未升级、未改锁文件，不改音源导入/使用与搜索全链路、路由、状态管理、播放内核、音源协议、Glass 采样边界。
 

@@ -5,7 +5,13 @@
 聆序是 [洛雪音乐（lx-music-mobile）](https://github.com/lyswhut/lx-music-mobile) v1.9.1 的 Compose 多平台移植版，使用 Kotlin + Jetpack Compose 从零重写 UI 层，功能对齐原版，并带来液态玻璃（Liquid Glass）视觉风格。包名 `com.lingxu.mobile`，当前版本 `1.9.2`。
 
 
-## 本轮执行状态（第一百二十八轮 · 在线导入提交后收起软键盘，避免遮挡错误回显）
+## 本轮执行状态（第一百二十九轮 · 搜索历史上限注释对齐实现并提取具名常量）
+
+对照上游 `lyswhut/lx-music-mobile` v1.9.4 在用户点名的「音源导入 / 音源使用 / 搜索」范围内复核：上游 `src/store/search/action.ts:53` 的 `addHistoryWord` 明确历史上限 15 条（`length>=15` 截断到 14 再 unshift），移植版 `SearchViewModel.recordHistory` 用 `.take(15)` 实现一致，但 4 处注释误写「最多 30 条」，会误导后续维护者按 30 调整容量/布局/测试预期。本轮改 2 个源码文件（`SearchViewModel.kt` +8/-2、`SearchScreen.kt` +3/-3）：提取 `const val SEARCH_HISTORY_LIMIT = 15` 具名常量，`recordHistory` 的 `.take(15)` 改用该常量，4 处注释 30→15（UI 注释一处指向 `take(SEARCH_HISTORY_LIMIT)` 明示数值来源），让注释/实现共享单一真相来源、防止再次漂移。纯注释/常量改动，零新增依赖、未升级、未改锁文件，不改搜索算法/联想/历史落盘/热搜/音源导入使用全链路、路由、状态管理、播放内核、音源协议与 Glass 采样边界；历史上限数值仍为 15、去重/置顶/落盘逻辑逐字不变，字号/颜色/间距/圆角/阴影/布局/动画参数/读屏语义一律不变，颜色走 `MiuixTheme` 语义色；`const val` 编译期内联、零运行时开销。`python3 scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 1m 38s`（48 tasks，29 executed，19 from cache），`error:` 计数 0，产物 19MB。源码 commit `207bec1` 已推送 master，`git ls-remote` 与 GitHub API 双通道校验远端 HEAD 一致 `207bec1846c524f353deefded98f88e73162b436`，工作区干净、凭证已清理。云端「Build APK」Run `48395581868`（head `207bec1`）触发时 `in_progress`（本地构建已成功为主要保证，最终结论以 Actions 页面为准）。待确认：真机搜索历史满 15 条时列表滚动/长按删除/深色与读屏观感未实测（沙箱无 GUI，详见 [ANALYSIS.md](ANALYSIS.md)；完整交付报告见本地 `reports/round129/`，未入库）。
+
+---
+
+## 上一轮执行状态（第一百二十八轮 · 在线导入提交后收起软键盘，避免遮挡错误回显）
 
 对照上游 `lyswhut/lx-music-mobile` v1.9.4 在用户点名的「音源导入 / 音源使用 / 搜索」范围内复核：上游 `ScriptImportOnline.tsx:82-106` 的 `handleImport` 在成功时 `setVisible(false)` 关窗、失败时用 `toast`（浮层悬浮于键盘之上）提示，均不会让结果被软键盘遮挡；移植版 `SourceScreen.kt` 的在线导入失败时保留弹窗、在输入框下方就地回显 `urlImportError`，此前提交未收键盘，键盘停留会挡住错误原因。本轮改 1 个源码文件（`SourceScreen.kt` +8/-0）：新增 `LocalSoftwareKeyboardController.current`，在「导入」按钮 `onClick` 提交前调用 `keyboardController?.hide()`，与上一轮搜索页 `submitSearch` 的 `hide()` 同类交互保持一致；弹窗自动聚焦、URL 校验、9MB 大小/20 源上限、失败保留 URL 重试、安全警示文案一律不变。零新增依赖（`LocalSoftwareKeyboardController` 为 Compose Foundation 既有 API）、未升级、未改锁文件，不改音源导入/使用与搜索全链路、路由、状态管理、播放内核、音源协议与 Glass 采样边界；字号/颜色/间距/圆角/阴影/布局/动画参数/读屏语义一律不变，颜色走 `MiuixTheme` 语义色，`hide()` 幂等且失败静默、只影响键盘显隐。`python3 scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 1m 30s`（48 tasks，29 executed，19 from cache），产物 19MB。源码 commit `8921f66`、文档 commit `484bb2b` 均已推送 master，远端 HEAD 校验一致 `484bb2b`，工作区干净、凭证已清理。云端「Build APK」：源码 commit 对应 Run `48382593761` 首次 `failure`（插件解析阶段 `org.jetbrains.kotlin.plugin.compose:2.4.21` 未解析到，非源码编译错误、与改动无关），同一份源码由文档 commit 触发的 Run `48382763647`（head `484bb2b`）重跑 `completed success`，确认首次为插件仓库瞬时故障。待确认：真机各输入法下 `hide()` 收键盘时机与错误回显可见性未实测（沙箱无 GUI，详见 [ANALYSIS.md](ANALYSIS.md)；完整交付报告见本地 `reports/round128/`，未入库）。
 

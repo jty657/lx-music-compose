@@ -1,3 +1,19 @@
+## 第一百二十九轮执行状态（搜索历史上限注释对齐实现并提取具名常量）
+
+> 目标：对比上游 `lyswhut/lx-music-mobile` v1.9.4 与移植版，在用户点名的「音源导入 / 音源使用 / 搜索」范围内做低风险对齐与 UI 打磨，保持现有功能与移植逻辑不被破坏。
+
+**核对来源（上游逐字）**：`src/store/search/action.ts:49-56` 的 `addHistoryWord` 在 `state.historyList.length >= 15` 时 `splice(14, ...)` 截断再 `unshift`，历史上限明确为 15 条。移植版 `ui/screens/search/SearchViewModel.kt:346` 的 `recordHistory` 用 `(listOf(text) + history.filterNot { it == text }).take(15)` 实现一致（去重+置顶+上限 15），但 4 处注释误写「最多 30 条」：ViewModel 字段注释 `:46`、`SearchScreen.kt:422/469/490`。
+
+**差异与处理**：注释与实现/上游不符，非用户可见缺陷，但会误导维护者按「30 条」调整列表容量/布局/测试预期。本轮 2 个源码文件（+11/-5）：① 在 `SearchViewModel.kt` 顶层提取 `const val SEARCH_HISTORY_LIMIT = 15`（KDoc 说明对齐上游），② `recordHistory` 的 `.take(15)` → `.take(SEARCH_HISTORY_LIMIT)`、字段 KDoc → `[SEARCH_HISTORY_LIMIT]`，③ `SearchScreen.kt` 3 处注释「30 条」→「15 条」、一处指向 `take(SEARCH_HISTORY_LIMIT)`。两文件同包，常量可直接引用、无新增 import。纯注释/常量改动，零行为变化、零新增依赖、未改锁文件。
+
+**未触碰 / 风险**：不改搜索算法、联想、历史落盘逻辑、热搜、音源导入/使用全链路、路由、状态管理、播放内核、音源协议与 Glass 采样边界；历史上限数值仍 15、去重/置顶/落盘逐字不变；不改字号/颜色/间距/圆角/阴影/布局/动画参数/读屏语义。音源导入（URL trim/校验/9MB/20 上限/失败重试/键盘 Uri/自动聚焦/收键盘）、音源使用（切换/初始化状态/删当前回退/导出/更新开关/版本 v 前缀/描述）、搜索（防抖联想/热搜词频聚合/热搜历史并列/强算法/下拉刷新/换源重搜/清除按钮/软键盘搜索键/联想限高滚动/类型标签/收键盘/到底提示）逐项核对均已对齐；上游 v1.9.2→1.9.4 变更集中在播放内核/歌单加载/歌词时间标签（高风险、点名范围外），按默认策略跳过。
+
+**验证**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 1m 38s`（48 tasks，29 executed，19 from cache），`error:` 计数 0，产物 19MB。源码 commit `207bec1` 已推送 master，`git ls-remote` 与 API 双通道校验远端 HEAD 一致 `207bec1846c524f353deefded98f88e73162b436`，凭证已清理。云端 Run `48395581868`（head `207bec1`）触发时 `in_progress`。
+
+**假设与待确认**：① 假设上游「历史 15 条」为准（源码明确），移植版实现已是 15，仅注释错误，改注释不改行为；② `const val` 文件级、与 `SearchType` 同包可见，编译期内联零开销；③ 沙箱无 GUI，真机搜索历史满 15 条时列表滚动/长按删除/深色与读屏观感未实测；④ 云端 Run 最终 `conclusion` 以 Actions 页面为准；⑤ 中高风险差异（云同步/蓝牙歌词/逐字歌词/元数据写文件/明暗分设皮肤/自动主题/首页横滑等）按默认策略继续跳过。
+
+---
+
 ## 第一百二十七轮执行状态（提交搜索后收起软键盘对齐原版 blur）
 
 > 目标：对比上游 `lyswhut/lx-music-mobile` v1.9.4 与移植版，在用户点名的「音源导入 / 音源使用 / 搜索」范围内做低风险对齐与 UI 打磨，保持现有功能与移植逻辑不被破坏。
