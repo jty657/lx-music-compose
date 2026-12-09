@@ -168,13 +168,18 @@ class SearchViewModel : ViewModel() {
         tipJob?.cancel()
         // 代次号在取消之后立即递增：被取消的旧协程即使已越过挂起点也无法回写
         val seq = ++tipSeq
-        if (text.isBlank()) {
+        // 对齐上游 SearchInput.tsx:41 onChangeText(text.trim())：输入文本带首尾空格时，
+        // 联想查询用 trim 后的词（用户从聊天/网页复制关键词常带首尾空格），否则查不到联想。
+        // 仅规范化联想查询词——不改输入框显示文本、不改 search()/recordHistory() 的数据链路，
+        // 正常无空格文本 trim 后逐字不变，对既有行为零影响。
+        val keyword = text.trim()
+        if (keyword.isBlank()) {
             suggestions = emptyList()
             return
         }
         tipJob = viewModelScope.launch {
             if (!immediate) kotlinx.coroutines.delay(250)
-            val list = LxApp.app.musicRepository.getSearchTips(text, tipSource)
+            val list = LxApp.app.musicRepository.getSearchTips(keyword, tipSource)
             if (seq == tipSeq) suggestions = list
         }
     }
