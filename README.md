@@ -5,7 +5,13 @@
 聆序是 [洛雪音乐（lx-music-mobile）](https://github.com/lyswhut/lx-music-mobile) v1.9.1 的 Compose 多平台移植版，使用 Kotlin + Jetpack Compose 从零重写 UI 层，功能对齐原版，并带来液态玻璃（Liquid Glass）视觉风格。包名 `com.lingxu.mobile`，当前版本 `1.9.2`。
 
 
-## 本轮执行状态（第一百二十六轮 · 搜索联想下拉限高+滚动对齐原版 maxHeight）
+## 本轮执行状态（第一百二十七轮 · 提交搜索后收起软键盘对齐原版 blur）
+
+对照上游 `lyswhut/lx-music-mobile` v1.9.4 在「音源导入 / 音源使用 / 搜索」范围内复核：上游 `src/screens/Home/Views/Search/index.tsx:85-92` 的 `handleSearch`（所有搜索提交的统一回调：软键盘搜索键、联想词、热词、历史词）在提交后调用 `headerBarRef.current?.blur()` 收起软键盘，让用户立即看到结果；移植版 `SearchScreen.kt` 的四条提交路径此前均无收键盘处理，提交后软键盘继续遮挡结果列表。本轮改 1 个源码文件（`SearchScreen.kt` +14/-0）：新增 `LocalSoftwareKeyboardController.current`（Compose Foundation 既有 API），在 `submitSearch()`（按钮/键盘键）、联想词、热词、历史词四处 `onClick` 提交前调用 `keyboardController?.hide()`；`initialKeyword` 自动搜索是从外部跳入、键盘本就未弹出，无需处理。零新增依赖、未升级、未改锁文件，不改搜索算法/联想/历史/音源导入使用链路、路由、状态管理、播放内核、音源协议与 Glass 采样边界；字号/颜色/间距/圆角/阴影/布局/动画参数/读屏语义一律不变，颜色走 `MiuixTheme` 语义色，`hide()` 幂等且失败静默、只影响键盘显隐。`python3 scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 1m 50s`（`compileReleaseKotlin` 实跑通过），`error:` 计数 0，产物 19MB。源码 commit `33c758f`，推送结果见本地 `reports/round127/`。待确认：真机各输入法下 `hide()` 收键盘时机与结果列表可见性未实测（沙箱无 GUI，详见 [ANALYSIS.md](ANALYSIS.md)；完整交付报告见本地 `reports/round127/`，未入库）。
+
+---
+
+## 上一轮执行状态（第一百二十六轮 · 搜索联想下拉限高+滚动对齐原版 maxHeight）
 
 对照上游 `lyswhut/lx-music-mobile` v1.9.4 在「音源导入 / 音源使用 / 搜索」范围内复核：上游 `src/components/SearchTipList/index.tsx` 的 `styles.container.maxHeight='80%'` + `List.tsx` 的可滚动 `FlatList` 限制联想列表高度、超出可滚动，移植版搜索联想此前是无上限 `Column`（`SearchScreen.kt` 联想 `GlassSurface` 内），联想词一多就会无限撑高、把下方热搜/历史/结果挤出屏幕甚至溢出。本轮改 1 个源码文件（`SearchScreen.kt` +36/-18）：给联想词区加 `heightIn(max=320.dp)` + `verticalScroll`，「收起联想」移出滚动区常驻可点；词少时观感零变化，词多时滚动不挤占下方内容。零新增依赖（`heightIn` 为现有 Compose Foundation API）、未升级、未改锁文件，不改任何点击回调/词条内容/ViewModel/搜索算法/联想数据源/历史/热搜/音源导入使用链路/路由/状态管理/播放内核/音源协议/Glass 采样边界；动效参数、语义色深浅自适应、读屏语义一律不变，滚动为系统手势无逐帧动画、与 `LocalReduceMotion` 静帧一致。`python3 scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 1m 19s`（`compileReleaseKotlin` 实跑通过），`error:` 计数 0，产物 19MB。源码 commit `acf0177` 待推送 master。待确认：真机长联想列表滚动手感与垂落入场动画叠加观感未验证（沙箱无 GUI，详见 [ANALYSIS.md](ANALYSIS.md)；完整交付报告见本地 `reports/round126/`，未入库）。
 

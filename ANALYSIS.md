@@ -1,3 +1,21 @@
+## 第一百二十七轮执行状态（提交搜索后收起软键盘对齐原版 blur）
+
+> 目标：对比上游 `lyswhut/lx-music-mobile` v1.9.4 与移植版，在用户点名的「音源导入 / 音源使用 / 搜索」范围内做低风险对齐与 UI 打磨，保持现有功能与移植逻辑不被破坏。
+
+**核对来源（上游逐字）**：`src/screens/Home/Views/Search/index.tsx:85-92` 的 `handleSearch` 是搜索提交的统一回调（HeaderBar 的 `onSearch` ← `SearchInput.tsx:50-52 handleSubmit` ← `onSubmitEditing`，以及 TipList/HotSearch/HistorySearch 的 `onSearch` ← `List.tsx`/`BlankView`），其内 `headerBarRef.current?.blur()`（`:89`）在提交后立即收起软键盘；`HeaderBar/index.tsx:48-50` 的 `blur()` 转发到 `SearchInput.tsx:31-33` 的 `inputRef.current?.blur()`。目的：用户提交搜索后软键盘收起、结果列表完整可见。
+
+**差异与处理**：移植版 `ui/screens/search/SearchScreen.kt` 的 4 条搜索提交路径（`submitSearch()` 供右侧按钮 + 软键盘 `ImeAction.Search` 键共用；联想词 `onClick`；热词 `onClick`；历史词 `onClick`）此前只做 `clearSuggestions()` + `scope.launch { viewModel.search(...) }`，无收键盘处理，提交后软键盘继续遮挡结果。本轮新增 `val keyboardController = LocalSoftwareKeyboardController.current`（`androidx.compose.ui.platform` 既有 API，零新依赖），在上述 4 处提交前统一加 `keyboardController?.hide()`。`initialKeyword` 自动搜索（`:162-167`）为外部跳入、键盘未弹出，不处理。改动仅 1 个源码文件（+14/-0，含 1 条 import 与出处注释），四条路径每处 1 行、语义一致。
+
+**未触碰 / 风险**：不改搜索算法、联想数据源/防抖、历史/热搜记录、音源导入/使用全链路、路由、状态管理、播放内核、音源协议与 Glass 采样边界；不新增依赖/升级/锁文件（`LocalSoftwareKeyboardController` 为 Compose Foundation 既有 API）；不改字号/颜色/间距/圆角/阴影/布局/动画参数/交互回调/读屏语义。`hide()` 幂等、无键盘时静默无副作用，不改变输入文本与焦点归属；与上一轮 `ImeAction.Search` 软键盘提交天然衔接（键盘搜索键触发 `submitSearch()` → 立即 `hide()`）。
+
+**视觉 / 动效 / a11y / 深色 / 响应式 / 性能**：纯交互层改动，无样式变量与动画参数变化；颜色走 `MiuixTheme` 语义色，深浅色与 Monet 取色自适应无硬编码色；无新增动画/协程/I/O/监听（仅一次 `hide()` 调用），性能影响可忽略；读屏与 48dp 热区保留，键盘收起不改变语义树；深色与窄屏无风险。**改善点**：提交后结果不再被软键盘遮挡，尤其小屏/大字号设备。
+
+**验证**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 1m 50s`（48 tasks，29 executed，19 from cache，`compileReleaseKotlin` 实跑通过），`error:` 计数 0，产物 `app-release.apk` 19MB。源码 commit `33c758f1573fd010ead9bdb31025f2e5290cda36`。
+
+**假设与待确认**：① 假设上游 `blur()` 的用户意图是「提交后收键盘露出结果」，用 Compose `LocalSoftwareKeyboardController.hide()` 等价达成（直接隐藏 IME，与 Miuix `TextField(state=...)` 的焦点管理解耦，比 `clearFocus()` 更稳）；② `hide()` 在部分第三方输入法上可能不生效（Compose 已知限制），失败静默、无副作用，用户仍可手动收键盘；③ 沙箱无 GUI，真机各输入法下收键盘时机、与联想下拉垂落退场动画叠加观感未实测，本地构建通过为主要保证；④ 中高风险差异按默认策略继续跳过。
+
+---
+
 ## 第一百二十六轮执行状态（搜索联想下拉限高+滚动对齐原版 maxHeight）
 
 > 目标：对比上游 `lyswhut/lx-music-mobile` v1.9.4 与移植版，在用户点名的「音源导入 / 音源使用 / 搜索」范围内做低风险对齐与 UI 打磨，保持现有功能与移植逻辑不被破坏。

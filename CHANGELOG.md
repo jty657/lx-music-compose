@@ -1,3 +1,15 @@
+## 第一百二十七轮：提交搜索后收起软键盘对齐原版 blur（本次）
+
+> 对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `Search/index.tsx:85-92 handleSearch` 提交后 `headerBarRef.blur()` 收起软键盘，移植版 `SearchScreen.kt` 四条提交路径此前均无收键盘处理，提交后软键盘继续遮挡结果。本轮改 1 个源码文件（`SearchScreen.kt` +14/-0），零新增依赖、未升级、未改锁文件，不改搜索算法/联想/历史/音源链路/路由/状态管理/播放内核/音源协议/Glass 采样边界。
+
+- **交互对齐**：新增 `LocalSoftwareKeyboardController.current`（Compose Foundation 既有 API），在 `submitSearch()`（右侧按钮 + 软键盘搜索键共用）、联想词、热词、历史词四处 `onClick` 提交前统一 `keyboardController?.hide()`，与上游统一回调 `handleSearch` 的 `blur()` 语义等价。`initialKeyword` 外部跳入自动搜索键盘未弹出，不处理。`hide()` 幂等、失败静默、只影响键盘显隐，不改输入文本与焦点归属；与上一轮 `ImeAction.Search` 天然衔接。
+- **UI / 动效 / 深色模式 / 响应式 / 性能 / a11y**：字号/颜色/间距/圆角/阴影/布局/动画参数/读屏语义一律不变；颜色走 `MiuixTheme` 语义色，深浅色与 Monet 取色自适应无硬编码色；无新增动画/协程/I/O/监听，性能影响可忽略；提交后结果不再被键盘遮挡（小屏/大字号改善明显）。
+- **验证**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 1m 50s`（`compileReleaseKotlin` 实跑），退出码 0、`error:` 计数 0，产物 19MB。
+- **提交与推送**：源码 commit `33c758f`（推送结果与远端 SHA 校验见本轮交付报告 `reports/round127/`）。
+- **待确认**：真机各输入法下 `hide()` 收键盘时机、与联想退场动画叠加观感未实测（沙箱无 GUI）；部分第三方输入法可能不响应 `hide()`（Compose 已知限制，失败静默）。
+
+---
+
 ## 第一百二十六轮：搜索联想下拉限高+滚动对齐原版 maxHeight（本次）
 
 > 对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `SearchTipList/index.tsx styles.container.maxHeight='80%'` + `List.tsx` 可滚动 `FlatList`，移植版搜索联想此前是无上限 `Column`，词多时会无限撑高、把下方热搜/历史/结果挤出屏幕。本轮改 1 个源码文件（`SearchScreen.kt` +36/-18），零新增依赖、未升级、未改锁文件，不改点击回调/词条内容/ViewModel/搜索算法/联想数据源/音源链路/路由/状态管理/播放内核/音源协议/Glass 采样边界。
