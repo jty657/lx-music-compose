@@ -2503,6 +2503,7 @@ LxApp.kt                依赖注入根（单例 + 加载器回调注入）
 - **v1.9.0（第四十五轮）**：搜索页热搜与历史并列显示（对齐原版 `BlankView`）——原版在 `search.isShowHotSearch` 或 `search.isShowHistorySearch` 任一开启且未搜索/无结果时热搜在上、历史在下并列；移植版此前两块各自 `return@Column` 互斥、历史优先吞掉热搜。本轮收拢为一次 `showHotBlock || showHistoryBlock` 判断并列渲染，触发条件逐字保留；热搜与历史共用一条 `animateFloatAsState` 淡入（仅 alpha、`LocalReduceMotion` 静帧），并列时插 12dp 间距、单块时无空白；仅改 `SearchScreen.kt` 一处，零新增依赖、零新增偏好键、不改播放内核与音源协议
 - v1.8.9（第四十四轮）：定时停止支持任意分钟（对齐原版 `TimeoutExitEditModal`）——「定时停止播放」弹窗在 15/30/45/60/90/120 六档之外新增「自定义分钟（1-1440）」输入框（数字键盘、单行、`OutlinedTextField` 内联错误校验），非法输入时「开始定时」不响应；合法值走既有 `viewModel.setTimeoutExit(min)`（底层已支持任意分钟并做溢出钳制）。「开始定时」复用全站 `TextActionButton`（按压缩放、48dp 热区、读屏语义、减弱动效静帧降级）；仅改 `SettingScreen.kt` 一处，零新增依赖、零新增偏好键、不改播放内核与音源协议
 - v1.8.8（第四十三轮）：播放页动态背景（对齐原版缺失项 `theme.dynamicBg`，默认 false）——新增偏好键/Flow、ViewModel StateFlow 与 setter、设置页开关；播放页最底层绘制封面主色垂直渐变，经 `animateColorAsState` 320ms 平滑换色、`LocalReduceMotion` 静帧降级；取色复用 `TrackCover.rememberCoverBitmap`（96px 小图 + 4bit 直方图 + 向中灰降饱和提亮），零新依赖、零额外网络请求，关闭时整层无操作；不改路由/状态管理/播放内核与音源协议
+- 第一百二十八轮：在线导入提交后收起软键盘（对齐上游 `ScriptImportOnline` 结果不被键盘遮挡的意图）——上游 `handleImport` 成功即关窗、失败用 toast（浮层不受键盘遮挡）；移植版失败时保留弹窗、在输入框下方就地回显错误，提交时软键盘停留会挡住原因。新增 `LocalSoftwareKeyboardController.current`，「导入」按钮 `onClick` 提交前 `hide()`，与上一轮搜索页 `submitSearch` 的 `hide()` 同类交互一致；幂等、失败静默、只影响键盘显隐。零新增依赖、未改锁文件，不改音源导入/使用与搜索链路、路由、状态管理、播放内核、音源协议与 Glass 采样边界；`selfcheck` 退出码 0，本地 `assembleRelease`（`--offline`）`BUILD SUCCESSFUL in 1m 30s`，产物 19MB；源码 commit `8921f66` 已推送 master（远端 HEAD 校验一致），云端 Run `48382593761` 已触发。
 
 ---
 

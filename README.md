@@ -5,7 +5,13 @@
 聆序是 [洛雪音乐（lx-music-mobile）](https://github.com/lyswhut/lx-music-mobile) v1.9.1 的 Compose 多平台移植版，使用 Kotlin + Jetpack Compose 从零重写 UI 层，功能对齐原版，并带来液态玻璃（Liquid Glass）视觉风格。包名 `com.lingxu.mobile`，当前版本 `1.9.2`。
 
 
-## 本轮执行状态（第一百二十七轮 · 提交搜索后收起软键盘对齐原版 blur）
+## 本轮执行状态（第一百二十八轮 · 在线导入提交后收起软键盘，避免遮挡错误回显）
+
+对照上游 `lyswhut/lx-music-mobile` v1.9.4 在用户点名的「音源导入 / 音源使用 / 搜索」范围内复核：上游 `ScriptImportOnline.tsx:82-106` 的 `handleImport` 在成功时 `setVisible(false)` 关窗、失败时用 `toast`（浮层悬浮于键盘之上）提示，均不会让结果被软键盘遮挡；移植版 `SourceScreen.kt` 的在线导入失败时保留弹窗、在输入框下方就地回显 `urlImportError`，此前提交未收键盘，键盘停留会挡住错误原因。本轮改 1 个源码文件（`SourceScreen.kt` +8/-0）：新增 `LocalSoftwareKeyboardController.current`，在「导入」按钮 `onClick` 提交前调用 `keyboardController?.hide()`，与上一轮搜索页 `submitSearch` 的 `hide()` 同类交互保持一致；弹窗自动聚焦、URL 校验、9MB 大小/20 源上限、失败保留 URL 重试、安全警示文案一律不变。零新增依赖（`LocalSoftwareKeyboardController` 为 Compose Foundation 既有 API）、未升级、未改锁文件，不改音源导入/使用与搜索全链路、路由、状态管理、播放内核、音源协议与 Glass 采样边界；字号/颜色/间距/圆角/阴影/布局/动画参数/读屏语义一律不变，颜色走 `MiuixTheme` 语义色，`hide()` 幂等且失败静默、只影响键盘显隐。`python3 scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 1m 30s`（48 tasks，29 executed，19 from cache），产物 19MB。源码 commit `8921f66` 已推送 master，远端 HEAD 校验一致；云端「Build APK」Run `48382593761`（head `8921f66`）已触发。待确认：真机各输入法下 `hide()` 收键盘时机与错误回显可见性未实测（沙箱无 GUI，详见 [ANALYSIS.md](ANALYSIS.md)；完整交付报告见本地 `reports/round128/`，未入库）。
+
+---
+
+## 上一轮执行状态（第一百二十七轮 · 提交搜索后收起软键盘对齐原版 blur）
 
 对照上游 `lyswhut/lx-music-mobile` v1.9.4 在「音源导入 / 音源使用 / 搜索」范围内复核：上游 `src/screens/Home/Views/Search/index.tsx:85-92` 的 `handleSearch`（所有搜索提交的统一回调：软键盘搜索键、联想词、热词、历史词）在提交后调用 `headerBarRef.current?.blur()` 收起软键盘，让用户立即看到结果；移植版 `SearchScreen.kt` 的四条提交路径此前均无收键盘处理，提交后软键盘继续遮挡结果列表。本轮改 1 个源码文件（`SearchScreen.kt` +14/-0）：新增 `LocalSoftwareKeyboardController.current`（Compose Foundation 既有 API），在 `submitSearch()`（按钮/键盘键）、联想词、热词、历史词四处 `onClick` 提交前调用 `keyboardController?.hide()`；`initialKeyword` 自动搜索是从外部跳入、键盘本就未弹出，无需处理。零新增依赖、未升级、未改锁文件，不改搜索算法/联想/历史/音源导入使用链路、路由、状态管理、播放内核、音源协议与 Glass 采样边界；字号/颜色/间距/圆角/阴影/布局/动画参数/读屏语义一律不变，颜色走 `MiuixTheme` 语义色，`hide()` 幂等且失败静默、只影响键盘显隐。`python3 scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 1m 50s`（`compileReleaseKotlin` 实跑通过），`error:` 计数 0，产物 19MB。源码 commit `33c758f`，推送结果见本地 `reports/round127/`。待确认：真机各输入法下 `hide()` 收键盘时机与结果列表可见性未实测（沙箱无 GUI，详见 [ANALYSIS.md](ANALYSIS.md)；完整交付报告见本地 `reports/round127/`，未入库）。
 

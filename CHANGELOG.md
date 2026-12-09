@@ -1,3 +1,15 @@
+## 第一百二十八轮：在线导入提交后收起软键盘，避免遮挡错误回显（本次）
+
+> 对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `ScriptImportOnline.tsx:82-106 handleImport`：成功即 `setVisible(false)` 关窗、失败用 `toast`（浮层不被软键盘遮挡）提示；移植版 `SourceScreen.kt` 失败时保留弹窗并在输入框下方就地回显 `urlImportError`，此前提交未收键盘会挡住错误原因。本轮改 1 个源码文件（`SourceScreen.kt` +8/-0），零新增依赖、未升级、未改锁文件，不改音源导入/使用与搜索全链路、路由、状态管理、播放内核、音源协议、Glass 采样边界。
+
+- **交互对齐**：新增 `LocalSoftwareKeyboardController.current`（Compose Foundation 既有 API），在「导入」按钮 `onClick` 提交前调用 `keyboardController?.hide()`，与上一轮搜索页 `submitSearch` 的 `hide()` 同类交互保持一致，让失败回显/成功状态提交后立即可见。`hide()` 幂等、失败静默、只影响键盘显隐；弹窗自动聚焦、URL 校验、9MB 大小/20 源上限、失败保留 URL 重试、安全警示文案一律不变。
+- **UI / 动效 / 深色模式 / 响应式 / 性能 / a11y**：字号/颜色/间距/圆角/阴影/布局/动画参数/读屏语义一律不变；颜色走 `MiuixTheme.colorScheme` 语义色，深浅色与 Monet 取色自适应无硬编码色；无新增动画/协程/I/O/监听，性能影响可忽略。
+- **验证**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 1m 30s`（48 tasks，29 executed，19 from cache），产物 19MB。
+- **提交与推送**：源码 commit `8921f66` 已推送 master，远端 HEAD 校验一致；云端「Build APK」Run `48382593761`（head `8921f66`）已触发。
+- **待确认**：真机各输入法下 `hide()` 收键盘时机、失败回显可见性未实测（沙箱无 GUI）；部分第三方输入法可能不响应 `hide()`（Compose 已知限制，失败静默，用户仍可手动收键盘）。
+
+---
+
 ## 第一百二十七轮：提交搜索后收起软键盘对齐原版 blur（本次）
 
 > 对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `Search/index.tsx:85-92 handleSearch` 提交后 `headerBarRef.blur()` 收起软键盘，移植版 `SearchScreen.kt` 四条提交路径此前均无收键盘处理，提交后软键盘继续遮挡结果。本轮改 1 个源码文件（`SearchScreen.kt` +14/-0），零新增依赖、未升级、未改锁文件，不改搜索算法/联想/历史/音源链路/路由/状态管理/播放内核/音源协议/Glass 采样边界。
