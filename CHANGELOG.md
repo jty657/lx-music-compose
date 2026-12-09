@@ -1,4 +1,16 @@
-## 第一百二十九轮：搜索历史上限注释对齐实现并提取具名常量（本次）
+## 第一百三十一轮：评论列表接入下拉刷新对齐原版 RefreshControl（本次）
+
+> 对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `src/screens/Comment/components/List.tsx`（评论 `FlatList` 挂 `RefreshControl`：`refreshing=status=='refreshing'`、`onRefresh` 重拉第一页）：移植版评论页此前只有右上角 `CommentRefreshButton`，列表本身无下拉刷新手势，而 `CommentViewModel.refresh()`（跳过同曲守卫、重置分页、并发重拉热评/最新两 Tab 第一页）与公共 `PullRefresh` 组件均已就绪。本轮改 1 个源码文件（`CommentScreen.kt` +43/-29，含 1 行 import 与出处/意图注释），零新增依赖、未升级、未改锁文件，不改 ViewModel/数据/播放/路由/状态管理/音源协议与 Glass 采样边界。
+
+- **交互对齐**：在评论有内容的 `else` 分支用公共 `PullRefresh`（material3 `PullToRefreshBox`，零新增依赖，指示器接全站 Miuix 主题）包裹既有 `LazyColumn`，`isRefreshing=viewModel.loading`、`onRefresh={ viewModel.refresh() }`——与右上角刷新键同一条已就绪路径，等价于上游下拉重拉第一页。加载中/错误/空态三个分支各有专门提示，不在其上叠加下拉手势，保持既有观感与语义；`LazyColumn` 内部 `items`/`LoadMoreButton`/`RetryHint`/底部留白逐字保留。
+- **UI / 动效 / 深色模式 / 响应式 / 性能 / a11y**：字号/颜色/间距/圆角/阴影/布局/读屏语义一律不变；指示器配色走 `MiuixTheme.colorScheme`（surface 容器 + primary 图标），深浅色与 Monet 取色自适应无硬编码色；下拉旋转/回弹由 Material3 内部动画驱动，遵循系统动画时长缩放与 `LocalReduceMotion` 静帧，无新增逐帧调度、未触碰 `Motion.kt` 与 Glass 采样边界；`fillMaxSize` 占满外层 Box，滚动与下拉手势由容器协调；无新协程/网络/监听，性能影响可忽略。
+- **验证**：`python3 scripts/selfcheck.py` 退出码 0；括号平衡；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 1m 41s`（48 tasks，29 executed，19 from cache），`error:` 计数 0，产物 19MB，CommentScreen 编译产物存在。
+- **提交与推送**：源码 commit `33a0195` 已推送 master，GitHub API 校验远端 HEAD 一致 `33a019556fbe60c3f7de29c5ef775ec840467197`；工作区干净、凭证已清理。云端「Build APK」Run `48416778072`（head `33a0195`）触发中，最终结论以 Actions 页面为准。
+- **待确认**：真机下拉刷新手势、与列表滚动/加载更多的手势竞态、指示器深浅色观感未实测（沙箱无 GUI）；`isRefreshing` 用统一 `loading`（ViewModel 无独立 refreshing 状态），极端竞态下与上游客观略有差异，属保守降级。
+
+---
+
+## 第一百二十九轮：搜索历史上限注释对齐实现并提取具名常量
 
 > 对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `src/store/search/action.ts:53`（`addHistoryWord` 历史上限 15 条）：移植版 `SearchViewModel.recordHistory` 用 `.take(15)` 实现一致，但 4 处注释误写「最多 30 条」，会误导维护者。本轮改 2 个源码文件（`SearchViewModel.kt` +8/-2、`SearchScreen.kt` +3/-3），零新增依赖、未升级、未改锁文件，不改搜索算法/历史落盘/音源导入使用全链路、路由、状态管理、播放内核、音源协议与 Glass 采样边界。
 

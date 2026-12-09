@@ -5,7 +5,13 @@
 聆序是 [洛雪音乐（lx-music-mobile）](https://github.com/lyswhut/lx-music-mobile) v1.9.1 的 Compose 多平台移植版，使用 Kotlin + Jetpack Compose 从零重写 UI 层，功能对齐原版，并带来液态玻璃（Liquid Glass）视觉风格。包名 `com.lingxu.mobile`，当前版本 `1.9.2`。
 
 
-## 本轮执行状态（第一百三十轮 · 搜索历史写入对齐原版空词与首位去重门控）
+## 本轮执行状态（第一百三十一轮 · 评论列表接入下拉刷新对齐原版 RefreshControl）
+
+对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `src/screens/Comment/components/List.tsx`（评论列表挂 `RefreshControl`，下拉重拉第一页）：移植版评论页此前只有右上角 `CommentRefreshButton`，列表本身无下拉刷新手势，而 `CommentViewModel.refresh()` 与公共 `PullRefresh` 组件均已就绪但未接线。本轮改 1 个源码文件（`CommentScreen.kt` +43/-29，含 1 行 import 与出处注释）：在评论有内容的 `else` 分支用公共 `PullRefresh`（material3 `PullToRefreshBox`，零新增依赖）包裹既有 `LazyColumn`，`onRefresh` 复用 `viewModel.refresh()`（跳过同曲守卫、重置分页、并发重拉热评/最新两 Tab 第一页），等价于右上角刷新键；加载中/错误/空态分支不叠加手势，列表内部 `items`/加载更多/重试/底部留白逐字保留。零新增依赖、未升级、未改锁文件，不改 ViewModel/数据/播放/路由/状态管理/音源协议与 Glass 采样边界；指示器接 Miuix 主题语义色（深浅色自适应、无硬编码色），旋转/回弹由 Material3 驱动并遵循系统动画缩放与 `LocalReduceMotion` 静帧，无新增逐帧调度。`python3 scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 1m 41s`（48 tasks，29 executed），`error:` 计数 0，产物 19MB。源码 commit `33a0195` 已推送 master，远端 HEAD 校验一致 `33a0195`；云端「Build APK」Run `48416778072` 触发中，最终结论以 Actions 页面为准。待确认：真机下拉手势与列表滚动/加载更多竞态、深浅色观感未实测（沙箱无 GUI，详见 [ANALYSIS.md](ANALYSIS.md)；完整交付报告见本地 `reports/round131/`，未入库）。
+
+---
+
+## 上一轮执行状态（第一百三十轮 · 搜索历史写入对齐原版空词与首位去重门控）
 
 对照上游 `lyswhut/lx-music-mobile` v1.9.4 在用户点名的「音源导入 / 音源使用 / 搜索」范围内复核：上游 `src/core/search/search.ts:25` 的 `addHistoryWord` 有 `|| !word` 空词门控，`src/store/search/action.ts:50-51` 有 `if (index == 0) return`（词条已在历史首位时返回 undefined，外层 `if(!list) return` 不落盘）；移植版 `SearchViewModel.recordHistory` 两道门控均缺——每次 `search()` 都重排并 `saveSearchHistory` 写盘，重复搜同一词（反复点热词/历史词、下拉刷新、切回同类型）产生多余的 DataStore 写入。本轮改 1 个源码文件（`SearchViewModel.kt` +13/-2，含出处注释）：`recordHistory` 开头加 `if (text.isEmpty()) return`（逐字对齐 JS `!word` 真值语义——仅拦空串、纯空格放行，UI 层 submitSearch 另以 isNotBlank 拦纯空格提交）与 `if (history.firstOrNull() == text) return`（对齐 `index==0` 首位去重不写盘）。历史内容/顺序/15 条上限/去重逻辑逐字不变，不改 `search()`/`refresh()`/`setType()`/`clearHistory()`/`removeHistory()` 任何链路；零新增依赖、未升级、未改锁文件，不改路由、状态管理、播放内核、音源协议与 Glass 采样边界；字号/颜色/间距/圆角/阴影/布局/动画参数/读屏语义一律不变，颜色走 `MiuixTheme` 语义色；`isEmpty()`/`firstOrNull()` 为 O(1) 标准库 API，仅减少重复搜索的写盘次数。`python3 scripts/selfcheck.py` 退出码 0；Python 复刻上游 `addHistoryWord` 9 组断言 ALL PASS（空词/首位重复/非首位去重置顶/新词/上限截断/纯空格放行等）；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）改动前基线 `BUILD SUCCESSFUL in 32s`、改动后 `BUILD SUCCESSFUL in 56s`（48 tasks，8 executed）、最终 isEmpty 版增量 `BUILD SUCCESSFUL in 7s`、强制重编 `compileReleaseKotlin --rerun-tasks` `BUILD SUCCESSFUL in 33s`（6 tasks 全 executed），`error:`/`e:` 计数 0，产物 19MB。源码 commit `09064df` 待推送 master。待确认：真机重复搜索/下拉刷新时历史观感与 DataStore 落盘未实测（沙箱无 GUI，详见 [ANALYSIS.md](ANALYSIS.md)；完整交付报告见本地 `reports/round130/`，未入库）。
 

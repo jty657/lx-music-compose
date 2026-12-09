@@ -1,3 +1,21 @@
+## 第一百三十一轮执行状态（评论列表接入下拉刷新对齐原版 RefreshControl）
+
+> 目标：对比上游 `lyswhut/lx-music-mobile` v1.9.4 与移植版，在用户点名的「音源导入 / 音源使用 / 搜索」及相关列表交互范围内做低风险对齐与 UI/动效打磨，保持现有功能与移植逻辑不被破坏。
+
+**核对来源（上游逐字）**：
+- `src/screens/Comment/components/List.tsx`：评论列表 `FlatList` 的 `refreshControl` = `<RefreshControl colors={[theme['c-primary']]} refreshing={status == 'refreshing'} onRefresh={onRefresh} />`；`onRefresh` 由父组件传入，语义为重新拉取评论第一页并把 `status` 置为 `refreshing`。
+- 移植版 `ui/screens/comment/CommentScreen.kt` 改动前：内容区 `when` 四分支（loading/err/empty/else），else 分支仅 `LazyColumn`，无下拉手势；刷新只有右上角 `CommentRefreshButton(onClick = { viewModel.refresh() })`。
+- 移植版 `ui/screens/comment/CommentViewModel.kt:95` `refresh()` 已就绪：`targetMusic` 为空则返回，否则 `reload(music)`——`requestSeq++`、两 Tab 分页重置为 1、`hotComments/newComments=emptyList()`、`loading=true`、取消旧 `loadJob`、并发拉取两 Tab 第一页。
+- 公共 `ui/components/PullRefresh.kt`：material3 `PullToRefreshBox` 封装，`isRefreshing`/`onRefresh` 参数，指示器 `containerColor=surface`、`color=primary`，已在歌单广场/搜索（歌单+音乐结果）/榜单详情使用。
+
+**差异与处理**：本轮改 1 个源码文件——`CommentScreen.kt` 增加 `import ...PullRefresh`，并在 else 分支用 `PullRefresh(isRefreshing=viewModel.loading, onRefresh={ viewModel.refresh() }, modifier=Modifier.fillMaxSize())` 包裹既有 `LazyColumn`。加载中/错误/空态三分支不包裹（保留各自 LoadingHint/RetryHint/EmptyHint，不叠加手势）；列表内部子项逐字保留。`onRefresh` 与右上角按钮走同一 `refresh()`，无新逻辑。
+
+**假设**：ViewModel 无独立 `refreshing` 状态，用统一 `loading` 作 `isRefreshing`；上游用 `status=='refreshing'` 独立态，属保守降级，仅在「加载更多进行中恰巧下拉」的极端竞态下视觉略不同，不影响数据正确性（见本地报告 `reports/round131/07_recommendations.md`）。
+
+**验证**：`python3 scripts/selfcheck.py` 退出码 0（含括号平衡核对 `(234/234)`、`{109/109}`）；本地 `assembleRelease --offline`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 1m 41s`，48 tasks（29 executed，19 from cache），`error:` 计数 0，产物 19MB，CommentScreen 编译产物存在。源码 commit `33a0195` 已推送 master，远端 HEAD 经 GitHub API 校验一致 `33a019556fbe60c3f7de29c5ef775ec840467197`。云端「Build APK」Run `48416778072`（head `33a0195`）触发中，最终结论以 Actions 页面为准。真机验证命令与预期见本地报告 `reports/round131/05_verification.md`（沙箱无 GUI，未实测）。
+
+---
+
 ## 第一百三十轮执行状态（搜索历史写入对齐原版空词与首位去重门控）
 
 > 目标：对比上游 `lyswhut/lx-music-mobile` v1.9.4 与移植版，在用户点名的「音源导入 / 音源使用 / 搜索」范围内做低风险对齐与 UI/动效打磨，保持现有功能与移植逻辑不被破坏。
