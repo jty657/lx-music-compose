@@ -345,9 +345,20 @@ class SearchViewModel : ViewModel() {
     }
 
     private suspend fun recordHistory(text: String) {
-        // 对齐原版 core/search/search.ts addHistoryWord：未开启「显示搜索历史」时不记录，
-        // 避免用户在设置里关掉后仍被悄悄保存。
+        // 对齐原版 core/search/search.ts:25 addHistoryWord 的两道前置门控：
+        //   ① `|| !word`：空词不记录（JS 真值判断仅拦空串，纯空格串为 truthy 会放行；
+        //      这里用 isEmpty 逐字对齐，UI 层 submitSearch 另以 isNotBlank 拦纯空格提交）；
+        //   ② 未开启「显示搜索历史」时不记录，避免用户在设置里关掉后仍被悄悄保存。
+        // 上游把两者放在同一个 if 里短路，这里拆成两条等价守卫，读起来更直观。
+        if (text.isEmpty()) return
         if (!LxApp.app.settings.isShowHistorySearch.first()) return
+        // 对齐原版 store/search/action.ts:50-51 `if (index == 0) return`：
+        // 词条已在历史首位（即刚搜过同一个词）时原版直接返回 undefined，
+        // 外层 addHistoryWord 因 `if (!list) return` 不再落盘。移植版此前每次都重排并写盘，
+        // 重复搜索同一词（反复点热词/历史词、下拉刷新、切回同类型）会造成多余的 DataStore 写入。
+        // 结果集合本就与上游一致（去重 + 置顶 + 上限），这里只省掉一次无变化的写盘，
+        // 不改变历史内容、顺序、上限与去重逻辑。
+        if (history.firstOrNull() == text) return
         // 原版历史上限 15 条（store/search/action.ts：长度 >= 15 时截断到 14 再 unshift）
         val next = (listOf(text) + history.filterNot { it == text }).take(SEARCH_HISTORY_LIMIT)
         history = next
