@@ -5,7 +5,7 @@
 - **交互对齐**：`suggest` 内 `val keyword = text.trim()`，空白判断与 `getSearchTips(keyword, ...)` 均用 trim 后词；输入框显示文本（`textFieldState`）与提交路径 `submitSearch()`（用原始 text）完全不动，250ms 防抖 / 代次号守卫 / kw 联想源 / 联想限高滚动逐字保留。仅规范化联想查询词，正常无空格文本行为零变化。
 - **UI / 动效 / 深色模式 / 响应式 / 性能 / a11y**：字号/颜色/间距/圆角/阴影/布局/动画参数/读屏语义一律不变；颜色走 `MiuixTheme.colorScheme` 语义色；`trim()` 为 O(n) 标准库 API、仅输入变化时执行一次，无新增协程/网络/监听，性能影响可忽略。
 - **验证**：`python3 scripts/selfcheck.py` 退出码 0；括号平衡 `()164/164`、`{}86/86`；Python 复刻联想 trim 6 组断言 ALL PASS；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 1m 37s`（48 tasks，29 executed，19 from cache），`compileReleaseKotlin --rerun-tasks` `BUILD SUCCESSFUL in 30s`（6 tasks 全 executed），`error:` 计数 0，产物 19MB。
-- **提交与推送**：源码 commit `86605bf` 已推送 master，GitHub API 校验远端 HEAD 一致 `86605bf12f4e8af35d147c48c67914305da1c5d1`；工作区干净、凭证已清理。云端「Build APK」Run `48428411981`（head `86605bf`）已触发，结论以 Actions 页面为准。
+- **提交与推送**：源码 commit `86605bf` 已推送 master，GitHub API 校验远端 HEAD 一致 `86605bf12f4e8af35d147c48c67914305da1c5d1`；工作区干净、凭证已清理。云端「Build APK」Run `48428411981`（head `86605bf`）`conclusion=success`（静态自检 + release APK 构建均通过）。
 - **待确认**：真机带空格粘贴关键词的联想命中、各输入法空格处理未实测（沙箱无 GUI）；提交路径仍用原始文本（对齐上游 onSubmitEditing 传原文），仅联想查询 trim。
 
 ---

@@ -11,7 +11,7 @@
 
 **假设与待确认**：① 上游只对联想查询 trim、提交搜索 `onSubmitEditing` 传原文，移植版保持一致——`submitSearch()` 仍用原始 text 判断 isNotBlank 并传给 `viewModel.search`，本轮不改提交路径；② `trim()` 逐字对齐上游 `text.trim()`（JS `String.prototype.trim` 与 Kotlin `String.trim` 对 Unicode 空白处理略有差异，但常见 ASCII 空格/换行/制表符一致，真实音源词不含 exotic 空白）；③ 沙箱无 GUI，真机带空格粘贴后的联想命中与各输入法空格处理未实测；④ 中高风险差异（云同步/蓝牙歌词/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/抽屉位置等）按默认策略继续跳过。
 
-**验证**：`python3 scripts/selfcheck.py` 退出码 0（含括号平衡 `()164/164`、`{}86/86`）；Python 复刻联想 trim 6 组断言 ALL PASS；本地 `assembleRelease --offline`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 1m 37s`（48 tasks，29 executed，19 from cache），`error:` 计数 0，产物 19MB，`compileReleaseKotlin --rerun-tasks` `BUILD SUCCESSFUL in 30s`（6 tasks 全 executed）。源码 commit `86605bf` 已推送 master，远端 HEAD 经 GitHub API 校验一致 `86605bf12f4e8af35d147c48c67914305da1c5d1`。云端「Build APK」Run `48428411981`（head `86605bf`）已触发，结论以 Actions 页面为准。
+**验证**：`python3 scripts/selfcheck.py` 退出码 0（含括号平衡 `()164/164`、`{}86/86`）；Python 复刻联想 trim 6 组断言 ALL PASS；本地 `assembleRelease --offline`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 1m 37s`（48 tasks，29 executed，19 from cache），`error:` 计数 0，产物 19MB，`compileReleaseKotlin --rerun-tasks` `BUILD SUCCESSFUL in 30s`（6 tasks 全 executed）。源码 commit `86605bf` 已推送 master，远端 HEAD 经 GitHub API 校验一致 `86605bf12f4e8af35d147c48c67914305da1c5d1`。云端「Build APK」Run `48428411981`（head `86605bf`）`conclusion=success`（静态自检 + release APK 构建均通过），与本地构建一致。
 
 ---
 
