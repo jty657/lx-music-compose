@@ -64,6 +64,7 @@ import com.lingxu.music.ui.components.GlassSurface
 import com.lingxu.music.ui.components.GlassTopBar
 import com.lingxu.music.ui.components.LoadMoreButton
 import com.lingxu.music.ui.components.LoadingHint
+import com.lingxu.music.ui.components.PullRefresh
 import com.lingxu.music.ui.components.RetryHint
 import com.lingxu.music.ui.components.ReportScrollForMiniBar
 import com.lingxu.music.ui.components.TextActionButton
@@ -218,41 +219,54 @@ fun CommentScreen(
                         )
                     }
                     else -> {
-                        LazyColumn(
-                            state = scrollState,
+                        // 下拉刷新（对齐上游 Comment/components/List.tsx 的 RefreshControl：
+                        // refreshing = status=='refreshing'、onRefresh 重新拉取第一页）。
+                        // 复用公共 PullRefresh（material3 PullToRefreshBox，零新增依赖，指示器接
+                        // 全站 Miuix 主题）；onRefresh 走已就绪的 viewModel.refresh()——跳过「同曲
+                        // 已加载」守卫，重置分页并并发重拉两个 Tab 的第一页，等价于右上角刷新键。
+                        // 只包住有内容的 LazyColumn 分支：加载中/错误/空态各有专门提示，不在其上
+                        // 叠加下拉手势；fillMaxSize 让列表占满外层 Box，滚动与下拉手势由容器协调。
+                        PullRefresh(
+                            isRefreshing = viewModel.loading,
+                            onRefresh = { viewModel.refresh() },
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                                horizontal = Dimens.PageH,
-                                vertical = 4.dp,
-                            ),
                         ) {
-                            items(
-                                items = comments,
-                                key = { it.id },
-                            ) { comment ->
-                                CommentItem(
-                                    comment = comment,
-                                    modifier = animateListItem(),
-                                )
-                            }
-                            if (viewModel.hasMore) {
-                                item {
-                                    LoadMoreButton(
-                                        loading = viewModel.loading,
-                                        onClick = { viewModel.loadMore() },
+                            LazyColumn(
+                                state = scrollState,
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                                    horizontal = Dimens.PageH,
+                                    vertical = 4.dp,
+                                ),
+                            ) {
+                                items(
+                                    items = comments,
+                                    key = { it.id },
+                                ) { comment ->
+                                    CommentItem(
+                                        comment = comment,
+                                        modifier = animateListItem(),
                                     )
                                 }
-                            }
-                            if (err != null && comments.isNotEmpty()) {
-                                item {
-                                    RetryHint(
-                                        text = err,
-                                        onClick = { viewModel.loadMore() },
-                                    )
+                                if (viewModel.hasMore) {
+                                    item {
+                                        LoadMoreButton(
+                                            loading = viewModel.loading,
+                                            onClick = { viewModel.loadMore() },
+                                        )
+                                    }
                                 }
+                                if (err != null && comments.isNotEmpty()) {
+                                    item {
+                                        RetryHint(
+                                            text = err,
+                                            onClick = { viewModel.loadMore() },
+                                        )
+                                    }
+                                }
+                                // 底部留白：避免最后一条评论被迷你播放条遮挡
+                                item { Spacer(Modifier.size(8.dp)) }
                             }
-                            // 底部留白：避免最后一条评论被迷你播放条遮挡
-                            item { Spacer(Modifier.size(8.dp)) }
                         }
                     }
                 }
