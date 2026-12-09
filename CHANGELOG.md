@@ -5,7 +5,7 @@
 - **交互对齐**：新增 `LocalSoftwareKeyboardController.current`（Compose Foundation 既有 API），在「导入」按钮 `onClick` 提交前调用 `keyboardController?.hide()`，与上一轮搜索页 `submitSearch` 的 `hide()` 同类交互保持一致，让失败回显/成功状态提交后立即可见。`hide()` 幂等、失败静默、只影响键盘显隐；弹窗自动聚焦、URL 校验、9MB 大小/20 源上限、失败保留 URL 重试、安全警示文案一律不变。
 - **UI / 动效 / 深色模式 / 响应式 / 性能 / a11y**：字号/颜色/间距/圆角/阴影/布局/动画参数/读屏语义一律不变；颜色走 `MiuixTheme.colorScheme` 语义色，深浅色与 Monet 取色自适应无硬编码色；无新增动画/协程/I/O/监听，性能影响可忽略。
 - **验证**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 1m 30s`（48 tasks，29 executed，19 from cache），产物 19MB。
-- **提交与推送**：源码 commit `8921f66` 已推送 master，远端 HEAD 校验一致；云端「Build APK」Run `48382593761`（head `8921f66`）已触发。
+- **提交与推送**：源码 commit `8921f66`、文档 commit `484bb2b` 均已推送 master，远端 HEAD 校验一致 `484bb2b`，工作区干净、凭证已清理。云端「Build APK」：Run `48382593761`（head `8921f66`）首次 `failure`（插件解析阶段 `org.jetbrains.kotlin.plugin.compose:2.4.21` 未解析到，非源码编译错误、与改动无关），同一源码由文档 commit 触发的 Run `48382763647`（head `484bb2b`）重跑 `completed success`，确认首次为插件仓库瞬时故障。
 - **待确认**：真机各输入法下 `hide()` 收键盘时机、失败回显可见性未实测（沙箱无 GUI）；部分第三方输入法可能不响应 `hide()`（Compose 已知限制，失败静默，用户仍可手动收键盘）。
 
 ---
