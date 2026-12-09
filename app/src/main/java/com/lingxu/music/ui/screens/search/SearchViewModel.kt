@@ -16,6 +16,12 @@ import kotlinx.coroutines.launch
 /** 搜索类型：音乐 / 歌单（对应原版 search.type） */
 enum class SearchType { MUSIC, SONGLIST }
 
+/**
+ * 搜索历史上限：对齐上游 store/search/action.ts 的 15 条（长度 >= 15 时截断到 14 再 unshift）。
+ * 提取为具名常量，让实现与 UI 注释共享同一数值来源，避免注释与 take(N) 再次漂移。
+ */
+const val SEARCH_HISTORY_LIMIT = 15
+
 class SearchViewModel : ViewModel() {
 
     var results by mutableStateOf<List<MusicInfo>>(emptyList())
@@ -43,7 +49,7 @@ class SearchViewModel : ViewModel() {
     var persistedSource by mutableStateOf<String?>(null)
         private set
 
-    /** 搜索历史（最近在前，最多 30 条） */
+    /** 搜索历史（最近在前，最多 [SEARCH_HISTORY_LIMIT] 条） */
     var history by mutableStateOf<List<String>>(emptyList())
         private set
 
@@ -343,7 +349,7 @@ class SearchViewModel : ViewModel() {
         // 避免用户在设置里关掉后仍被悄悄保存。
         if (!LxApp.app.settings.isShowHistorySearch.first()) return
         // 原版历史上限 15 条（store/search/action.ts：长度 >= 15 时截断到 14 再 unshift）
-        val next = (listOf(text) + history.filterNot { it == text }).take(15)
+        val next = (listOf(text) + history.filterNot { it == text }).take(SEARCH_HISTORY_LIMIT)
         history = next
         LxApp.app.database.saveSearchHistory(next)
     }

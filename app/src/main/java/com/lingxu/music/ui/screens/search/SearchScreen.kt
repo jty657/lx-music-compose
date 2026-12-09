@@ -419,7 +419,7 @@ fun SearchScreen(initialKeyword: String = "", viewModel: SearchViewModel = viewM
         // 任意无结果的搜索都会命中引导分支并 return，导致「没有找到相关音乐」空态永远不显示。
         val inputIsBlank = textFieldState.text.toString().isBlank()
         val blankNoResults = inputIsBlank && viewModel.results.isEmpty() && viewModel.songLists.isEmpty()
-        // 历史条目最多 30 条，非空才有内容可展示；热搜同理。条件与改动前逐字等价。
+        // 历史条目最多 15 条（recordHistory 的 take(SEARCH_HISTORY_LIMIT)），非空才有内容可展示；热搜同理。条件与改动前逐字等价。
         val showHistoryBlock = showHistory && blankNoResults && viewModel.history.isNotEmpty()
         val showHotBlock = showHot && blankNoResults && !viewModel.hasSearched && viewModel.hotWords.isNotEmpty()
 
@@ -466,7 +466,7 @@ fun SearchScreen(initialKeyword: String = "", viewModel: SearchViewModel = viewM
                 if (showHistoryBlock) Spacer(Modifier.height(12.dp))
             }
 
-            // 历史在下（对齐原版 HistorySearch）；占据剩余空间滚动，兼容最多 30 条
+            // 历史在下（对齐原版 HistorySearch）；占据剩余空间滚动，兼容最多 15 条
             if (showHistoryBlock) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     // 对齐原版 zh-cn.json:219 search_history_search「历史搜索」（此前移植版写作「搜索历史」）
@@ -487,7 +487,7 @@ fun SearchScreen(initialKeyword: String = "", viewModel: SearchViewModel = viewM
                     )
                 }
                 Spacer(Modifier.height(4.dp))
-                // 历史最多 30 条，小屏上平铺会超出屏幕且下方条目不可见；用 weight + 滚动承载
+                // 历史最多 15 条，小屏上平铺会超出屏幕且下方条目不可见；用 weight + 滚动承载
                 Column(
                     Modifier
                         .fillMaxWidth()
