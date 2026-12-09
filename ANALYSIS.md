@@ -1,3 +1,30 @@
+## 第一百三十轮执行状态（搜索历史写入对齐原版空词与首位去重门控）
+
+> 目标：对比上游 `lyswhut/lx-music-mobile` v1.9.4 与移植版，在用户点名的「音源导入 / 音源使用 / 搜索」范围内做低风险对齐与 UI/动效打磨，保持现有功能与移植逻辑不被破坏。
+
+**核对来源（上游逐字）**：
+- `src/core/search/search.ts:24-30` `addHistoryWord`：`if (!settingState.setting['search.isShowHistorySearch'] || !word) return` —— 空词（`!word`）与设置开关两道前置门控；末尾 `const list = searchActions.addHistoryWord(word); if (!list) return` —— 返回 undefined 时不落盘。
+- `src/store/search/action.ts:49-56` `addHistoryWord(word)`：`let index = state.historyList.indexOf(word); if (index == 0) return`（词条已在首位直接返回 undefined）；`if (index > -1) splice` 去重；`if (length>=15) splice(14,...)` 截断 15 条；`unshift` 置顶。
+- `src/utils/data.ts:51,242-245`：上游保存走节流 `saveSearchHistoryThrottle`，进一步说明「无变化时不写盘」是上游既定行为。
+- 移植版 `ui/screens/search/SearchViewModel.kt:347` `recordHistory` 此前只有设置开关门控，缺 `!word` 与 `index==0`，每次 `search()`（含热词/历史词/联想词点击、下拉刷新、切回同类型）都 `history = next` + `saveSearchHistory(next)` 写盘。
+
+**差异与处理**：改 1 个源码文件（+13/-2，含出处注释），`recordHistory` 加两道门控：
+1. `if (text.isEmpty()) return` —— 对齐 `!word`。逐字对齐 JS 真值语义（仅拦空串；`"   "` 纯空格为 truthy 放行），故用 `isEmpty()` 而非 `isBlank()`；UI 层 `submitSearch` 另以 `isNotBlank()` 拦纯空格提交，两条路径互不冲突。
+2. `if (history.firstOrNull() == text) return` —— 对齐 `index==0`。词条已在历史首位时直接返回，省掉一次无变化的 DataStore 写盘。
+结果集合与上游逐字等价（去重 + 置顶 + 上限 15）；历史内容、顺序、去重逻辑零变化。
+
+**验证逻辑等价**：Python 复刻上游 `addHistoryWord` 与移植版 `recordHistory`，9 组断言 ALL PASS：空历史加词、首位重复不写盘、非首位去重置顶、新词置顶、满 15 条截断、空串拦截、纯空格放行（逐字对齐上游）、纯空格首位去重、中间位去重。
+
+**未触碰 / 风险**：不改搜索算法、联想、历史内容/顺序/上限/去重与落盘格式、热搜、音源导入/使用全链路、路由、状态管理、播放器内核、音源协议与 Glass 采样边界；不改 `search()`/`refresh()`/`setType()`/`clearHistory()`/`removeHistory()`。零新增依赖、未升级、未改锁文件；无新 import（Kotlin 标准库 `isEmpty`/`firstOrNull`）。字号/颜色/间距/圆角/阴影/布局/动画参数/读屏语义一律不变。音源 chip 按搜索类型能力过滤（`music state` vs `songlist state` 源集合差异）因内置 5 源均同时支持两类搜索、无可见差异，未改并记录；上游 v1.9.2→1.9.4 变更（音频卸载/歌词时间标签/wy kg 歌单）属核心高风险、点名范围外，按默认策略跳过。
+
+**性能**：减少重复搜索同一词时的 DataStore 写盘次数（正面、量级极小）；`isEmpty()`/`firstOrNull()` 为 O(1)，无额外开销。
+
+**验证**：`scripts/selfcheck.py` 退出码 0；逻辑等价 9 组断言 ALL PASS；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）改动前基线 `BUILD SUCCESSFUL in 32s`、改动后 `BUILD SUCCESSFUL in 56s`（48 tasks，8 executed, 40 up-to-date）、最终 isEmpty 版增量 `BUILD SUCCESSFUL in 7s`（1 executed）、`compileReleaseKotlin --rerun-tasks` `BUILD SUCCESSFUL in 33s`（6 tasks 全 executed），`error:`/`e:` 计数 0，产物 19MB。
+
+**假设与待确认**：① 假设上游 `!word` 为 JS 真值语义（仅拦空串、纯空格放行），故用 `isEmpty()` 逐字对齐；若产品希望连纯空格也不记录可改 `isBlank()`（纯 UI 层已另拦，实际不可达）；② 「首位重复不写盘」对历史内容零影响，仅省一次写盘，真机 DataStore 收益无法量化，属防御性对齐；③ 沙箱无 GUI，真机重复搜索/下拉刷新历史观感与落盘未实测，本地构建通过为主要保证；④ 中高风险差异（云同步/蓝牙歌词/逐字歌词/元数据写文件/明暗分设皮肤/自动主题/首页横滑/抽屉位置等）按默认策略继续跳过。
+
+---
+
 ## 第一百二十九轮执行状态（搜索历史上限注释对齐实现并提取具名常量）
 
 > 目标：对比上游 `lyswhut/lx-music-mobile` v1.9.4 与移植版，在用户点名的「音源导入 / 音源使用 / 搜索」范围内做低风险对齐与 UI 打磨，保持现有功能与移植逻辑不被破坏。

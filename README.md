@@ -5,7 +5,13 @@
 聆序是 [洛雪音乐（lx-music-mobile）](https://github.com/lyswhut/lx-music-mobile) v1.9.1 的 Compose 多平台移植版，使用 Kotlin + Jetpack Compose 从零重写 UI 层，功能对齐原版，并带来液态玻璃（Liquid Glass）视觉风格。包名 `com.lingxu.mobile`，当前版本 `1.9.2`。
 
 
-## 本轮执行状态（第一百二十九轮 · 搜索历史上限注释对齐实现并提取具名常量）
+## 本轮执行状态（第一百三十轮 · 搜索历史写入对齐原版空词与首位去重门控）
+
+对照上游 `lyswhut/lx-music-mobile` v1.9.4 在用户点名的「音源导入 / 音源使用 / 搜索」范围内复核：上游 `src/core/search/search.ts:25` 的 `addHistoryWord` 有 `|| !word` 空词门控，`src/store/search/action.ts:50-51` 有 `if (index == 0) return`（词条已在历史首位时返回 undefined，外层 `if(!list) return` 不落盘）；移植版 `SearchViewModel.recordHistory` 两道门控均缺——每次 `search()` 都重排并 `saveSearchHistory` 写盘，重复搜同一词（反复点热词/历史词、下拉刷新、切回同类型）产生多余的 DataStore 写入。本轮改 1 个源码文件（`SearchViewModel.kt` +13/-2，含出处注释）：`recordHistory` 开头加 `if (text.isEmpty()) return`（逐字对齐 JS `!word` 真值语义——仅拦空串、纯空格放行，UI 层 submitSearch 另以 isNotBlank 拦纯空格提交）与 `if (history.firstOrNull() == text) return`（对齐 `index==0` 首位去重不写盘）。历史内容/顺序/15 条上限/去重逻辑逐字不变，不改 `search()`/`refresh()`/`setType()`/`clearHistory()`/`removeHistory()` 任何链路；零新增依赖、未升级、未改锁文件，不改路由、状态管理、播放内核、音源协议与 Glass 采样边界；字号/颜色/间距/圆角/阴影/布局/动画参数/读屏语义一律不变，颜色走 `MiuixTheme` 语义色；`isEmpty()`/`firstOrNull()` 为 O(1) 标准库 API，仅减少重复搜索的写盘次数。`python3 scripts/selfcheck.py` 退出码 0；Python 复刻上游 `addHistoryWord` 9 组断言 ALL PASS（空词/首位重复/非首位去重置顶/新词/上限截断/纯空格放行等）；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）改动前基线 `BUILD SUCCESSFUL in 32s`、改动后 `BUILD SUCCESSFUL in 56s`（48 tasks，8 executed）、最终 isEmpty 版增量 `BUILD SUCCESSFUL in 7s`、强制重编 `compileReleaseKotlin --rerun-tasks` `BUILD SUCCESSFUL in 33s`（6 tasks 全 executed），`error:`/`e:` 计数 0，产物 19MB。源码 commit `09064df` 待推送 master。待确认：真机重复搜索/下拉刷新时历史观感与 DataStore 落盘未实测（沙箱无 GUI，详见 [ANALYSIS.md](ANALYSIS.md)；完整交付报告见本地 `reports/round130/`，未入库）。
+
+---
+
+## 上一轮执行状态（第一百二十九轮 · 搜索历史上限注释对齐实现并提取具名常量）
 
 对照上游 `lyswhut/lx-music-mobile` v1.9.4 在用户点名的「音源导入 / 音源使用 / 搜索」范围内复核：上游 `src/store/search/action.ts:53` 的 `addHistoryWord` 明确历史上限 15 条（`length>=15` 截断到 14 再 unshift），移植版 `SearchViewModel.recordHistory` 用 `.take(15)` 实现一致，但 4 处注释误写「最多 30 条」，会误导后续维护者按 30 调整容量/布局/测试预期。本轮改 2 个源码文件（`SearchViewModel.kt` +8/-2、`SearchScreen.kt` +3/-3）：提取 `const val SEARCH_HISTORY_LIMIT = 15` 具名常量，`recordHistory` 的 `.take(15)` 改用该常量，4 处注释 30→15（UI 注释一处指向 `take(SEARCH_HISTORY_LIMIT)` 明示数值来源），让注释/实现共享单一真相来源、防止再次漂移。纯注释/常量改动，零新增依赖、未升级、未改锁文件，不改搜索算法/联想/历史落盘/热搜/音源导入使用全链路、路由、状态管理、播放内核、音源协议与 Glass 采样边界；历史上限数值仍为 15、去重/置顶/落盘逻辑逐字不变，字号/颜色/间距/圆角/阴影/布局/动画参数/读屏语义一律不变，颜色走 `MiuixTheme` 语义色；`const val` 编译期内联、零运行时开销。`python3 scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 1m 38s`（48 tasks，29 executed，19 from cache），`error:` 计数 0，产物 19MB。源码 commit `207bec1` 已推送 master，`git ls-remote` 与 GitHub API 双通道校验远端 HEAD 一致 `207bec1846c524f353deefded98f88e73162b436`，工作区干净、凭证已清理。云端「Build APK」Run `48395581868`（head `207bec1`）触发时 `in_progress`（本地构建已成功为主要保证，最终结论以 Actions 页面为准）。待确认：真机搜索历史满 15 条时列表滚动/长按删除/深色与读屏观感未实测（沙箱无 GUI，详见 [ANALYSIS.md](ANALYSIS.md)；完整交付报告见本地 `reports/round129/`，未入库）。
 
