@@ -58,6 +58,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.lingxu.music.LxApp
@@ -103,6 +104,10 @@ import top.yukonga.miuix.kmp.basic.TextField
 @Composable
 fun SearchScreen(initialKeyword: String = "", viewModel: SearchViewModel = viewModel()) {
     val scope = rememberCoroutineScope()
+    // 软键盘控制器：对齐原版 Search/index.tsx handleSearch 提交后 headerBarRef.blur() 收起键盘，
+    // 让用户提交后立即看到搜索结果，而不是被软键盘遮住结果列表。零新增依赖（Compose Foundation
+    // 既有 API），只影响键盘显隐、不改任何搜索/联想/历史数据链路；hide() 为幂等操作。
+    val keyboardController = LocalSoftwareKeyboardController.current
     // 联想下拉的最大高度：对齐上游 SearchTipList 的 maxHeight:'80%'（父容器占比）。
     // 用保守的固定 dp 上限替代百分比，避免为取父容器高度引入 BoxWithConstraints 嵌套测量；
     // 约容纳 6~7 行联想词，超出部分滚动，词少时观感零变化。
@@ -173,6 +178,9 @@ fun SearchScreen(initialKeyword: String = "", viewModel: SearchViewModel = viewM
         val text = textFieldState.text.toString()
         if (text.isNotBlank()) {
             viewModel.clearSuggestions()
+            // 对齐原版 handleSearch 的 headerBarRef.blur()：提交后收起软键盘，露出下方结果。
+            // hide() 幂等、失败静默，不影响搜索链路；从热词/联想词进入的搜索由各自入口处理。
+            keyboardController?.hide()
             scope.launch {
                 viewModel.search(text, selectedSource)
             }
@@ -354,6 +362,8 @@ fun SearchScreen(initialKeyword: String = "", viewModel: SearchViewModel = viewM
                                     onClick = {
                                         textFieldState.setTextAndPlaceCursorAtEnd(word)
                                         viewModel.clearSuggestions()
+                                        // 对齐原版 TipList onSearch → handleSearch 的 blur()：点联想词后收起键盘露出结果。
+                                        keyboardController?.hide()
                                         scope.launch { viewModel.search(word, selectedSource) }
                                     },
                                     modifier = Modifier
@@ -444,6 +454,8 @@ fun SearchScreen(initialKeyword: String = "", viewModel: SearchViewModel = viewM
                                 onClick = {
                                     textFieldState.setTextAndPlaceCursorAtEnd(word)
                                     viewModel.clearSuggestions()
+                                    // 对齐原版 HotSearch onSearch → handleSearch 的 blur()：点热词后收起键盘露出结果。
+                                    keyboardController?.hide()
                                     scope.launch { viewModel.search(word, selectedSource) }
                                 },
                             )
@@ -501,6 +513,8 @@ fun SearchScreen(initialKeyword: String = "", viewModel: SearchViewModel = viewM
                                     onClick = {
                                         textFieldState.setTextAndPlaceCursorAtEnd(word)
                                         viewModel.clearSuggestions()
+                                        // 对齐原版 HistorySearch onSearch → handleSearch 的 blur()：点历史词后收起键盘露出结果。
+                                        keyboardController?.hide()
                                         scope.launch { viewModel.search(word, selectedSource) }
                                     },
                                     onLongClick = { viewModel.removeHistory(word) },
