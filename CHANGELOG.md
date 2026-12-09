@@ -5,7 +5,7 @@
 - **交互对齐**：在评论有内容的 `else` 分支用公共 `PullRefresh`（material3 `PullToRefreshBox`，零新增依赖，指示器接全站 Miuix 主题）包裹既有 `LazyColumn`，`isRefreshing=viewModel.loading`、`onRefresh={ viewModel.refresh() }`——与右上角刷新键同一条已就绪路径，等价于上游下拉重拉第一页。加载中/错误/空态三个分支各有专门提示，不在其上叠加下拉手势，保持既有观感与语义；`LazyColumn` 内部 `items`/`LoadMoreButton`/`RetryHint`/底部留白逐字保留。
 - **UI / 动效 / 深色模式 / 响应式 / 性能 / a11y**：字号/颜色/间距/圆角/阴影/布局/读屏语义一律不变；指示器配色走 `MiuixTheme.colorScheme`（surface 容器 + primary 图标），深浅色与 Monet 取色自适应无硬编码色；下拉旋转/回弹由 Material3 内部动画驱动，遵循系统动画时长缩放与 `LocalReduceMotion` 静帧，无新增逐帧调度、未触碰 `Motion.kt` 与 Glass 采样边界；`fillMaxSize` 占满外层 Box，滚动与下拉手势由容器协调；无新协程/网络/监听，性能影响可忽略。
 - **验证**：`python3 scripts/selfcheck.py` 退出码 0；括号平衡；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 1m 41s`（48 tasks，29 executed，19 from cache），`error:` 计数 0，产物 19MB，CommentScreen 编译产物存在。
-- **提交与推送**：源码 commit `33a0195` 已推送 master，GitHub API 校验远端 HEAD 一致 `33a019556fbe60c3f7de29c5ef775ec840467197`；工作区干净、凭证已清理。云端「Build APK」Run `48416778072`（head `33a0195`）触发中，最终结论以 Actions 页面为准。
+- **提交与推送**：源码 commit `33a0195` 已推送 master，GitHub API 校验远端 HEAD 一致 `33a019556fbe60c3f7de29c5ef775ec840467197`；工作区干净、凭证已清理。云端「Build APK」Run `48416778072`（head `33a0195`）`conclusion=success`，静态自检与 release APK 构建均在云端通过。
 - **待确认**：真机下拉刷新手势、与列表滚动/加载更多的手势竞态、指示器深浅色观感未实测（沙箱无 GUI）；`isRefreshing` 用统一 `loading`（ViewModel 无独立 refreshing 状态），极端竞态下与上游客观略有差异，属保守降级。
 
 ---

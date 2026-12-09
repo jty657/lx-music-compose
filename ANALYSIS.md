@@ -12,7 +12,7 @@
 
 **假设**：ViewModel 无独立 `refreshing` 状态，用统一 `loading` 作 `isRefreshing`；上游用 `status=='refreshing'` 独立态，属保守降级，仅在「加载更多进行中恰巧下拉」的极端竞态下视觉略不同，不影响数据正确性（见本地报告 `reports/round131/07_recommendations.md`）。
 
-**验证**：`python3 scripts/selfcheck.py` 退出码 0（含括号平衡核对 `(234/234)`、`{109/109}`）；本地 `assembleRelease --offline`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 1m 41s`，48 tasks（29 executed，19 from cache），`error:` 计数 0，产物 19MB，CommentScreen 编译产物存在。源码 commit `33a0195` 已推送 master，远端 HEAD 经 GitHub API 校验一致 `33a019556fbe60c3f7de29c5ef775ec840467197`。云端「Build APK」Run `48416778072`（head `33a0195`）触发中，最终结论以 Actions 页面为准。真机验证命令与预期见本地报告 `reports/round131/05_verification.md`（沙箱无 GUI，未实测）。
+**验证**：`python3 scripts/selfcheck.py` 退出码 0（含括号平衡核对 `(234/234)`、`{109/109}`）；本地 `assembleRelease --offline`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 1m 41s`，48 tasks（29 executed，19 from cache），`error:` 计数 0，产物 19MB，CommentScreen 编译产物存在。源码 commit `33a0195` 已推送 master，远端 HEAD 经 GitHub API 校验一致 `33a019556fbe60c3f7de29c5ef775ec840467197`。云端「Build APK」Run `48416778072`（head `33a0195`）`conclusion=success`（静态自检 + release APK 构建均通过），与本地构建一致。真机验证命令与预期见本地报告 `reports/round131/05_verification.md`（沙箱无 GUI，未实测）。
 
 ---
 
