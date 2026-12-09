@@ -1,3 +1,20 @@
+## 第一百三十二轮执行状态（搜索联想查询 trim 输入对齐原版 onChangeText）
+
+> 目标：对比上游 `lyswhut/lx-music-mobile` v1.9.4 与移植版，在用户点名的「音源导入 / 音源使用 / 搜索」及相关列表交互范围内做低风险对齐与 UI/动效打磨，保持现有功能与移植逻辑不被破坏。
+
+**核对来源（上游逐字）**：
+- `src/screens/Home/Views/Search/HeaderBar/SearchInput.tsx:38-42`：`handleChangeText(text) { setText(text); onChangeText(text.trim()) }` —— 输入框显示原文 `setText(text)`，但传给父组件 `onTipSearch`（进而联想查询）的是 `text.trim()`。
+- `src/screens/Home/Views/Search/index.tsx`：`onTipSearch` → `handleTipSearch` → `searchTipListRef.current?.search(text, ...)` → `debounceTipSearch` → `musicSdk[source].tipSearch.search(keyword)`，整条联想链路用的是 trim 后的 keyword。
+- 移植版 `ui/screens/search/SearchViewModel.kt:167` `suggest(text, ...)` 改动前：`getSearchTips(text, tipSource)` 直接用 `snapshotFlow { textFieldState.text.toString() }` 收集的原始文本（未 trim），`text.isBlank()` 判断也基于原始文本。
+
+**差异与处理**：改 1 个源码文件（`SearchViewModel.kt` +7/-2，含出处注释）：`suggest` 内 `val keyword = text.trim()`，`keyword.isBlank()` 判断与 `getSearchTips(keyword, ...)` 均用 trim 后词。输入框显示文本（`textFieldState`）完全不动，`search()`/`recordHistory()`/`refresh()`/`loadMore()`/`setType()` 数据链路不动，250ms 防抖 / 代次号守卫 / kw 联想源 / 联想限高滚动均不动。
+
+**假设与待确认**：① 上游只对联想查询 trim、提交搜索 `onSubmitEditing` 传原文，移植版保持一致——`submitSearch()` 仍用原始 text 判断 isNotBlank 并传给 `viewModel.search`，本轮不改提交路径；② `trim()` 逐字对齐上游 `text.trim()`（JS `String.prototype.trim` 与 Kotlin `String.trim` 对 Unicode 空白处理略有差异，但常见 ASCII 空格/换行/制表符一致，真实音源词不含 exotic 空白）；③ 沙箱无 GUI，真机带空格粘贴后的联想命中与各输入法空格处理未实测；④ 中高风险差异（云同步/蓝牙歌词/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/抽屉位置等）按默认策略继续跳过。
+
+**验证**：`python3 scripts/selfcheck.py` 退出码 0（含括号平衡 `()164/164`、`{}86/86`）；Python 复刻联想 trim 6 组断言 ALL PASS；本地 `assembleRelease --offline`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 1m 37s`（48 tasks，29 executed，19 from cache），`error:` 计数 0，产物 19MB，`compileReleaseKotlin --rerun-tasks` `BUILD SUCCESSFUL in 30s`（6 tasks 全 executed）。源码 commit `86605bf` 已推送 master，远端 HEAD 经 GitHub API 校验一致 `86605bf12f4e8af35d147c48c67914305da1c5d1`。云端「Build APK」Run `48428411981`（head `86605bf`）已触发，结论以 Actions 页面为准。
+
+---
+
 ## 第一百三十一轮执行状态（评论列表接入下拉刷新对齐原版 RefreshControl）
 
 > 目标：对比上游 `lyswhut/lx-music-mobile` v1.9.4 与移植版，在用户点名的「音源导入 / 音源使用 / 搜索」及相关列表交互范围内做低风险对齐与 UI/动效打磨，保持现有功能与移植逻辑不被破坏。

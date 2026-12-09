@@ -5,7 +5,13 @@
 聆序是 [洛雪音乐（lx-music-mobile）](https://github.com/lyswhut/lx-music-mobile) v1.9.1 的 Compose 多平台移植版，使用 Kotlin + Jetpack Compose 从零重写 UI 层，功能对齐原版，并带来液态玻璃（Liquid Glass）视觉风格。包名 `com.lingxu.mobile`，当前版本 `1.9.2`。
 
 
-## 本轮执行状态（第一百三十一轮 · 评论列表接入下拉刷新对齐原版 RefreshControl）
+## 本轮执行状态（第一百三十二轮 · 搜索联想查询 trim 输入对齐原版 onChangeText）
+
+对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `src/screens/Home/Views/Search/HeaderBar/SearchInput.tsx:41`（输入变化时 `onChangeText(text.trim())`，联想查询用 trim 后的文本）：移植版 `SearchViewModel.suggest` 此前直接用原始输入文本调用 `getSearchTips`，用户从聊天/网页复制带首尾空格的关键词时联想查询会带空格、命中不到联想词。本轮改 1 个源码文件（`SearchViewModel.kt` +7/-2，含出处注释）：`suggest` 内对查询词 `text.trim()` 后用 `keyword` 做空白判断与联想查询，仅规范化联想查询词——不改输入框显示文本、不改 `search()`/`recordHistory()` 数据链路，正常无空格文本逐字不变、对既有行为零影响。零新增依赖、未升级、未改锁文件，不改搜索算法/历史/热搜/音源导入使用全链路、路由、状态管理、播放内核、音源协议与 Glass 采样边界；字号/颜色/间距/圆角/阴影/布局/动画参数/读屏语义一律不变，颜色走 `MiuixTheme` 语义色；`trim()` 为 O(n) 标准库 API、仅输入变化时执行一次，性能影响可忽略。`python3 scripts/selfcheck.py` 退出码 0；Python 复刻联想 trim 逻辑 6 组断言 ALL PASS（正常文本零影响/首尾空格去除/换行制表符去除/纯空格仍清空）；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 1m 37s`（48 tasks，29 executed，19 from cache）、强制重编 `compileReleaseKotlin --rerun-tasks` `BUILD SUCCESSFUL in 30s`（6 tasks 全 executed），`error:` 计数 0，产物 19MB。源码 commit `86605bf` 已推送 master，GitHub API 校验远端 HEAD 一致 `86605bf12f4e8af35d147c48c67914305da1c5d1`；云端「Build APK」Run `48428411981`（head `86605bf`）已触发，结论以 Actions 页面为准。待确认：真机带空格粘贴关键词的联想命中、各输入法空格处理未实测（沙箱无 GUI，详见 [ANALYSIS.md](ANALYSIS.md)；完整交付报告见本地 `reports/round132/`，未入库）。
+
+---
+
+## 上一轮执行状态（第一百三十一轮 · 评论列表接入下拉刷新对齐原版 RefreshControl）
 
 对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `src/screens/Comment/components/List.tsx`（评论列表挂 `RefreshControl`，下拉重拉第一页）：移植版评论页此前只有右上角 `CommentRefreshButton`，列表本身无下拉刷新手势，而 `CommentViewModel.refresh()` 与公共 `PullRefresh` 组件均已就绪但未接线。本轮改 1 个源码文件（`CommentScreen.kt` +43/-29，含 1 行 import 与出处注释）：在评论有内容的 `else` 分支用公共 `PullRefresh`（material3 `PullToRefreshBox`，零新增依赖）包裹既有 `LazyColumn`，`onRefresh` 复用 `viewModel.refresh()`（跳过同曲守卫、重置分页、并发重拉热评/最新两 Tab 第一页），等价于右上角刷新键；加载中/错误/空态分支不叠加手势，列表内部 `items`/加载更多/重试/底部留白逐字保留。零新增依赖、未升级、未改锁文件，不改 ViewModel/数据/播放/路由/状态管理/音源协议与 Glass 采样边界；指示器接 Miuix 主题语义色（深浅色自适应、无硬编码色），旋转/回弹由 Material3 驱动并遵循系统动画缩放与 `LocalReduceMotion` 静帧，无新增逐帧调度。`python3 scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 1m 41s`（48 tasks，29 executed），`error:` 计数 0，产物 19MB。源码 commit `33a0195` 已推送 master，远端 HEAD 校验一致 `33a0195`；云端「Build APK」Run `48416778072`（head `33a0195`）`conclusion=success`（静态自检 + release APK 构建均通过）。待确认：真机下拉手势与列表滚动/加载更多竞态、深浅色观感未实测（沙箱无 GUI，详见 [ANALYSIS.md](ANALYSIS.md)；完整交付报告见本地 `reports/round131/`，未入库）。
 

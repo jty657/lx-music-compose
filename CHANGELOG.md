@@ -1,4 +1,16 @@
-## 第一百三十一轮：评论列表接入下拉刷新对齐原版 RefreshControl（本次）
+## 第一百三十二轮：搜索联想查询 trim 输入对齐原版 onChangeText（本次）
+
+> 对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `src/screens/Home/Views/Search/HeaderBar/SearchInput.tsx:41`（`onChangeText(text.trim())`，联想查询用 trim 后文本）：移植版 `SearchViewModel.suggest` 此前直接用原始输入文本查联想，用户从聊天/网页复制带首尾空格的关键词时命中不到联想词。本轮改 1 个源码文件（`SearchViewModel.kt` +7/-2，含出处注释），零新增依赖、未升级、未改锁文件，不改搜索算法/历史/热搜/音源导入使用全链路、路由、状态管理、播放内核、音源协议与 Glass 采样边界。
+
+- **交互对齐**：`suggest` 内 `val keyword = text.trim()`，空白判断与 `getSearchTips(keyword, ...)` 均用 trim 后词；输入框显示文本（`textFieldState`）与提交路径 `submitSearch()`（用原始 text）完全不动，250ms 防抖 / 代次号守卫 / kw 联想源 / 联想限高滚动逐字保留。仅规范化联想查询词，正常无空格文本行为零变化。
+- **UI / 动效 / 深色模式 / 响应式 / 性能 / a11y**：字号/颜色/间距/圆角/阴影/布局/动画参数/读屏语义一律不变；颜色走 `MiuixTheme.colorScheme` 语义色；`trim()` 为 O(n) 标准库 API、仅输入变化时执行一次，无新增协程/网络/监听，性能影响可忽略。
+- **验证**：`python3 scripts/selfcheck.py` 退出码 0；括号平衡 `()164/164`、`{}86/86`；Python 复刻联想 trim 6 组断言 ALL PASS；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 1m 37s`（48 tasks，29 executed，19 from cache），`compileReleaseKotlin --rerun-tasks` `BUILD SUCCESSFUL in 30s`（6 tasks 全 executed），`error:` 计数 0，产物 19MB。
+- **提交与推送**：源码 commit `86605bf` 已推送 master，GitHub API 校验远端 HEAD 一致 `86605bf12f4e8af35d147c48c67914305da1c5d1`；工作区干净、凭证已清理。云端「Build APK」Run `48428411981`（head `86605bf`）已触发，结论以 Actions 页面为准。
+- **待确认**：真机带空格粘贴关键词的联想命中、各输入法空格处理未实测（沙箱无 GUI）；提交路径仍用原始文本（对齐上游 onSubmitEditing 传原文），仅联想查询 trim。
+
+---
+
+## 第一百三十一轮：评论列表接入下拉刷新对齐原版 RefreshControl（上一轮）
 
 > 对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `src/screens/Comment/components/List.tsx`（评论 `FlatList` 挂 `RefreshControl`：`refreshing=status=='refreshing'`、`onRefresh` 重拉第一页）：移植版评论页此前只有右上角 `CommentRefreshButton`，列表本身无下拉刷新手势，而 `CommentViewModel.refresh()`（跳过同曲守卫、重置分页、并发重拉热评/最新两 Tab 第一页）与公共 `PullRefresh` 组件均已就绪。本轮改 1 个源码文件（`CommentScreen.kt` +43/-29，含 1 行 import 与出处/意图注释），零新增依赖、未升级、未改锁文件，不改 ViewModel/数据/播放/路由/状态管理/音源协议与 Glass 采样边界。
 
