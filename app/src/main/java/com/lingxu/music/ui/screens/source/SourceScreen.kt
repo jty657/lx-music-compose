@@ -44,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -90,6 +91,11 @@ fun SourceScreen(viewModel: SourceViewModel = viewModel()) {
     // 用户粘贴链接后可直接点「导入」，不必先点一下输入框。用 remember 保证重组后
     // 仍是同一个 FocusRequester；短延时等 Dialog 窗口完成组合，失败静默不影响导入。
     val urlFocusRequester = remember { FocusRequester() }
+    // 提交在线导入时收起软键盘（对齐上一轮搜索页 submitSearch 的 hide() 同类交互）：
+    // 上游 ScriptImportOnline 成功即关窗、失败用 toast（浮层不被键盘遮挡）；移植版失败时
+    // 保留弹窗并在输入框下方就地回显错误，若键盘仍停留会挡住原因。提交前 hide() 让回显
+    // 与结果立刻可见；幂等、失败静默、不改任何校验/下载/导入逻辑。
+    val keyboardController = LocalSoftwareKeyboardController.current
     LaunchedEffect(showUrlInput) {
         if (showUrlInput) {
             kotlinx.coroutines.delay(80)
@@ -508,6 +514,8 @@ fun SourceScreen(viewModel: SourceViewModel = viewModel()) {
                         onClick = {
                             // 对齐原版 handleImport：导入进行中禁用确认键、失败保留 URL 就地改后重试，
                             // 仅成功才关窗并清空。此前无条件关窗+清空，失败后必须重新打开、重新粘贴链接。
+                            // 与搜索页提交同构：先收起键盘再导入，让失败回显/成功状态不被遮挡。
+                            keyboardController?.hide()
                             viewModel.importFromUrl(importUrl) { ok, message ->
                                 if (ok) {
                                     showUrlInput = false
