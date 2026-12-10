@@ -5,7 +5,13 @@
 聆序是 [洛雪音乐（lx-music-mobile）](https://github.com/lyswhut/lx-music-mobile) v1.9.1 的 Compose 多平台移植版，使用 Kotlin + Jetpack Compose 从零重写 UI 层，功能对齐原版，并带来液态玻璃（Liquid Glass）视觉风格。包名 `com.lingxu.mobile`，当前版本 `1.9.2`。
 
 
-## 本轮执行状态（第一百三十三轮 · 首页热搜榜排名数字固定宽度列，稳定热搜词对齐）
+## 本轮执行状态（第一百三十四轮 · 搜索页音源 chip 恢复滚动接入减弱动效降级）
+
+全站动效降级一致性复核：`SearchScreen.kt` 的 `LaunchedEffect(selectedSource)`（冷启动恢复搜索音源 / 点选 chip 时把选中项带入可视区）此前用 `animateScrollToItem`，该协程动画不受系统「动画时长缩放」影响，开启「移除动画」时仍会滑动，与全站前庭无障碍约定冲突；同仓库 `PlayQueueScreen`/`PlayerScreen` 的同类滚动均已降级，唯独此处遗漏。本轮改 1 个源码文件（`SearchScreen.kt` +11/-1，含出处注释）：在 Composable 作用域读一次 `LocalReduceMotion.current`，减弱动效时走瞬时 `scrollToItem`、否则保留 `animateScrollToItem`，与既有范式完全一致；选中项仍带入可视区、无障碍不回退，仅去掉关闭动画时不应残留的逐帧滑动。不改音源恢复/切换逻辑、搜索/历史/热搜/音源导入使用全链路、路由、状态管理、播放内核、音源协议与 Glass 采样边界；零新增依赖、未升级、未改锁文件；字号/颜色/间距/圆角/阴影/动画参数/读屏语义一律不变，颜色走 `MiuixTheme` 语义色，瞬时定位反而少一次逐帧调度。`python3 scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 1m 44s`（48 tasks，29 executed），`error:` 计数 0，产物 19MB。源码 commit 与文档同步提交并推送 master，云端「Build APK」由 push 触发（结论以 Actions 页面为准）。对照上游 v1.9.4 全量设置键/歌曲菜单/音源与搜索链路，功能层无新增低风险缺口，剩余差异（蓝牙歌词/云同步/自动主题/逐字歌词等）为高风险继续跳过。待确认：真机系统开启「移除动画」时音源 chip 恢复/切换瞬时到位与读屏表现未实测（沙箱无 GUI，详见 [ANALYSIS.md](ANALYSIS.md)；完整交付报告见本地 `reports/lxmc-20261211-0300/`，未入库）。
+
+---
+
+## 上一轮执行状态（第一百三十三轮 · 首页热搜榜排名数字固定宽度列，稳定热搜词对齐）
 
 复核首页热搜榜视觉对齐：移植版 `HomeScreen.kt` 热搜排名 `Text` 此前无显式宽度——1-9 名单字符、10+ 名双字符，且前三名用 `body1` 放大字号、其余用 `body2`，两因素叠加导致右侧热搜词左边缘逐行错位、下拉刷新后跳动。上游 `HotSearch.tsx` 采用无序号 chip 流式布局、无排名数字，移植版排名列表为自身设计（v1.3.5 起），故本轮按「沿用项目现有设计语言」保留排名列表、仅修其排版抖动，不改交互与视觉形态。本轮改 1 个源码文件（`HomeScreen.kt` +9/-0，含 4 行注释与 2 行 import）：排名 `Text` 加 `widthIn(min = 24.dp)` 固定最小列 + `TextAlign.End` 右对齐 + `maxLines = 1`，热搜词起点稳定；用 `widthIn` 而非固定宽度，用户放大字号时两位数排名可撑开不截断。纯静态排版改动，不改点击/跳转、读屏语义、按压与列表动效、热搜数据源与 ViewModel；`widthIn`/`TextAlign` 均为 Compose 既有 API，零新增依赖、未升级、未改锁文件，不改路由、状态管理、播放内核、音源协议与 Glass 采样边界；字号/颜色/间距/圆角/阴影/动画参数/读屏语义一律不变，颜色走 `MiuixTheme` 语义色。**轮次同步**：本会话本地快照原停留第 130 轮，远端已推进到第 132 轮（第 131 轮评论下拉刷新、第 132 轮联想 trim），本地改动已 rebase 到远端最新 HEAD 并在合并后重新验证，本轮顺延为第 133 轮。`python3 scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）改动后 `BUILD SUCCESSFUL in 1m 4s`（8 executed）、rebase 后 `BUILD SUCCESSFUL in 41s`（9 executed，合并远端第 131/132 轮改动），`error:` 计数 0，产物 19MB。源码 commit `cf4043f` 已推送 master，`git ls-remote` 校验远端 HEAD 一致 `cf4043f97a6673b64322310031b907e4088e5c4c`；云端「Build APK」Run `48614987775`（head `cf4043f`）已触发（本地构建成功为主要保证，最终结论以 Actions 页面为准）。待确认：真机 1-9/10+ 名混排时热搜词起点是否整齐、刷新后是否还有跳动、大字号下两位数排名是否完整显示，均未实测（沙箱无 GUI，详见 [ANALYSIS.md](ANALYSIS.md)；完整交付报告见本地 `reports/round133/`，未入库）。
 

@@ -117,6 +117,11 @@ fun SearchScreen(initialKeyword: String = "", viewModel: SearchViewModel = viewM
     val sources = listOf("all") + SourceConst.ONLINE
     var selectedSource by rememberSaveable { mutableStateOf("all") }
     val sourceRowState = rememberLazyListState()
+    // 音源 chip 行的减弱动效开关：在 Composable 作用域读取一次（compositionLocal 不能在
+    // LaunchedEffect lambda 内读）。animateScrollToItem 是协程动画，不受 Compose「动画时长缩放」
+    // 影响 —— 系统开启「移除动画」时仍会滑动，与全站前庭无障碍约定冲突。与 PlayQueueScreen
+    // 的 topBarReduceMotion、PlayerScreen 歌词自动滚动同一处理：减弱动效时瞬时定位。
+    val chipRowReduceMotion = LocalReduceMotion.current
     // 对齐原版 getSearchSetting 的 source：冷启动恢复上次选择的搜索音源。
     // 持久化值可能来自旧版本/自定义源，做白名单校验，非法值一律回落 "all"，避免选中态落空。
     val persistedSource = viewModel.persistedSource
@@ -127,9 +132,14 @@ fun SearchScreen(initialKeyword: String = "", viewModel: SearchViewModel = viewM
         }
     }
     // 恢复的音源（如 wy/mg）在 chip 行较靠后，自动滚到选中项，避免选中态停在可视区外。
+    // 减弱动效时瞬时 scrollToItem，与 PlayQueueScreen/PlayerScreen 的滚动降级保持一致：
+    // 系统「移除动画」开启时不再逐帧滑动，仍能把选中项带入可视区（可访问性不回退）。
     androidx.compose.runtime.LaunchedEffect(selectedSource) {
         val idx = sources.indexOf(selectedSource)
-        if (idx >= 0) sourceRowState.animateScrollToItem(idx)
+        if (idx >= 0) {
+            if (chipRowReduceMotion) sourceRowState.scrollToItem(idx)
+            else sourceRowState.animateScrollToItem(idx)
+        }
     }
     // 长按歌曲弹出的操作菜单目标（null = 未打开）
     var actionTarget by remember { mutableStateOf<MusicInfo?>(null) }

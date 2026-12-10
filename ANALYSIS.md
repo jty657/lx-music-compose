@@ -1,3 +1,30 @@
+## 第一百三十四轮执行状态（搜索页音源 chip 恢复滚动接入减弱动效降级）
+
+> 目标：对比上游 `lyswhut/lx-music-mobile` v1.9.4 与移植版，在用户点名的「音源导入 / 音源使用 / 搜索」范围及相关列表交互内做低风险对齐与 UI/动效打磨，保持现有功能与移植逻辑不被破坏。
+
+**核对来源（上游 / 移植版现状）**：
+- 移植版 `ui/screens/search/SearchScreen.kt` 的 `LaunchedEffect(selectedSource)`：冷启动恢复持久化搜索音源（`persistedSource`）或用户点选 chip 时，`sourceRowState.animateScrollToItem(idx)` 把选中项带入可视区。
+- `animateScrollToItem` 为 `LazyListState` 的协程滚动动画，按 Compose 语义**不读取**「动画时长缩放」；系统无障碍「移除动画 / 动画时长缩放=0」开启时仍会滑动约数百毫秒。
+- 同仓库既有正确范式：`ui/screens/playqueue/PlayQueueScreen.kt`（`topBarReduceMotion` → `scrollToItem`/`animateScrollToItem`）、`ui/screens/player/PlayerScreen.kt`（歌词 `reduceMotion` → `scrollToItem`/`animateScrollToItem`）、`ui/theme/Motion.kt`（`systemReduceMotion()`/`LocalReduceMotion` 统一开关）。
+- 全站其余动画（按压 `animateFloatAsState`、流水灯 `LoadingHint`、音柱 `PlayingIndicator`、列表项 `animateListItem`、Chip/Slider/Crossfade）均已接入 `LocalReduceMotion` 静帧降级；逐点排查后，本处是全站唯一遗漏的滚动动画。
+
+**差异与处理**：按「沿用项目现有设计语言、保守低风险」默认策略，采用与 PlayQueueScreen/PlayerScreen **完全一致**的降级写法，不新增机制。改 1 个源码文件（`SearchScreen.kt` +11/-1）：
+1. 在 Composable 作用域（文本字段/音源列表初始化处）读取 `val chipRowReduceMotion = LocalReduceMotion.current`——compositionLocal 只能在 Composable 组合期读取，不能在 `LaunchedEffect` lambda 内读；
+2. `LaunchedEffect(selectedSource)` 内改为 `if (chipRowReduceMotion) sourceRowState.scrollToItem(idx) else sourceRowState.animateScrollToItem(idx)`。
+恢复/切换选中态、chip 点击回调、切源即时落盘（`-viewModel.saveSource`）、带查询词时按新源重搜（`viewModel.search`）等逻辑逐字不动；选中项仍被带入可视区，仅降级动画形式。
+
+**未触碰 / 风险**：不改音源恢复白名单校验、selectedSource 状态、搜索/联想/历史/热搜/音源导入使用全链路、路由、状态管理、播放器内核、音源协议与 Glass 采样边界。零新增依赖、未升级、未改锁文件；无新增 import（复用已 import 的 `LocalReduceMotion`、`animateScrollToItem` 所在 LazyListState API）。字号/颜色/间距/圆角/阴影/动画参数/读屏语义一律不变，颜色走 `MiuixTheme.colorScheme` 语义色。瞬时定位替代协程动画，减少一次逐帧调度，低端机受益。
+
+**视觉 / 响应式 / 可访问性 / 性能**：与前庭无障碍要求对齐——系统关闭动画时音源 chip 定位瞬时完成；正常模式观感完全不变。无布局抖动（`scrollToItem` 与 `animateScrollToItem` 终点一致）；无新增监听/协程/I/O。
+
+**功能差异对比结论**：对照上游 v1.9.4 全量设置键（`defaultSetting.ts`）、歌曲长按菜单（`OnlineList/ListMenu.tsx`：play/playLater/add/copyName/musicSourceDetail/removeCache/dislike）、搜索输入/联想/历史/热搜全链路，功能层无新增低风险缺口，均已对齐。剩余差异均为高风险/等价实现/有意取舍：蓝牙歌词（Media3 内核回调）、云同步（websocket 后端）、自动主题（定时任务）、逐字歌词（歌词模型大改）、明暗分设皮肤（色板体系冲突）、首页横滑（ViewPager 结构）、抽屉位置（无侧滑抽屉）、随机清空已播放列表（无 playedList 架构）、`alwaysKeepStatusbarHeight`（Scaffold 默认满足）、`useSystemFileSelector`（全面走 SAF），按默认策略继续跳过。
+
+**验证**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 1m 44s`（48 tasks，29 executed，19 from cache），`error:`/`e:` 计数 0，产物 19MB；GUI 实机未执行（沙箱无 GUI）。
+
+**假设与待确认**：① `LocalReduceMotion` 由 `systemReduceMotion()`（动画时长缩放=0）一次性求值，变更会重建 Activity 重新读取，与全站动效降级一致；② `AGENTS.md` 记载本机无 Java、构建只能云端，实测 Java 20 + `/opt/android-sdk` 可用，以实测为准做本地构建，云端仍按用户要求通过 push 触发；③ 沙箱无 GUI，真机系统「移除动画」下音源恢复/切换瞬时到位与读屏表现未实测，本地构建通过为主要保证；④ 中高风险功能差异按默认策略继续跳过；⑤ 云端「Build APK」由 push 触发，最终结论以 Actions 页面为准。
+
+---
+
 ## 第一百三十三轮执行状态（首页热搜榜排名数字固定宽度列，稳定热搜词对齐）
 
 > 目标：对比上游 `lyswhut/lx-music-mobile` v1.9.4 与移植版，在用户点名的「音源导入 / 音源使用 / 搜索」范围及相关列表交互内做低风险对齐与 UI/动效打磨，保持现有功能与移植逻辑不被破坏。

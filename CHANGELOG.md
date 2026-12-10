@@ -1,3 +1,16 @@
+## 第一百三十四轮：搜索页音源 chip 恢复滚动接入减弱动效降级（本次）
+
+> 复核全站「减弱动效 / 前庭无障碍」覆盖一致性：`SearchScreen.kt` 的 `LaunchedEffect(selectedSource)` 在冷启动恢复上次搜索音源或用户点选 chip 时用 `sourceRowState.animateScrollToItem(idx)` 把选中项带入可视区。`animateScrollToItem` 是协程动画，**不受 Compose「动画时长缩放」影响**——系统开启「移除动画」时仍会逐帧滑动，与全站前庭无障碍约定冲突。同一仓库的 `PlayQueueScreen.kt`（定位当前歌）与 `PlayerScreen.kt`（歌词自动跟随）同类滚动均已用 `if (reduceMotion) scrollToItem else animateScrollToItem` 短路，唯独此处遗漏。本轮改 1 个源码文件（`SearchScreen.kt` +11/-1，含出处注释），零新增依赖、未升级、未改锁文件，不改音源恢复/切换逻辑、搜索算法/历史/热搜/音源导入使用全链路、路由、状态管理、播放内核、音源协议与 Glass 采样边界。
+
+- **动效 / a11y**：在 Composable 作用域读取一次 `LocalReduceMotion.current`（compositionLocal 不能在 `LaunchedEffect` lambda 内读），减弱动效时改走瞬时 `scrollToItem(idx)`、否则保留 `animateScrollToItem(idx)`；选中项仍被带入可视区，无障碍语义不回退，仅去掉系统「移除动画」下不应残留的逐帧滑动。
+- **UI / 深色模式 / 响应式 / 性能 / 功能**：字号/颜色/间距/圆角/阴影/布局/动画参数/读屏语义一律不变；无硬编码色；瞬时定位反而少一次逐帧调度，低端机更省；不改任何功能，纯交互降级一致性修复。
+- **功能差异对比结论**：对照上游 v1.9.4 全量设置键、歌曲菜单（播放/稍后播放/加入/复制歌名/音乐源详情/清除缓存/不喜欢）、音源导入使用与搜索全链路，功能层无新增低风险缺口；剩余差异（蓝牙歌词/云同步/自动主题/逐字歌词/明暗分设皮肤/首页横滑/抽屉位置/随机清空已播放列表等）仍为内核/重依赖/架构大工程，按默认策略继续跳过。
+- **验证**：`python3 scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 1m 44s`（48 tasks，29 executed，19 from cache），`error:`/`e:` 计数 0，产物 19MB。
+- **提交与推送**：源码 commit 与文档同步提交后推送 master；云端「Build APK」由 push 触发，最终结论以 Actions 页面为准。
+- **待确认**：真机系统开启「移除动画」时音源 chip 恢复/切换是否瞬时到位、无障碍读屏表现未实测（沙箱无 GUI）。
+
+---
+
 ## 第一百三十三轮：首页热搜榜排名数字固定宽度列，稳定热搜词对齐（本次）
 
 > 复核首页热搜榜视觉对齐：移植版 `HomeScreen.kt` 热搜排名 `Text` 无显式宽度，1-9 单字符、10+ 双字符，前三名 `body1` 放大、其余 `body2`，导致右侧热搜词左边缘逐行错位、刷新后跳动。上游 `HotSearch.tsx` 为无序号 chip 流式布局、无排名数字，移植版排名列表为自身设计（v1.3.5 起），故保留其形态、仅修排版抖动。本轮改 1 个源码文件（`HomeScreen.kt` +9/-0），零新增依赖、未升级、未改锁文件，不改点击/跳转/读屏/动效、热搜数据源与 ViewModel，不改搜索/音源导入使用全链路、路由、状态管理、播放内核、音源协议与 Glass 采样边界。
