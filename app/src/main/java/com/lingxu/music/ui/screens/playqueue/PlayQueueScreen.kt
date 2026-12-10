@@ -207,8 +207,18 @@ fun PlayQueueScreen(viewModel: PlayQueueViewModel = viewModel()) {
 
         // 搜索无结果：复用全站空态组件（含入场淡入与减弱动效降级），文案与其它列表页一致。
         // 此时仍保留搜索框，用户可直接改词重试。
+        // 空态用 weight(1f) 承接搜索框下方的剩余空间：此前裸 EmptyHint 只占自身高度、被挤在
+        // 搜索框正下方，下方留一大片空白，与「我喜欢」页搜索无匹配（第 136 轮已修为
+        // EmptyHint(Modifier.weight(1f)) + return@Column）观感不一致。两页结构完全相同
+        // （Column fillMaxSize + Spacer + TextField + 搜索空态 + return@Column + LazyColumn weight(1f)），
+        // 此处对齐同款写法：空态居中承接剩余空间、搜索框仍常驻可改词。不改过滤算法/播放数据/
+        // ViewModel/路由/音源协议，纯 UI 分支调整。weight 位于 ColumnScope 内，云端编译安全。
         if (shown.isEmpty()) {
-            EmptyHint(icon = MiuixIcons.Play, text = "没有匹配的歌曲")
+            EmptyHint(
+                icon = MiuixIcons.Play,
+                text = "没有匹配的歌曲",
+                modifier = Modifier.weight(1f),
+            )
             return@Column
         }
 
