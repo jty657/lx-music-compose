@@ -1,3 +1,24 @@
+## 第一百三十七轮执行状态（播放队列搜索空态承接剩余空间对齐收藏页）
+
+> 目标：在「音源导入 / 音源使用 / 搜索 / 播放队列」范围复核列表内搜索末态，做低风险 UI 一致性打磨，保持现有功能与移植逻辑不被破坏。
+
+**核对来源（上游 / 移植版现状）**：
+- 上游 `BlankView/index.tsx` 及各列表对过滤无结果均有专门空态提示。
+- 移植版 `PlayQueueScreen.kt:210-213`：`if (shown.isEmpty()) { EmptyHint("没有匹配的歌曲"); return@Column }`——空态无 `Modifier.weight(1f)`，只占自身高度、贴在搜索框正下方、下方留白。
+- 对照 `FavoriteScreen.kt:123-130`（第 136 轮已修为 `EmptyHint(weight=1f) + return@Column`）：两页结构完全相同（Column fillMaxSize + Spacer + TextField + 搜索空态 + return@Column + LazyColumn weight(1f)），属同构遗漏。
+
+**差异与处理**：按「沿用项目现有设计语言、保守低风险」默认策略，改 1 个源码文件（`PlayQueueScreen.kt` +11/-1，含出处注释）：搜索无匹配空态改用 `Modifier.weight(1f)` 承接剩余空间，对齐收藏页同款写法；`return@Column` 原样保留、搜索框常驻供改词。不改过滤算法、播放数据、`PlayQueueViewModel`、路由、状态管理、播放内核、音源协议与 Glass 采样边界。
+
+**功能差异对比结论**：对照上游 v1.9.4 全量设置键（`config/defaultSetting.ts`）、歌曲菜单、音源导入使用与搜索全链路，本轮精确扫描确认全站 `animate*AsState`/`infiniteRepeatable`/`AnimatedVisibility`/`Crossfade`/`animateItem` 调用点均已接入 `LocalReduceMotion` 或组件内置降级，音源别名（`common.sourceNameType`）经 `SourceConst` 全局 State 贯穿全部 displayName 调用点，无遗漏。功能层无新增低风险缺口；剩余差异——`player.isAutoCleanPlayedList`（需重构播放核心）、`common.alwaysKeepStatusbarHeight`（edge-to-edge insets，沙箱无 GUI 无法验证）、蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件（内核/重依赖/大范围重构/存储权限）——按默认策略跳过并记录。
+
+**未触碰 / 风险**：零新增依赖、未升级、未改锁文件、未改 `assets/` 与偏好键；颜色走 `MiuixTheme.colorScheme` 语义色，无硬编码色；`EmptyHint` 上浮淡入与 `LocalReduceMotion` 静帧降级原样保留（只改尺寸约束，不动动画参数）；无新协程/I/O/监听；`Modifier.weight` 为 Compose 既有 API、位于 `ColumnScope` 内，云端编译安全已由本地 `--rerun-tasks` 强制重编 + `assembleRelease` 双重验证。
+
+**视觉 / 响应式 / 可访问性 / 性能**：空态承接剩余空间，与收藏页/搜索页观感统一；`weight(1f)` 随剩余空间自适应、不压缩上方搜索框；空态 `liveRegion=Polite` 播报保留；节点数与动画数不变，无逐帧开销。
+
+**验证**：`scripts/selfcheck.py` 退出码 0（改动前后各一次）；本地强制重编 `compileReleaseKotlin --rerun-tasks`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 57s`（6 tasks 全 executed）、`assembleRelease` `BUILD SUCCESSFUL in 50s`，`error:` 计数 0，产物 19MB；GUI 实机未执行（沙箱无 GUI）。源码 commit `f4081ed` 已推送 master，远端 HEAD 校验一致；云端构建以 Actions 结论为准。
+
+---
+
 ## 第一百三十六轮执行状态（收藏页搜索无匹配空态居中并收口无效按钮）
 
 > 目标：在用户点名的「音源导入 / 音源使用 / 搜索」范围复核列表内搜索末态，做低风险 UI 打磨，保持现有功能与移植逻辑不被破坏。

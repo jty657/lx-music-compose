@@ -1,4 +1,17 @@
-## 第一百三十六轮：收藏页搜索无匹配空态居中并收口无效按钮（本次）
+## 第一百三十七轮：播放队列搜索空态承接剩余空间对齐收藏页（本次）
+
+> 复核列表内搜索末态一致性：上一轮（第 136 轮）已将「我喜欢」页搜索无匹配空态修为 `EmptyHint(Modifier.weight(1f)) + return@Column`，而播放队列页同类场景仍是裸 `EmptyHint`——只占自身高度、贴在搜索框正下方、下方大片留白。两页结构完全相同。本轮改 1 个源码文件（`PlayQueueScreen.kt` +11/-1，含出处注释），零新增依赖、未升级、未改锁文件、未改 `assets/` 与偏好键，纯 UI 尺寸约束调整。
+
+- **UI / 视觉层级**：播放队列搜索无匹配空态改用 `Modifier.weight(1f)` 承接搜索框下方全部剩余空间，与收藏页/搜索页欢迎语既有观感统一；`return@Column` 原样保留、搜索框位于 `if` 之前仍常驻可改词。
+- **功能 / 动效 / 深色模式 / 响应式 / 可访问性 / 性能**：不改过滤算法、播放数据、`PlayQueueViewModel`、路由、状态管理、播放内核、音源协议与 Glass 采样边界；`EmptyHint` 上浮淡入与 `LocalReduceMotion` 静帧降级原样保留；颜色走 `MiuixTheme.colorScheme` 语义色，无硬编码色，`weight(1f)` 随剩余空间自适应、不压缩上方搜索框；空态 `liveRegion=Polite` 播报保留；节点数与动画数不变，仅多一次 `weight` 高度分配，无逐帧开销。
+- **功能差异对比结论**：对照上游 v1.9.4 全量设置键/歌曲菜单/音源与搜索链路，精确复核全站动效降级覆盖无遗漏、音源别名全站贯穿，功能层无新增低风险缺口；剩余差异（自动清理已播放列表/状态栏高度/蓝牙歌词/云同步/自动主题/逐字歌词等）为内核/insets/重依赖/大范围重构，按默认策略跳过并记录。
+- **验证**：`scripts/selfcheck.py` 退出码 0（改动前后）；本地强制重编 `compileReleaseKotlin --rerun-tasks`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 57s`（6 tasks 全 executed）、`assembleRelease` `BUILD SUCCESSFUL in 50s`，`error:` 计数 0，产物 19MB。
+- **提交与推送**：源码 commit `f4081ed` 已推送 master，远端 HEAD 校验一致；云端构建以 Actions 结论为准；凭证未落盘。
+- **待确认**：真机搜索无匹配时空态居中观感、TalkBack 空态播报未实测（沙箱无 GUI）。
+
+---
+
+## 第一百三十六轮：收藏页搜索无匹配空态居中并收口无效按钮（上一轮）
 
 > 复核列表内搜索末态呈现：上游 `BlankView`/各列表在过滤无结果时给出明确空态；移植版收藏页 `FavoriteScreen.kt` 虽有「没有匹配的歌曲」空态，但 `EmptyHint` 不占剩余空间、分支未收口，仍渲染搜索态下点击无反馈的「播放全部」按钮（`playAll(shown)` 中 `shown` 已过滤为空，空守卫直接 return）与空列表。本轮改 1 个源码文件（`FavoriteScreen.kt` +12/-1，含出处注释），零新增依赖、未升级、未改锁文件、未改 `assets/`，纯 UI 分支调整。
 
