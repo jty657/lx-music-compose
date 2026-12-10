@@ -21,7 +21,7 @@
 
 **验证**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 1m 44s`（48 tasks，29 executed，19 from cache），`error:`/`e:` 计数 0，产物 19MB；GUI 实机未执行（沙箱无 GUI）。
 
-**假设与待确认**：① `LocalReduceMotion` 由 `systemReduceMotion()`（动画时长缩放=0）一次性求值，变更会重建 Activity 重新读取，与全站动效降级一致；② `AGENTS.md` 记载本机无 Java、构建只能云端，实测 Java 20 + `/opt/android-sdk` 可用，以实测为准做本地构建，云端仍按用户要求通过 push 触发；③ 沙箱无 GUI，真机系统「移除动画」下音源恢复/切换瞬时到位与读屏表现未实测，本地构建通过为主要保证；④ 中高风险功能差异按默认策略继续跳过；⑤ 云端「Build APK」由 push 触发，最终结论以 Actions 页面为准。
+**假设与待确认**：① `LocalReduceMotion` 由 `systemReduceMotion()`（动画时长缩放=0）一次性求值，变更会重建 Activity 重新读取，与全站动效降级一致；② `AGENTS.md` 记载本机无 Java、构建只能云端，实测 Java 20 + `/opt/android-sdk` 可用，以实测为准做本地构建，云端仍按用户要求通过 push 触发；③ 沙箱无 GUI，真机系统「移除动画」下音源恢复/切换瞬时到位与读屏表现未实测，本地构建通过为主要保证；④ 中高风险功能差异按默认策略继续跳过；⑤ 云端「Build APK」Run `48624671479`（head `973b700b`）`conclusion=success`（静态自检 + release APK 构建均通过）。
 
 ---
 

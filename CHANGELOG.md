@@ -6,7 +6,7 @@
 - **UI / 深色模式 / 响应式 / 性能 / 功能**：字号/颜色/间距/圆角/阴影/布局/动画参数/读屏语义一律不变；无硬编码色；瞬时定位反而少一次逐帧调度，低端机更省；不改任何功能，纯交互降级一致性修复。
 - **功能差异对比结论**：对照上游 v1.9.4 全量设置键、歌曲菜单（播放/稍后播放/加入/复制歌名/音乐源详情/清除缓存/不喜欢）、音源导入使用与搜索全链路，功能层无新增低风险缺口；剩余差异（蓝牙歌词/云同步/自动主题/逐字歌词/明暗分设皮肤/首页横滑/抽屉位置/随机清空已播放列表等）仍为内核/重依赖/架构大工程，按默认策略继续跳过。
 - **验证**：`python3 scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 1m 44s`（48 tasks，29 executed，19 from cache），`error:`/`e:` 计数 0，产物 19MB。
-- **提交与推送**：源码 commit 与文档同步提交后推送 master；云端「Build APK」由 push 触发，最终结论以 Actions 页面为准。
+- **提交与推送**：源码 commit `973b700` 与文档同步提交后推送 master，`git ls-remote`/GitHub API 校验远端 HEAD 一致；云端「Build APK」Run `48624671479`（head `973b700b`）`conclusion=success`（静态自检 + release APK 均通过）。
 - **待确认**：真机系统开启「移除动画」时音源 chip 恢复/切换是否瞬时到位、无障碍读屏表现未实测（沙箱无 GUI）。
 
 ---
