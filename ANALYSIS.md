@@ -1,3 +1,27 @@
+## 第一百三十五轮执行状态（首页热搜分区标题对齐原版「热门搜索」）
+
+> 目标：对比上游 `lyswhut/lx-music-mobile` v1.9.4 与移植版，在用户点名的「音源导入 / 音源使用 / 搜索」范围及相关列表交互内做低风险对齐与 UI/动效打磨，保持现有功能与移植逻辑不被破坏。
+
+**核对来源（上游 / 移植版现状）**：
+- 上游 `src/lang/zh-cn.json:220`：`search_hot_search` = 「热门搜索」；`src/screens/Home/Views/Search/BlankView/HotSearch.tsx:62`：`<Text style={styles.title} size={16}>{t('search_hot_search')}</Text>`（热搜标题取 i18n 词条，无简写）。
+- 移植版 `ui/screens/search/SearchScreen.kt:440`：搜索引导区热搜标题已在早期轮次对齐为「热门搜索」（带上游出处注释）；设置开关亦已改为「显示热门搜索」。
+- 移植版 `ui/screens/home/HomeScreen.kt:151`：首页热搜分区标题仍为 `Text("热搜")` 简写——同一概念在同一 App 内出现「热门搜索」（搜索页）与「热搜」（首页）两种写法，与上游 i18n 不一致。
+- 说明：上游首页并无热搜区块（热搜仅在搜索页 BlankView），移植版首页热搜为自身设计；本轮不新增/删除该区块，仅统一其标题用词。
+
+**差异与处理**：按「沿用项目现有设计语言、保守低风险」默认策略，改 1 个源码文件（`HomeScreen.kt` +4/-1，含 3 行出处注释）：分区标题 `Text("热搜", fontSize = title1)` → `Text("热门搜索", fontSize = title1)`。字号 `title1`、颜色、间距、布局、动效、读屏语义、点击跳转 `navigator.push(Screen.Search(word))`、热搜数据源与 ViewModel 全部逐字保留。纯静态文案替换，无动画/协程/I/O/监听，无布局抖动风险。
+
+**未触碰 / 风险**：不改点击跳转、读屏语义、按压与列表动效、`LocalReduceMotion` 静帧降级、热搜数据源与 ViewModel；不改搜索联想/历史/强算法、音源导入使用全链路、路由、状态管理、播放器内核、音源协议与 Glass 采样边界。零新增依赖、未升级、未改锁文件；字号/颜色/间距/圆角/阴影/动画参数/读屏语义一律不变，颜色走 `MiuixTheme.colorScheme` 语义色，深浅色与 Monet 取色自适应无硬编码色。
+
+**视觉 / 响应式 / 可访问性 / 性能**：四字标题与搜索页术语统一，扫视一致性更好；沿用 `title1` 与页面内「排行榜」同级标题，字号/颜色不变；纯静态文案，无运行时开销。
+
+**轮次同步**：本会话开始时本地快照停留第 133 轮（`d92d0fe`），远端 `master` 已由前序执行推进到第 134 轮（`1a94d61`，含第 134 轮音源 chip 减弱动效降级 `973b700`）。为避免覆盖远端提交，本地改动（原工作区）已 `git stash` → `git rebase origin/master` → `git stash pop` 迁移到远端最新 HEAD 之上，并在合并后代码上重新执行自检与构建验证；本轮顺延编号为第 135 轮。
+
+**验证**：`scripts/selfcheck.py` 退出码 0（改动后、rebase 后各一次）；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）改动后 `BUILD SUCCESSFUL in 1m 39s`（48 tasks，9 executed）、rebase 合并远端第 134 轮后 `BUILD SUCCESSFUL in 38s`（48 tasks，9 executed），两轮 `error:` 计数均为 0，产物 19MB；GUI 实机未执行（沙箱无 GUI）。
+
+**假设与待确认**：① 上游首页无热搜区块，本轮非「上游有、移植版缺」的功能差异，而是同源术语一致性修复，按默认策略保留移植版首页热搜形态；② 「热门搜索」为四字、原「热搜」两字，同页「排行榜」亦为三字标题，所在行为独占一行的分区标题（同 `title1`），理论不会挤压同行控件，但真机窄屏/大字号换行观感未实测；③ `AGENTS.md` 记载本机无 Java、构建只能云端，实测 Java 20 + `/opt/android-sdk` 可用，以实测为准做本地构建，云端仍按用户要求通过 push 触发；④ 云端「Build APK」Run `48636251873`（head `3b99129`）`conclusion=success`（静态自检 + release APK 构建 + artifact 上传均通过）；⑤ 中高风险差异（蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/抽屉位置等）按默认策略继续跳过。
+
+---
+
 ## 第一百三十四轮执行状态（搜索页音源 chip 恢复滚动接入减弱动效降级）
 
 > 目标：对比上游 `lyswhut/lx-music-mobile` v1.9.4 与移植版，在用户点名的「音源导入 / 音源使用 / 搜索」范围及相关列表交互内做低风险对齐与 UI/动效打磨，保持现有功能与移植逻辑不被破坏。
