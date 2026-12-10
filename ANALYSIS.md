@@ -1,3 +1,22 @@
+## 第一百三十六轮执行状态（收藏页搜索无匹配空态居中并收口无效按钮）
+
+> 目标：在用户点名的「音源导入 / 音源使用 / 搜索」范围复核列表内搜索末态，做低风险 UI 打磨，保持现有功能与移植逻辑不被破坏。
+
+**核对来源（上游 / 移植版现状）**：
+- 上游 `BlankView/index.tsx` 在无结果时给出明确空态/欢迎语；各列表对过滤无结果均有专门提示（如 `BoardDetailScreen.kt:206` 的 `__board_search_empty__` item、`SongListDetailScreen.kt:245` 的「没有匹配的歌曲」）。
+- 移植版 `FavoriteScreen.kt:117`：`if (shown.isEmpty()) { EmptyHint("没有匹配的歌曲") }`——空态无 `Modifier.weight(1f)`、分支未 `return@Column`，后续继续渲染「播放全部」按钮（`viewModel.playAll(shown)`，`shown` 已过滤为空，`FavoriteViewModel.playAll` 有 `if (list.isEmpty()) return` 空守卫，点击无反馈）与空列表。
+- 同页库空分支 `favorites.isEmpty() → EmptyHint + return@Column`（`FavoriteScreen.kt:103-106`）、搜索页欢迎语分支 `EmptyHint(weight=1f) + return@Column`（`SearchScreen.kt:545-553`）均为已确立的既有观感。
+
+**差异与处理**：按「沿用项目现有设计语言、保守低风险」默认策略，改 1 个源码文件（`FavoriteScreen.kt` +12/-1，含出处注释）：搜索无匹配时空态改用 `Modifier.weight(1f)` 承接剩余空间并 `return@Column` 提前收口，去掉无反馈的「播放全部」按钮与空列表；搜索框位于 `if` 之前仍常驻供改词。不改过滤算法 `searchListMusic`、播放数据、`FavoriteViewModel`、路由、状态管理、播放内核、音源协议与 Glass 采样边界。
+
+**未触碰 / 风险**：零新增依赖、未升级、未改锁文件、未改 `assets/`；颜色走 `MiuixTheme.colorScheme` 语义色，无硬编码色；`EmptyHint` 上浮淡入与 `LocalReduceMotion` 静帧降级原样保留（本改动只改尺寸约束与分支收口，不动动画参数）；无新协程/I/O/监听。
+
+**视觉 / 响应式 / 可访问性 / 性能**：空态居中承接剩余空间，与同页/搜索页观感统一；`weight(1f)` 随剩余空间自适应，不压缩上方搜索框；空态 `liveRegion=Polite` 播报保留，移除的空结果「播放全部」本就无功能；搜索无匹配时少渲染一个 Row 与空 LazyColumn，节点更少、无逐帧开销。
+
+**验证**：`scripts/selfcheck.py` 退出码 0（改动前后各一次）；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 2m 3s`（48 tasks，29 executed，19 from cache）、强制重编 `compileReleaseKotlin --rerun-tasks` `BUILD SUCCESSFUL in 43s`（6 tasks 全 executed），`error:` 计数 0，产物 19MB；GUI 实机未执行（沙箱无 GUI）。源码 commit `5b55941` 已推送 master，远端 HEAD 校验一致；云端 Run `48648338566`（head `5b55941`）`conclusion=success`。
+
+---
+
 ## 第一百三十五轮执行状态（首页热搜分区标题对齐原版「热门搜索」）
 
 > 目标：对比上游 `lyswhut/lx-music-mobile` v1.9.4 与移植版，在用户点名的「音源导入 / 音源使用 / 搜索」范围及相关列表交互内做低风险对齐与 UI/动效打磨，保持现有功能与移植逻辑不被破坏。

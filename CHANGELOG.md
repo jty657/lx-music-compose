@@ -1,4 +1,16 @@
-## 第一百三十五轮：首页热搜分区标题对齐原版「热门搜索」（本次）
+## 第一百三十六轮：收藏页搜索无匹配空态居中并收口无效按钮（本次）
+
+> 复核列表内搜索末态呈现：上游 `BlankView`/各列表在过滤无结果时给出明确空态；移植版收藏页 `FavoriteScreen.kt` 虽有「没有匹配的歌曲」空态，但 `EmptyHint` 不占剩余空间、分支未收口，仍渲染搜索态下点击无反馈的「播放全部」按钮（`playAll(shown)` 中 `shown` 已过滤为空，空守卫直接 return）与空列表。本轮改 1 个源码文件（`FavoriteScreen.kt` +12/-1，含出处注释），零新增依赖、未升级、未改锁文件、未改 `assets/`，纯 UI 分支调整。
+
+- **UI / 视觉层级**：搜索无匹配时空态改用 `Modifier.weight(1f)` 承接剩余空间并 `return@Column`，与同页库空分支（`EmptyHint + return@Column`）、搜索页欢迎语分支（`EmptyHint(weight=1f) + return@Column`）观感统一；去掉无功能的「播放全部」按钮与空列表。搜索框位于 `if` 之前仍常驻，用户可直接改词。
+- **功能 / 动效 / 深色模式 / 响应式 / 可访问性 / 性能**：不改过滤算法 `searchListMusic`、播放数据、`FavoriteViewModel`、路由、状态管理、播放内核、音源协议与 Glass 采样边界；`EmptyHint` 上浮淡入（alpha+6dp，`MotionBaseMs`）与 `LocalReduceMotion` 静帧降级原样保留；颜色走 `MiuixTheme.colorScheme` 语义色，无硬编码色，`weight(1f)` 随剩余空间自适应；空态 `liveRegion=Polite` 播报保留；搜索无匹配时少渲染一个 Row 与空 LazyColumn，节点更少、无逐帧开销。
+- **验证**：`scripts/selfcheck.py` 退出码 0（改动前后）；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 2m 3s`（48 tasks，29 executed，19 from cache）、强制重编 `compileReleaseKotlin --rerun-tasks` `BUILD SUCCESSFUL in 43s`（6 tasks 全 executed），`error:` 计数 0，产物 19MB。
+- **提交与推送**：源码 commit `5b55941` 已推送 master，`git ls-remote` 校验远端 HEAD 一致 `5b55941ef943871d5c7bce73f027ad2c6ee1fa03`，工作区干净、凭证未落盘；云端「Build APK」Run `48648338566`（head `5b55941`）`conclusion=success`（静态自检 + release APK 构建 + artifact 上传均通过）。
+- **待确认**：真机搜索无匹配时空态居中观感、清空关键词后列表与滚动位置恢复、TalkBack 空态播报未实测（沙箱无 GUI）。
+
+---
+
+## 第一百三十五轮：首页热搜分区标题对齐原版「热门搜索」（上一轮）
 
 > 复核同源文案一致性：上游 `zh-cn.json:220 search_hot_search` 为「热门搜索」，移植版搜索页引导区标题（第 44 轮前后）已对齐该文案，设置开关也已改「显示热门搜索」，唯独首页 `HomeScreen.kt` 热搜分区标题仍简写为「热搜」，同一概念在同一 App 内出现两种写法。本轮改 1 个源码文件（`HomeScreen.kt` +4/-1，含 3 行出处注释），零新增依赖、未升级、未改锁文件，纯文案对齐：字号/颜色/间距/圆角/阴影/布局/动画参数/读屏语义/点击跳转/动效/数据源全部不变，不改搜索/音源导入使用全链路、路由、状态管理、播放内核、音源协议与 Glass 采样边界。
 

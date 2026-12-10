@@ -5,7 +5,13 @@
 聆序是 [洛雪音乐（lx-music-mobile）](https://github.com/lyswhut/lx-music-mobile) v1.9.1 的 Compose 多平台移植版，使用 Kotlin + Jetpack Compose 从零重写 UI 层，功能对齐原版，并带来液态玻璃（Liquid Glass）视觉风格。包名 `com.lingxu.mobile`，当前版本 `1.9.2`。
 
 
-## 本轮执行状态（第一百三十五轮 · 首页热搜分区标题对齐原版「热门搜索」）
+## 本轮执行状态（第一百三十六轮 · 收藏页搜索无匹配空态居中并收口无效按钮）
+
+在用户点名的「音源导入 / 音源使用 / 搜索」范围复核列表内搜索的末态呈现。定位到一处客观 UI 一致性缺口：`FavoriteScreen.kt` 列表内搜索无匹配时，空态 `EmptyHint` 不占剩余空间、被挤在顶部，且分支未收口，继续渲染「播放全部」按钮与空列表——搜索态下该按钮播放的是已过滤为空的 `shown`，`viewModel.playAll` 的空守卫直接 return、点击毫无反馈，误导用户以为还有歌曲可播。本轮改 1 个源码文件（`FavoriteScreen.kt` +12/-1，含出处注释）：空态改用 `Modifier.weight(1f)` 承接剩余空间并 `return@Column`，对齐同页库空分支与搜索页欢迎语分支的既有观感；搜索框仍在上方供改词。纯 UI 分支调整：过滤算法/播放数据/`FavoriteViewModel`/路由/状态管理/播放内核/音源协议/Glass 采样边界全部不改；零新增依赖、未升级、未改锁文件、未改 `assets/`；颜色走 `MiuixTheme` 语义色，无硬编码色；`EmptyHint` 上浮淡入与 `LocalReduceMotion` 静帧降级原样保留（空态居中仅改尺寸约束与分支收口）。`python3 scripts/selfcheck.py` 退出码 0（改动前后各一次）；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 2m 3s`（48 tasks，29 executed，19 from cache）、强制重编 `compileReleaseKotlin --rerun-tasks` `BUILD SUCCESSFUL in 43s`（6 tasks 全 executed），`error:` 计数 0，产物 19MB。源码 commit `5b55941` 已推送 master，`git ls-remote` 校验远端 HEAD 一致 `5b55941ef943871d5c7bce73f027ad2c6ee1fa03`；云端「Build APK」Run `48648338566`（head `5b55941`）`conclusion=success`（静态自检 + release APK 构建 + artifact 上传均通过），凭证未落盘。对照上游 v1.9.4 全量设置键/歌曲菜单/音源与搜索链路，功能层无新增低风险缺口，剩余差异（蓝牙歌词/云同步/自动主题/逐字歌词等）为高风险继续跳过。待确认：真机搜索无匹配时空态居中观感、清空关键词后列表与滚动位置恢复、TalkBack 空态播报未实测（沙箱无 GUI；完整交付报告见本地 `reports/round136/`，未入库）。
+
+---
+
+## 上一轮执行状态（第一百三十五轮 · 首页热搜分区标题对齐原版「热门搜索」）
 
 同源文案一致性复核：上游 `zh-cn.json:220 search_hot_search` 为「热门搜索」，移植版搜索页引导区标题与设置开关均已对齐该文案，唯独首页 `HomeScreen.kt` 热搜分区标题仍简写为「热搜」，同一概念在同一 App 内出现两种写法。本轮改 1 个源码文件（`HomeScreen.kt` +4/-1，含 3 行出处注释）：分区标题 `Text("热搜")` → `Text("热门搜索")`，与搜索页、上游 i18n 完全一致。纯文案对齐：字号 `title1`/颜色/间距/布局/动效/读屏语义/点击跳转/数据源全部不变，不改搜索/音源导入使用全链路、路由、状态管理、播放内核、音源协议与 Glass 采样边界；零新增依赖、未升级、未改锁文件；颜色走 `MiuixTheme` 语义色，无硬编码色。上游首页其实无热搜区块（热搜仅在搜索页），移植版首页热搜为自身设计，本轮不新增/删除区块、仅统一标题用词，符合保守低风险策略。**轮次同步**：本会话开始时远端 `master` 已推进到第 134 轮（`1a94d61`），本地改动已 rebase 到远端最新 HEAD 并在合并后重新验证，本轮顺延为第 135 轮。`python3 scripts/selfcheck.py` 退出码 0（改动后、rebase 后各一次）；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）改动后 `BUILD SUCCESSFUL in 1m 39s`、rebase 后 `BUILD SUCCESSFUL in 38s`（均 48 tasks，9 executed），`error:` 计数 0，产物 19MB。源码 commit `3b99129` 已推送 master，`git ls-remote` 校验远端 HEAD 一致 `3b99129a614affb5baca54f8dd92165c271a7675`；云端「Build APK」Run `48636251873`（head `3b99129`）`conclusion=success`（静态自检 + release APK 构建 + artifact 上传均通过）。对照上游 v1.9.4 全量设置键/歌曲菜单/音源与搜索链路，功能层无新增低风险缺口，剩余差异（蓝牙歌词/云同步/自动主题/逐字歌词等）为高风险继续跳过。待确认：真机首页「热门搜索」标题在窄屏/大字号下的对齐与是否换行未实测（沙箱无 GUI，详见 [ANALYSIS.md](ANALYSIS.md)；完整交付报告见本地 `reports/round134/`，未入库）。
 
