@@ -114,8 +114,19 @@ fun FavoriteScreen(viewModel: FavoriteViewModel = viewModel()) {
         )
         Spacer(Modifier.size(8.dp))
 
+        // 搜索无匹配时提前收口：此前这里只画一个不占剩余空间的 EmptyHint，随后继续渲染
+        // 「播放全部」按钮、长按提示与空列表 —— 搜索态下「播放全部」用的是 shown（已过滤为空），
+        // playAll 内的空守卫会直接 return、点了毫无反馈，用户却以为还有歌曲可播；空态也被挤在顶部、
+        // 下方留一大片空白。对齐同页库空分支（EmptyHint + return@Column）与搜索页欢迎语分支
+        // （EmptyHint(Modifier.weight(1f)) + return@Column）的既有观感：空态居中承接剩余空间，
+        // 搜索框仍在上方供改词。不改过滤算法/播放数据/ViewModel/路由/音源协议，纯 UI 分支调整。
         if (shown.isEmpty()) {
-            EmptyHint(icon = MiuixIcons.Favorites, text = "没有匹配的歌曲")
+            EmptyHint(
+                icon = MiuixIcons.Favorites,
+                text = "没有匹配的歌曲",
+                modifier = Modifier.weight(1f),
+            )
+            return@Column
         }
 
         Row(verticalAlignment = Alignment.CenterVertically) {
