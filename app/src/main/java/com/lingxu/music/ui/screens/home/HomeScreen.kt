@@ -148,7 +148,10 @@ fun HomeScreen(viewModel: HomeViewModel = viewModel()) {
         val showHotSearch by LxApp.app.settings.isShowHotSearch.collectAsState(initial = false)
         val showHot = showHotSearch && hotSearch.isNotEmpty()
         if (showHot) {
-            Text("热搜", fontSize = MiuixTheme.textStyles.title1.fontSize)
+            // 对齐原版 zh-cn.json:220 search_hot_search「热门搜索」（同页搜索页已用该文案）：
+            // 此前首页分区标题简写为「热搜」，与搜索页「热门搜索」及上游 i18n 不一致。
+            // 纯文案对齐，视觉字号/颜色、点击跳转、读屏语义、动效与数据源全部不变。
+            Text("热门搜索", fontSize = MiuixTheme.textStyles.title1.fontSize)
             Spacer(Modifier.size(4.dp))
             val hotState = rememberLazyListState()
             com.lingxu.music.ui.components.ReportScrollForMiniBar(hotState)
