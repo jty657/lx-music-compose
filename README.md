@@ -5,7 +5,13 @@
 聆序是 [洛雪音乐（lx-music-mobile）](https://github.com/lyswhut/lx-music-mobile) v1.9.1 的 Compose 多平台移植版，使用 Kotlin + Jetpack Compose 从零重写 UI 层，功能对齐原版，并带来液态玻璃（Liquid Glass）视觉风格。包名 `com.lingxu.mobile`，当前版本 `1.9.2`。
 
 
-## 本轮执行状态（第一百三十二轮 · 搜索联想查询 trim 输入对齐原版 onChangeText）
+## 本轮执行状态（第一百三十三轮 · 首页热搜榜排名数字固定宽度列，稳定热搜词对齐）
+
+复核首页热搜榜视觉对齐：移植版 `HomeScreen.kt` 热搜排名 `Text` 此前无显式宽度——1-9 名单字符、10+ 名双字符，且前三名用 `body1` 放大字号、其余用 `body2`，两因素叠加导致右侧热搜词左边缘逐行错位、下拉刷新后跳动。上游 `HotSearch.tsx` 采用无序号 chip 流式布局、无排名数字，移植版排名列表为自身设计（v1.3.5 起），故本轮按「沿用项目现有设计语言」保留排名列表、仅修其排版抖动，不改交互与视觉形态。本轮改 1 个源码文件（`HomeScreen.kt` +9/-0，含 4 行注释与 2 行 import）：排名 `Text` 加 `widthIn(min = 24.dp)` 固定最小列 + `TextAlign.End` 右对齐 + `maxLines = 1`，热搜词起点稳定；用 `widthIn` 而非固定宽度，用户放大字号时两位数排名可撑开不截断。纯静态排版改动，不改点击/跳转、读屏语义、按压与列表动效、热搜数据源与 ViewModel；`widthIn`/`TextAlign` 均为 Compose 既有 API，零新增依赖、未升级、未改锁文件，不改路由、状态管理、播放内核、音源协议与 Glass 采样边界；字号/颜色/间距/圆角/阴影/动画参数/读屏语义一律不变，颜色走 `MiuixTheme` 语义色。**轮次同步**：本会话本地快照原停留第 130 轮，远端已推进到第 132 轮（第 131 轮评论下拉刷新、第 132 轮联想 trim），本地改动已 rebase 到远端最新 HEAD 并在合并后重新验证，本轮顺延为第 133 轮。`python3 scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）改动后 `BUILD SUCCESSFUL in 1m 4s`（8 executed）、rebase 后 `BUILD SUCCESSFUL in 41s`（9 executed，合并远端第 131/132 轮改动），`error:` 计数 0，产物 19MB。源码 commit `cf4043f` 已推送 master，`git ls-remote` 校验远端 HEAD 一致 `cf4043f97a6673b64322310031b907e4088e5c4c`；云端「Build APK」Run `48614987775`（head `cf4043f`）已触发（本地构建成功为主要保证，最终结论以 Actions 页面为准）。待确认：真机 1-9/10+ 名混排时热搜词起点是否整齐、刷新后是否还有跳动、大字号下两位数排名是否完整显示，均未实测（沙箱无 GUI，详见 [ANALYSIS.md](ANALYSIS.md)；完整交付报告见本地 `reports/round133/`，未入库）。
+
+---
+
+## 上一轮执行状态（第一百三十二轮 · 搜索联想查询 trim 输入对齐原版 onChangeText）
 
 对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `src/screens/Home/Views/Search/HeaderBar/SearchInput.tsx:41`（输入变化时 `onChangeText(text.trim())`，联想查询用 trim 后的文本）：移植版 `SearchViewModel.suggest` 此前直接用原始输入文本调用 `getSearchTips`，用户从聊天/网页复制带首尾空格的关键词时联想查询会带空格、命中不到联想词。本轮改 1 个源码文件（`SearchViewModel.kt` +7/-2，含出处注释）：`suggest` 内对查询词 `text.trim()` 后用 `keyword` 做空白判断与联想查询，仅规范化联想查询词——不改输入框显示文本、不改 `search()`/`recordHistory()` 数据链路，正常无空格文本逐字不变、对既有行为零影响。零新增依赖、未升级、未改锁文件，不改搜索算法/历史/热搜/音源导入使用全链路、路由、状态管理、播放内核、音源协议与 Glass 采样边界；字号/颜色/间距/圆角/阴影/布局/动画参数/读屏语义一律不变，颜色走 `MiuixTheme` 语义色；`trim()` 为 O(n) 标准库 API、仅输入变化时执行一次，性能影响可忽略。`python3 scripts/selfcheck.py` 退出码 0；Python 复刻联想 trim 逻辑 6 组断言 ALL PASS（正常文本零影响/首尾空格去除/换行制表符去除/纯空格仍清空）；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 1m 37s`（48 tasks，29 executed，19 from cache）、强制重编 `compileReleaseKotlin --rerun-tasks` `BUILD SUCCESSFUL in 30s`（6 tasks 全 executed），`error:` 计数 0，产物 19MB。源码 commit `86605bf` 已推送 master，GitHub API 校验远端 HEAD 一致 `86605bf12f4e8af35d147c48c67914305da1c5d1`；云端「Build APK」Run `48428411981`（head `86605bf`）`conclusion=success`（静态自检 + release APK 构建均通过）。待确认：真机带空格粘贴关键词的联想命中、各输入法空格处理未实测（沙箱无 GUI，详见 [ANALYSIS.md](ANALYSIS.md)；完整交付报告见本地 `reports/round132/`，未入库）。
 

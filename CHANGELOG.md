@@ -1,4 +1,17 @@
-## 第一百三十二轮：搜索联想查询 trim 输入对齐原版 onChangeText（本次）
+## 第一百三十三轮：首页热搜榜排名数字固定宽度列，稳定热搜词对齐（本次）
+
+> 复核首页热搜榜视觉对齐：移植版 `HomeScreen.kt` 热搜排名 `Text` 无显式宽度，1-9 单字符、10+ 双字符，前三名 `body1` 放大、其余 `body2`，导致右侧热搜词左边缘逐行错位、刷新后跳动。上游 `HotSearch.tsx` 为无序号 chip 流式布局、无排名数字，移植版排名列表为自身设计（v1.3.5 起），故保留其形态、仅修排版抖动。本轮改 1 个源码文件（`HomeScreen.kt` +9/-0），零新增依赖、未升级、未改锁文件，不改点击/跳转/读屏/动效、热搜数据源与 ViewModel，不改搜索/音源导入使用全链路、路由、状态管理、播放内核、音源协议与 Glass 采样边界。
+
+- **排版对齐**：排名 `Text` 加 `Modifier.widthIn(min = 24.dp)` + `TextAlign.End` + `maxLines = 1`——固定最小对齐列、数字右端贴齐、防大字号换行；热搜词 `weight(1f)` 起点恒定。用 `widthIn` 而非固定宽度，放大字号时两位数排名可撑开不截断。保留前三名主色/字号放大层级与全部交互逻辑。
+- **UI / 动效 / 深色模式 / 响应式 / 性能 / a11y**：字号/颜色/间距/圆角/阴影/布局/动画参数/读屏语义一律不变；颜色走 `MiuixTheme.colorScheme` 语义色；`widthIn`/`TextAlign` 为静态排版参数，无运行时开销。
+- **轮次同步**：本会话本地快照原停留第 130 轮，远端已推进到第 132 轮（第 131 轮评论下拉刷新、第 132 轮联想 trim）；本地改动已 rebase 到远端最新 HEAD `e7f9d25` 并在合并后重新验证，本轮顺延为第 133 轮，commit `cf4043f`。
+- **验证**：`scripts/selfcheck.py` 退出码 0；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）改动后 `BUILD SUCCESSFUL in 1m 4s`（8 executed）、rebase 后 `BUILD SUCCESSFUL in 41s`（9 executed，合并远端第 131/132 轮改动），`error:` 计数 0，产物 19MB。
+- **提交与推送**：源码 commit `cf4043f` 已推送 master，`git ls-remote` 校验远端 HEAD 一致 `cf4043f97a6673b64322310031b907e4088e5c4c`，工作区干净、凭证已清理。云端「Build APK」Run `48614987775`（head `cf4043f`）已触发（结论以 Actions 页面为准）。
+- **待确认**：真机 1-9/10+ 名混排时热搜词起点是否整齐、刷新后是否还有跳动、大字号下两位数排名是否完整显示、深色/Monet 对比度均未实测（沙箱无 GUI）。
+
+---
+
+## 第一百三十二轮：搜索联想查询 trim 输入对齐原版 onChangeText（上一轮）
 
 > 对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `src/screens/Home/Views/Search/HeaderBar/SearchInput.tsx:41`（`onChangeText(text.trim())`，联想查询用 trim 后文本）：移植版 `SearchViewModel.suggest` 此前直接用原始输入文本查联想，用户从聊天/网页复制带首尾空格的关键词时命中不到联想词。本轮改 1 个源码文件（`SearchViewModel.kt` +7/-2，含出处注释），零新增依赖、未升级、未改锁文件，不改搜索算法/历史/热搜/音源导入使用全链路、路由、状态管理、播放内核、音源协议与 Glass 采样边界。
 

@@ -1,3 +1,30 @@
+## 第一百三十三轮执行状态（首页热搜榜排名数字固定宽度列，稳定热搜词对齐）
+
+> 目标：对比上游 `lyswhut/lx-music-mobile` v1.9.4 与移植版，在用户点名的「音源导入 / 音源使用 / 搜索」范围及相关列表交互内做低风险对齐与 UI/动效打磨，保持现有功能与移植逻辑不被破坏。
+
+**核对来源（上游 / 移植版现状）**：
+- 上游 `src/screens/Home/Views/Search/BlankView/HotSearch.tsx`：热搜为无序号 chip 流式布局（`flexDirection: row; flexWrap: wrap`，每项一个圆角按钮 + `Text size=13`），**无排名数字**，故不存在排名列宽对齐问题。
+- 移植版 `ui/screens/home/HomeScreen.kt`：热搜榜为排行榜式列表设计（v1.3.5 起引入「前三名主色强调 + 字号放大」），每行排名 `Text("${index+1}")` 此前无显式宽度：1-9 名单字符、`10+` 名双字符，前三名 `body1`、其余 `body2` 字号不同 → 右侧热搜词左边缘逐行错位、刷新换序后跳动。
+- 热搜词本身已 `Modifier.weight(1f).padding(start=12.dp)` + 单行省略，问题仅在左侧排名数字列宽不稳定。
+
+**差异与处理**：按「沿用项目现有设计语言、保守低风险」默认策略，保留移植版排名列表形态（不强行改成上游 chip，那会改变现有交互与视觉、超出低风险范围），仅修排版抖动。改 1 个源码文件（`HomeScreen.kt` +9/-0）：排名 `Text` 加
+1. `modifier = Modifier.widthIn(min = 24.dp)` —— 固定最小对齐列；用 `widthIn` 而非 `width`，用户放大字号时两位数排名可撑开不截断。
+2. `textAlign = TextAlign.End` —— 数字右端贴齐列右边界，热搜词起点恒定。
+3. `maxLines = 1` —— 防止大字号下换行导致读屏断句与行高抖动。
+保留前三名主色/字号放大、其余次要色的层级设计与全部点击/跳转/读屏/动效逻辑。
+
+**未触碰 / 风险**：不改点击跳转（`navigator.push(Screen.Search(word))`）、读屏语义（`contentDescription`）、按压动效（0.98f + `Motion.press()`）、列表增删动画（`animateListItem()`）、`LocalReduceMotion` 静帧降级、热搜数据源与 ViewModel；不改搜索/音源导入使用全链路、路由、状态管理、播放器内核、音源协议与 Glass 采样边界。零新增依赖、未升级、未改锁文件；新增 2 个 import 均为 Compose 既有 API（`widthIn`、`TextAlign`）。字号/颜色/间距/圆角/阴影/动画参数/读屏语义一律不变，颜色走 `MiuixTheme.colorScheme` 语义色，深浅色与 Monet 取色自适应无硬编码色。纯静态排版，无动画/协程/I/O/监听，无布局抖动风险。
+
+**视觉 / 响应式 / 可访问性 / 性能**：热搜词左边缘对齐稳定、榜单更整齐；`widthIn(min)` 允许大字号下撑开避免两位数截断；数字 `maxLines=1` 避免放大字号换行；读屏语义行保持原样；静态 Modifier/排版参数，无运行时开销。
+
+**轮次同步**：本会话开始时本地快照停留第 130 轮（`0098b34`），远端 `master` 已由前序执行推进到第 132 轮（`e7f9d25`，含第 131 轮评论下拉刷新 `33a0195`、第 132 轮联想 trim `86605bf`）。为避免覆盖远端提交，本地改动（原 `59cb744`）已 `git rebase` 到远端最新 HEAD 之上，变更为新 commit `cf4043f`，并在合并后代码上重新执行自检与构建验证；本轮顺延编号为第 133 轮。
+
+**验证**：`scripts/selfcheck.py` 退出码 0（改动后、rebase 后各一次）；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）改动后 `BUILD SUCCESSFUL in 1m 4s`（48 tasks，8 executed, 40 up-to-date，`compileReleaseKotlin` 实跑）、rebase 合并远端第 131/132 轮改动后 `BUILD SUCCESSFUL in 41s`（48 tasks，9 executed, 39 up-to-date），两轮 `error:` 计数均为 0，产物 19MB；GUI 实机未执行（沙箱无 GUI）。
+
+**假设与待确认**：① 上游无排名列表，故非「上游有、移植版缺」的功能差异，而是移植版自身设计的视觉一致性修复，按默认策略保留其形态；② 24dp 为标准字号下保守值，`widthIn(min)` 兼顾大字号可读性；③ `AGENTS.md` 记载本机无 Java、构建只能云端，实测 Java 20 + `/opt/android-sdk` 可用，以实测为准做本地构建，云端仍按用户要求通过 push 触发；④ 沙箱无 GUI，真机 1-9/10+ 混排对齐、刷新跳动、大字号两位数显示、深色/Monet 对比度未实测，本地构建通过为主要保证；⑤ 中高风险差异（云同步/蓝牙歌词/逐字歌词/元数据写文件/明暗分设皮肤/自动主题/首页横滑/抽屉位置等）按默认策略继续跳过；⑥ 云端「Build APK」Run `48614987775`（head `cf4043f`）触发时 `in_progress`，最终结论以 Actions 页面为准。
+
+---
+
 ## 第一百三十二轮执行状态（搜索联想查询 trim 输入对齐原版 onChangeText）
 
 > 目标：对比上游 `lyswhut/lx-music-mobile` v1.9.4 与移植版，在用户点名的「音源导入 / 音源使用 / 搜索」及相关列表交互范围内做低风险对齐与 UI/动效打磨，保持现有功能与移植逻辑不被破坏。
