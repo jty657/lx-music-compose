@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -31,6 +32,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -184,12 +186,19 @@ fun HomeScreen(viewModel: HomeViewModel = viewModel()) {
                             .padding(vertical = 14.dp)
                             .semantics { contentDescription = "热搜第 ${index + 1} 名：$word" },
                     ) {
+                        // 排名数字固定宽度列 + 右对齐：此前宽度随位数变化（1-9 单字符、10+ 双字符），
+                        // 且前三名 body1 与其余 body2 字号不同，导致右侧热搜词左边缘随排名跳动、不对齐。
+                        // 固定 24dp 命中列并按基线对齐数字右端，热搜词起点稳定；只改文字排版、
+                        // 不触发布局动画/任何点击与跳转逻辑，减弱动效无影响（纯静态排版）。
                         Text(
                             "${index + 1}",
+                            modifier = Modifier.widthIn(min = 24.dp),
+                            textAlign = TextAlign.End,
                             color = if (isTop3) MiuixTheme.colorScheme.primary
                                     else MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             fontSize = if (isTop3) MiuixTheme.textStyles.body1.fontSize
                                        else MiuixTheme.textStyles.body2.fontSize,
+                            maxLines = 1,
                         )
                         // 热搜词来自网络、长度不可控：占满剩余宽度并单行省略，
                         // 避免长词换行、与左侧排名数字错位并撑高整行（与榜单项同一省略语言）。
