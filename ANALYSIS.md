@@ -1,3 +1,36 @@
+## 第一百四十二轮执行状态（外部 Scheme 播放控制对齐原版 deeplink）
+
+> 目标：对比上游 v1.9.4 与移植版的功能差异，在「不改路由/状态管理/播放内核」前提下补一个明确缺失的功能入口，保持现有功能与移植逻辑不被破坏。
+
+**核对来源（上游 / 移植版现状）**：
+- 上游 v1.4.0 新增 Scheme URL 调用支持：`src/core/init/deeplink/index.ts` 解析 `lxmusic://<type>/<action>`；`playerAction.ts` 提供 `play / pause / skipNext / skipPrev / togglePlay / collect / uncollect / dislike` 八个动作。
+- 移植版 `AndroidManifest.xml` 仅有 MAIN/LAUNCHER 与 MediaSessionService 两个 intent-filter，`MainActivity.kt` 无 `onNewIntent` / `intent.data` 处理——外部调用完全不可用，是功能层真实缺口（此前 141 轮未评估）。
+- 关键核实：`LxApp.app.playerRepository` 在 `Application.onCreate` 已初始化，`togglePlay()/next()/prev()` 均为既有公共方法；`MainActivity` 声明 `launchMode="singleTask"`，冷启动走 `onCreate`、后台唤起走 `onNewIntent`，两处都必须解析才能覆盖完整场景。
+
+**问题清单（按风险排序）**：
+| # | 严重度 | 位置 | 问题 | 处理 |
+|---|---|---|---|---|
+| 1 | 中（功能缺失） | `AndroidManifest.xml:31-40` · `MainActivity.kt:21-27` | 上游 deeplink 外部调用在移植版完全不可用 | ✅ 本轮补最小播放控制子集 |
+| 2 | 高（跳过） | 其余 deeplink action | `music/*` 搜索与临时播放、`songlist/*` 歌单播放、`.js/.lxmc/音乐文件` 外部打开依赖列表上下文与路由跳转 | 按默认策略跳过并记录为待确认 |
+| 3 | 高（跳过） | 内核 / insets / 重依赖 | `player.isAutoCleanPlayedList`、状态栏高度、蓝牙歌词、云同步、自动主题、逐字歌词、元数据写文件、首页横滑 | 按默认策略跳过并记录 |
+
+**本轮选中项（#1）说明**：
+- **为什么是它**：真实的用户可见功能缺口，且是上游明确列出的能力；只需新增一个 Intent 入口并复用既有播放接口，不触碰路由/状态管理/播放内核，符合「增加功能 + 小步低风险」。
+- **为什么低风险**：Manifest 只新增一个独立 `VIEW/BROWSABLE` intent-filter（不与 LAUNCHER 合并，避免 category 冲突）；`handleScheme` 只解析 `lxmusic` scheme、`player` type 与三个精确映射动作，非法 URI 直接 return，无异常路径；不新增 Activity、不新增依赖、不改锁文件、不改偏好键、不改 `assets/`、不改 Glass 采样边界；失败可只回退这两个文件。
+- **未开放的动作**：`play`/`pause` 需精确区分状态且与冷启动恢复时序相关，`collect`/`dislike` 依赖当前列表上下文，按默认策略一并跳过，仅开放语义自足的三个动作。
+
+**功能差异对比结论**：对照上游 v1.9.4 全量设置键、歌曲菜单、音源导入/使用、搜索全链路、歌词解析（`lrcTools.ts` 的时间标签补齐已由 `LrcParser.kt:76-83` 覆盖）、音频卸载启动应用（`LxApp.kt:121` 已覆盖）、我的列表排序/去重、平板宽度上限（各列表页 `ContentMaxWidth` 已覆盖）逐项核对，其余均已对齐。剩余差异即上表 #2/#3，均为高风险或需路由/内核改动，按默认策略跳过。
+
+**假设与待确认项**：
+- 假设：`lxmusic://player/<action>` 的 pathSegments 为 `["player","<action>"]`（与上游 `url.replace('lxmusic://','').split('/')` 语义一致）； Uri.scheme 大小写不敏感（已用 ignoreCase 兼容）。
+- 待确认：真机从浏览器/快捷指令唤起时的冷启动时序（队列恢复完成前触发 togglePlay 可能无实际播放，但不崩溃）、`collect/dislike` 等未开放动作是否需要补齐、TalkBack 播报——沙箱无 GUI，未实测。
+- 轮次同步：会话开始与推送前两次 fetch 均确认远端 HEAD 为 `6749fc3`（第 141 轮），无并发提交需要 rebase。
+- 默认策略执行记录：未引入/升级依赖、未改锁文件、未做大范围重构、未改核心业务逻辑/移植适配/路由/状态管理/播放器核心；仅 2 个文件小步可回滚改动。
+
+**验证**：`scripts/selfcheck.py` 退出码 0（改动前/后各一次）；本地 `assembleRelease`（JDK 20 + `/opt/android-sdk`，`--offline --no-daemon`）`BUILD SUCCESSFUL in 1m 56s`（48 tasks，34 executed，14 from cache），`error:` 计数 0；GUI 实机未执行（沙箱无 GUI）。源码提交后推送 master，远端 HEAD 校验与云端 Actions 结果见本地 `reports/round142/`（未入库）。
+
+---
+
 ## 第一百四十一轮执行状态（播放错误提示对齐原版「音频加载出错，5 秒后切换下一首」）
 
 > 目标：在用户点名的「音源导入 / 音源使用 / 搜索」范围复核播放失败反馈，做低风险文案一致性对齐，保持现有功能与移植逻辑不被破坏。
