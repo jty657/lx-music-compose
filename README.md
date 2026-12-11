@@ -1,3 +1,9 @@
+## 本轮执行状态（第一百四十一轮 · 播放错误提示对齐原版「音频加载出错，5 秒后切换下一首」）
+
+在「音源导入 / 音源使用 / 搜索」范围复核播放失败反馈，定位到一处真实且此前未评估的用户可见文案缺口：上游 `lyswhut/lx-music-mobile` v1.9.4 在 `src/core/init/player/playerEvent.ts:109` 播放出错时 `setStatusText(t('player__error'))`，即 lang `player__error`「音频加载出错，5 秒后切换下一首」；而移植版 `PlayerRepository.kt:388` 的 `onPlayerError` 直接把 ExoPlayer 原始 `error.message`（多为英文技术串，如 "Playback error"）抛给 UI，用户既看不懂、也不知道下方 `errorNextJob` 会在 5000ms 后自动切下一首，误以为播放器卡死。本轮改 1 个源码文件（`PlayerRepository.kt` +9/-1，含出处注释）：`onPlayerError` 的错误文案改为原版中文提示，与同处真实的 5 秒自动切歌行为一致。纯展示文案：不改播放/切歌/换源链路、不改 `MetaCache.invalidateUrl`、不改取链失败阶段那两处「可尝试换源」文案（经核实那两处不触发自动切歌，保持原样）、不改 ViewModel/路由/状态管理/音源协议/Glass 采样边界，零新增依赖、未升级、未改锁文件、未改 `assets/` 与偏好键。核实要点：`error.message` 原始异常已由 logcat 记录，丢失的仅是其 UI 展示（上游同样不展示技术串），诊断信息不受影响。`python3 scripts/selfcheck.py` 退出码 0（改动前/后/rebase 后各一次）；本地 `assembleRelease`（JDK 20 + platform，`--offline`，`ANDROID_HOME=/opt/android-sdk`）`BUILD SUCCESSFUL in 1m 24s`（48 tasks，9 executed），`compileReleaseKotlin --rerun-tasks` 强制重编 `BUILD SUCCESSFUL in 33s`（6 tasks 全 executed），`error:` 计数 0，产物 19MB。因会话开始时远端已由前序执行推进到第 140 轮（`c0e0afe`），本轮经 `stash -> fetch -> rebase origin/master -> stash pop` 迁移到最新 HEAD 之上并重新自检/重编验证，顺延编号为第 141 轮。源码 commit `dc9323d` 推送后远端 HEAD 校验结果见 `reports/round140/`；凭证已清理、未落盘。对照上游 v1.9.4 全量设置键/歌曲菜单/音源导入使用与搜索链路逐项复核，功能层其余差异（自动清理已播放列表/状态栏高度/蓝牙歌词/云同步/自动主题/逐字歌词等）为内核/insets/重依赖/大范围重构，按默认策略跳过并记录。待确认：真机播放出错时中文提示观感、5 秒自动切歌与提示时序、TalkBack 播报未实测（沙箱无 GUI；完整交付报告见本地 `reports/round140/`，未入库）。
+
+---
+
 # 聆序（LX Music Compose）
 
 > **一款同时具备「在线」与「本地」功能的音乐播放器** —— 既能在联网时聚合搜索并播放各大平台的在线音乐，也能离线管理你自己的歌单、收藏与播放队列。

@@ -1,3 +1,16 @@
+## 第一百四十一轮：播放错误提示对齐原版「音频加载出错，5 秒后切换下一首」（本次）
+
+> 对照上游 `lyswhut/lx-music-mobile` v1.9.4 `src/core/init/player/playerEvent.ts:109`（播放出错 `setStatusText(t('player__error'))`，lang `player__error` =「音频加载出错，5 秒后切换下一首」）：移植版 `PlayerRepository.kt:388` 的 `onPlayerError` 此前把 ExoPlayer 原始 `error.message`（英文技术串）抛给 UI，用户看不懂且不知 5 秒后会自动切下一首。本轮改 1 个源码文件（`PlayerRepository.kt` +9/-1，含出处注释），零新增依赖、未升级、未改锁文件、未改 `assets/` 与偏好键，纯展示文案。
+
+- **功能 / 文案对齐**：`onPlayerError` 错误文案由 `error.message ?: "播放失败"` 改为原版 `player__error`「音频加载出错，5 秒后切换下一首」，与同处 `errorNextJob` 真实存在的 `delay(5000)` 自动切歌行为一致。核实：取链失败阶段第 464/580 行两处「获取播放链接失败，可尝试换源」不触发自动切歌（无 `errorNextJob`），保持原样，避免误导用户。
+- **UI / 动效 / 深色模式 / 响应式 / 可访问性 / 性能**：纯文案字面量改动，字号/颜色/间距/圆角/阴影一律不变，无硬编码色（走 `MiuixTheme.colorScheme.error`）；无新增动画、未触碰 `Motion.kt` 与 Glass 采样边界；`PlayerScreen` 既有 `liveRegion=Polite` + `contentDescription=err` 读屏语义沿用，新文案中文更易播报；无新协程/网络/常驻开销，切歌链路与 URL 缓存作废逻辑零改动；原始异常仍由 logcat 记录，诊断不受影响。
+- **功能差异对比结论**：以 v1.9.4 为基准逐项复核全量设置键、歌曲菜单、音源导入使用与搜索链路，功能层其余差异（自动清理已播放列表/状态栏高度/蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/抽屉位置/下载）为内核/insets/重依赖/大范围重构或有意取舍，按默认策略跳过并记录。
+- **验证**：`scripts/selfcheck.py` 退出码 0（改动前/后/rebase 后）；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 1m 24s`（48 tasks，9 executed）、`compileReleaseKotlin --rerun-tasks` `BUILD SUCCESSFUL in 33s`（6 tasks 全 executed），`error:` 计数 0，产物 19MB。
+- **提交与推送**：源码 commit `dc9323d`；会话开始时远端已到第 140 轮 `c0e0afe`，本轮 stash/rebase 到最新 HEAD 后提交推送，远端 SHA 校验与云端构建结果见 `reports/round140/`；凭证未落盘。
+- **待确认**：真机播放出错时中文提示观感、5 秒自动切歌与提示时序、TalkBack 播报未实测（沙箱无 GUI）。
+
+---
+
 ## 第一百四十轮：歌单详情接入下拉刷新对齐原版 handleRefresh（本次）
 
 > 对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `src/screens/SonglistDetail/MusicList.tsx:85-118`（在线列表挂 `RefreshControl`，`handleRefresh` 做 page=1 重新拉取、替换列表、置 refreshing 态）：移植版 `SongListDetailScreen.kt` 歌曲列表此前无下拉刷新，只能靠「加载更多」递推或退出重进更新，与榜单详情/歌单广场/搜索结果/评论页（第 93/97/131 轮等已接入）观感不一致。本轮改 1 个源码文件（`SongListDetailScreen.kt` +16/-1，含出处注释），零新增依赖、未升级、未改锁文件、未改 `assets/` 与偏好键，纯交互包裹。

@@ -1,3 +1,31 @@
+## 第一百四十一轮执行状态（播放错误提示对齐原版「音频加载出错，5 秒后切换下一首」）
+
+> 目标：在用户点名的「音源导入 / 音源使用 / 搜索」范围复核播放失败反馈，做低风险文案一致性对齐，保持现有功能与移植逻辑不被破坏。
+
+**核对来源（上游 / 移植版现状）**：
+- 上游 `src/core/init/player/playerEvent.ts:109`：`setStatusText(global.i18n.t('player__error'))`；`lang/zh-cn.json:208` `player__error` =「音频加载出错，5 秒后切换下一首」。
+- 移植版 `PlayerRepository.kt:388` `onPlayerError`：`_state.update { it.copy(error = error.message ?: "播放失败", loading = false) }`——把 ExoPlayer 原始错误串直接展示。
+- 关键核实：同处 `errorNextJob`（`PlayerRepository.kt:395-404`）`delay(5000)` 后自动 `next()`，才是上游 `player__error` 对应的场景；而第 464/580 行「获取播放链接失败，可尝试换源」发生在取链解析阶段、不启动 `errorNextJob`，不触发自动切歌——这两处保持原文案，避免误导。
+
+**问题清单（按风险排序）**：
+| # | 严重度 | 位置 | 问题 | 处理 |
+|---|---|---|---|---|
+| 1 | 低（用户可见文案） | `PlayerRepository.kt:388` · `onPlayerError` | 展示英文技术错误串，用户看不懂；且不知 5 秒后自动切歌，误以为卡死 | ✅ 本轮对齐原版中文文案 |
+| 2 | —（核实保持） | `PlayerRepository.kt:464/580` | 取链失败「可尝试换源」，不触发自动切歌 | 保持原样 |
+| 3 | 高（跳过） | 内核/insets/重依赖 | 自动清理已播放列表、状态栏高度、蓝牙歌词、云同步、自动主题、逐字歌词 | 按默认策略跳过并记录 |
+
+**本轮选中项（#1）说明**：
+- **为什么是它**：真实的用户可见反馈缺口——系统确实会在 5 秒后自动切歌，但界面从不告知，且展示的是英文技术串；对齐上游只需改一处展示文案。
+- **为什么低风险**：只改 `_state.update` 里 `error` 的字面量，不动 `loading`、不动 `MetaCache.invalidateUrl`、不动 `errorNextJob`/`next()`、不动播放内核与切歌链路；原始异常仍由 logcat 记录（上游同样不展示技术串），诊断不受影响；零新增偏好/依赖，无硬编码色。
+
+**假设与待确认项**：
+- 假设：`onPlayerError` 是唯一触发 5 秒自动切歌的入口（源码已确认 `errorNextJob` 仅在此处启动），故文案与行为一致。
+- 待确认：真机播放出错时中文提示观感、5 秒自动切歌与提示时序、TalkBack 播报未实测（沙箱无 GUI）。
+- 轮次同步：会话开始时远端已推进到第 140 轮（`c0e0afe`，歌单详情下拉刷新），本轮经 `stash -> fetch -> rebase origin/master -> stash pop` 迁移到最新 HEAD 之上并在合并后代码上重新自检/重编，顺延为第 141 轮。
+- 默认策略执行记录：未引入/升级依赖、未改锁文件、未做大范围重构、未改核心业务逻辑/移植适配/路由/状态管理/播放器核心；仅 1 文件小步可回滚改动。
+
+---
+
 ## 第一百四十轮执行状态（歌单详情接入下拉刷新对齐原版 handleRefresh）
 
 对照上游 v1.9.4 `src/screens/SonglistDetail/MusicList.tsx:85-118` 的 `handleRefresh` + `RefreshControl`，定位到移植版 `SongListDetailScreen.kt` 歌单详情歌曲列表缺下拉刷新——与已接入下拉刷新的榜单详情/歌单广场/搜索结果/评论页不一致，且 CHANGELOG/ANALYSIS 从未评估过。本轮改 1 个源码文件（+16/-1）：用公共 `PullRefresh` 包裹 `LazyColumn`，`onRefresh={ load(1) }` 复用本页既有 `load(next:Int)`（reqId 守卫、page=1 替换并重写头部，与上游刷新语义等价）；指示器接 Miuix 语义色，旋转回弹由 Material3 驱动、遵循系统动画与 `LocalReduceMotion`；`weight(1f)` 提到外层、`LazyColumn` 改 `fillMaxSize()`，与榜单详情范式一致。纯交互包裹，不改 ViewModel/播放/路由/状态管理/音源协议/Glass 采样边界；零新增依赖、未升级、未改锁文件。验证：selfcheck 退出码 0（改动前/后/编译后）、括号平衡 `{}`93/93 `()`200/200、本地 assembleRelease `BUILD SUCCESSFUL in 1m 45s`（48 tasks，29 executed）、`error:` 计数 0、产物 19MB。源码 commit `f5322af` 已推送 master，远端 HEAD 双重校验一致 `f5322af`；云端 Build APK Run `48876243709` 已触发。待确认：真机下拉与加载更多手势竞态、深浅色指示器观感、TalkBack 播报（沙箱无 GUI）。完整交付报告见本地 `reports/`（未入库）。
