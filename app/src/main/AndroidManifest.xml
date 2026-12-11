@@ -32,6 +32,15 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- 外部 Scheme 调用（对齐原版 v1.4.0 的 lxmusic:// deeplink）：
+                 仅开放播放控制子集 lxmusic://player/{togglePlay|skipNext|skipPrev}，
+                 不新增 Activity、不改路由，由 MainActivity 解析后调用既有播放接口。 -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="lxmusic" />
+            </intent-filter>
         </activity>
 
         <service

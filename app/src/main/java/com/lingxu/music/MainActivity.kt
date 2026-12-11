@@ -24,8 +24,40 @@ class MainActivity : ComponentActivity() {
         requestNeededPermissions()
         // 启动播放服务（MediaSession 接管播放，提供后台播放与媒体通知）
         startService(Intent(this, PlaybackService::class.java))
+        // 外部 Scheme 调用：对齐原版 v1.4.0 的 lxmusic:// deeplink（playerAction）。
+        // 只解析播放控制这一个最小子集，复用既有 PlayerRepository 接口，
+        // 不新增 Activity、不改路由/状态管理/播放内核。
+        handleScheme(intent)
         setContent {
             AppRoot()
+        }
+    }
+
+    /**
+     * singleTask 模式下 App 已在后台时，新的 deeplink 走 onNewIntent 而非 onCreate。
+     * 这里把新 Intent 设为当前并同样解析，保证「已在后台时点外部链接」也生效。
+     */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleScheme(intent)
+    }
+
+    /**
+     * 解析 lxmusic://player/<action>：togglePlay / skipNext / skipPrev。
+     * 与原版 src/core/init/deeplink/playerAction.ts 的 togglePlay / skipNext / skipPrev
+     * 三个动作一一对应；其余 action（collect/dislike 等）依赖列表上下文，
+     * 按默认「小步、低风险」策略暂不开放并记录为待确认项。
+     */
+    private fun handleScheme(intent: Intent?) {
+        val uri = intent?.data ?: return
+        if (!"lxmusic".equals(uri.scheme, ignoreCase = true)) return
+        val segments = uri.pathSegments
+        if (segments.size < 2 || segments[0] != "player") return
+        when (segments[1]) {
+            "togglePlay" -> LxApp.app.playerRepository.togglePlay()
+            "skipNext" -> LxApp.app.playerRepository.next()
+            "skipPrev" -> LxApp.app.playerRepository.prev()
         }
     }
 
