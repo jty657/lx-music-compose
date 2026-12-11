@@ -1,3 +1,7 @@
+## 第一百四十轮执行状态（歌单详情接入下拉刷新对齐原版 handleRefresh）
+
+对照上游 v1.9.4 `src/screens/SonglistDetail/MusicList.tsx:85-118` 的 `handleRefresh` + `RefreshControl`，定位到移植版 `SongListDetailScreen.kt` 歌单详情歌曲列表缺下拉刷新——与已接入下拉刷新的榜单详情/歌单广场/搜索结果/评论页不一致，且 CHANGELOG/ANALYSIS 从未评估过。本轮改 1 个源码文件（+16/-1）：用公共 `PullRefresh` 包裹 `LazyColumn`，`onRefresh={ load(1) }` 复用本页既有 `load(next:Int)`（reqId 守卫、page=1 替换并重写头部，与上游刷新语义等价）；指示器接 Miuix 语义色，旋转回弹由 Material3 驱动、遵循系统动画与 `LocalReduceMotion`；`weight(1f)` 提到外层、`LazyColumn` 改 `fillMaxSize()`，与榜单详情范式一致。纯交互包裹，不改 ViewModel/播放/路由/状态管理/音源协议/Glass 采样边界；零新增依赖、未升级、未改锁文件。验证：selfcheck 退出码 0（改动前/后/编译后）、括号平衡 `{}`93/93 `()`200/200、本地 assembleRelease `BUILD SUCCESSFUL in 1m 45s`（48 tasks，29 executed）、`error:` 计数 0、产物 19MB。源码 commit `f5322af` 已推送 master，远端 HEAD 双重校验一致 `f5322af`；云端 Build APK Run `48876243709` 已触发。待确认：真机下拉与加载更多手势竞态、深浅色指示器观感、TalkBack 播报（沙箱无 GUI）。完整交付报告见本地 `reports/`（未入库）。
+
 ## 第一百三十九轮执行状态（播放设置弹窗定时档位补齐六档对齐顶栏与设置页）
 
 > 目标：在「功能差异对比」范围复核原版 v1.9.4 与移植版，做低风险功能一致性对齐，保持现有功能与移植逻辑不被破坏。

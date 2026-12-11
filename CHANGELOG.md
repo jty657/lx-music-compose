@@ -1,3 +1,16 @@
+## 第一百四十轮：歌单详情接入下拉刷新对齐原版 handleRefresh（本次）
+
+> 对照上游 `lyswhut/lx-music-mobile` v1.9.4 的 `src/screens/SonglistDetail/MusicList.tsx:85-118`（在线列表挂 `RefreshControl`，`handleRefresh` 做 page=1 重新拉取、替换列表、置 refreshing 态）：移植版 `SongListDetailScreen.kt` 歌曲列表此前无下拉刷新，只能靠「加载更多」递推或退出重进更新，与榜单详情/歌单广场/搜索结果/评论页（第 93/97/131 轮等已接入）观感不一致。本轮改 1 个源码文件（`SongListDetailScreen.kt` +16/-1，含出处注释），零新增依赖、未升级、未改锁文件、未改 `assets/` 与偏好键，纯交互包裹。
+
+- **功能 / 交互对齐**：用全站公共 `PullRefresh`（material3 `PullToRefreshBox`，零新增依赖）包裹既有 `LazyColumn`，`onRefresh={ load(1) }` 复用本页已有的 `load(next:Int)`——按 `reqId` 守卫丢弃旧请求、`page=1` 替换列表并重写头部，与上游 `handleRefresh` 语义等价。指示器接 Miuix 语义色（深浅色/Monet 自适应，无硬编码色）；旋转回弹由 Material3 驱动、遵循系统动画时长与 `LocalReduceMotion`；`weight(1f)` 移到外层、`LazyColumn` 改 `fillMaxSize()`，与榜单详情范式一致。不改 ViewModel/播放/路由/状态管理/音源协议/Glass 采样边界。
+- **UI / 动效 / 深色模式 / 响应式 / 可访问性 / 性能**：字号/颜色/间距/圆角/阴影一律不变，无硬编码色；无新增逐帧动画、未触碰 `Motion.kt` 与 Glass 采样边界；下拉指示器深浅色自适应、随剩余空间自适应；不新增/删减任何读屏语义与热区；刷新复用同一函数与代次守卫，无新协程/网络/常驻开销，无并发竞态。
+- **功能差异对比结论**：以 v1.9.4 为基准逐项复核全量设置键、歌曲菜单、音源导入使用与搜索链路，功能层其余差异（自动清理已播放列表/状态栏高度/蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/抽屉位置/下载）为内核/insets/重依赖/大范围重构或有意取舍，按默认策略跳过并记录。
+- **验证**：`scripts/selfcheck.py` 退出码 0（改动前/后/编译后）；括号平衡 `{}`93/93、`()`200/200；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 1m 45s`（48 tasks，29 executed，19 from cache），`error:` 计数 0，产物 19MB。
+- **提交与推送**：源码 commit `f5322af` 已推送 master，`git ls-remote` 与 GitHub API 双重校验远端 HEAD 一致 `f5322afc46a0714e509b6586fcd0df1ebe0e4031`；云端「Build APK」Run `48876243709`（head `f5322af`）已触发，结论以 Actions 页面为准；凭证未落盘。
+- **待确认**：真机下拉刷新与「加载更多」手势竞态、深浅色指示器观感、TalkBack 播报未实测（沙箱无 GUI）。
+
+---
+
 ## 第一百三十九轮：播放设置弹窗定时档位补齐六档对齐顶栏与设置页（本次）
 
 > 功能差异对比复核：原版 v1.9.4 `TimeoutExitEditModal` 提供 15/30/45/60/90/120 六档 + 任意分钟（1-1440）。移植版同一 App 有三个定时入口——播放页顶栏 Timer 快捷弹窗（六档 + 自定义）、设置页定时入口（六档 + 自定义）、播放设置弹窗 `PlayerMoreSettings`（此前仅 15/30/60 三档）。本轮改 1 个源码文件（`PlayerScreen.kt` +7/-2，含出处注释），把最后一处补齐为六档，三处完全一致；零新增依赖、未升级、未改锁文件、未改 `assets/` 与偏好键。
