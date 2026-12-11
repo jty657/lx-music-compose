@@ -1749,13 +1749,18 @@ private fun PlayerMoreSettings(
             }
             Spacer(Modifier.size(8.dp))
             Text("定时停止播放", fontSize = MiuixTheme.textStyles.body2.fontSize)
-            // 窄屏 / 大字号下四个按钮裸横排会超出屏宽被裁切，末尾「关闭」无法点到。
+            // 档位对齐原版 TimeoutExitEditModal 的 15/30/45/60/90/120 六档，与本页顶栏 Timer
+            // 快捷弹窗（TimeoutShortcutDialog）、设置页定时入口的档位完全一致。此前本弹窗只有
+            // 15/30/60 三档，用户从「播放设置」入口无法选 45/90/120 分钟——同一 App 三处定时
+            // 入口档位不一致。这里只补齐缺失的三个预设档位，onTimeout 回调与底层 setPlayback 无关，
+            // 仍是既有 viewModel.setTimeoutExit（底层已支持任意分钟与溢出钳制），零新增偏好/依赖。
+            // 窄屏 / 大字号下七个按钮裸横排会超出屏宽被裁切，末尾「关闭」无法点到。
             // 与播放模式分段一致改为横向可滚动；正常宽度下不产生滚动，观感不变。
             Row(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
             ) {
-                listOf(15, 30, 60).forEach { min ->
+                listOf(15, 30, 45, 60, 90, 120).forEach { min ->
                     Button(onClick = { onTimeout(min); onDismiss() }) { Text("${min}分") }
                 }
                 Button(onClick = { onTimeout(0); onDismiss() }) { Text("关闭") }
