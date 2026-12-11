@@ -1,3 +1,24 @@
+## 第一百三十八轮执行状态（我的列表搜索空态承接剩余空间对齐收藏页/播放队列）
+
+> 目标：在「音源导入 / 音源使用 / 搜索 / 列表内搜索末态」范围复核，做低风险 UI 一致性打磨，保持现有功能与移植逻辑不被破坏。
+
+**核对来源（上游 / 移植版现状）**：
+- 上游 `BlankView/index.tsx` 及各列表对过滤无结果均有专门空态提示。
+- 移植版 `MyListsScreen.kt`（原 339-349 行）：`if (shownMusics.isEmpty()) { EmptyHint(icon, text) }`——空态无 `Modifier.weight(1f)`，且其后 `LazyColumn(weight=1f)` 仍渲染（空集）抢占剩余空间，空态被挤在搜索框正下方、下方留白。
+- 对照 `FavoriteScreen.kt`（第 136 轮已修）与 `PlayQueueScreen.kt`（第 137 轮已修）：均为 `EmptyHint(weight=1f)` 承接剩余空间，属同构遗漏。
+
+**差异与处理**：按「沿用项目现有设计语言、保守低风险」默认策略，改 1 个源码文件（`MyListsScreen.kt` +13/-2，含 8 行出处注释）：空态 `EmptyHint` 加 `Modifier.weight(1f)`，空 `LazyColumn` 包进 `else` 分支跳过。**与收藏页/播放队列页的关键差异**：本页空态后还有多选操作栏 `AnimatedVisibility(visible = selectMode)`，故不能用 `return@Column`（会跳过底栏、导致多选态下搜索无匹配时无法退出/取消全选），改用 `if/else` 只跳过列表、底栏保持常驻。不改过滤算法、播放数据、ViewModel、滚动位置记忆、多选底栏、路由、状态管理、播放内核、音源协议与 Glass 采样边界。
+
+**功能差异对比结论**：对照上游 v1.9.4 全量设置键（`config/defaultSetting.ts`）、歌曲菜单、音源导入使用与搜索全链路，逐项确认搜索框 clearBtn + 提交收键盘（`SearchInput.tsx`）、音源在线/文件/剪贴板导入、9MB 大小上限、20 个数量上限、删除二次确认与回退、初始化状态常驻、在线导入失败就地回显等均已对齐；功能层无新增低风险缺口。剩余差异——`player.isAutoCleanPlayedList`、`common.alwaysKeepStatusbarHeight`（insets，无 GUI 无法验证）、蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件（内核/重依赖/大范围重构/存储权限）——按默认策略跳过并记录。
+
+**未触碰 / 风险**：零新增依赖、未升级、未改锁文件、未改 `assets/` 与偏好键；颜色走 `MiuixTheme.colorScheme` 语义色，无硬编码色；`EmptyHint` 上浮淡入与 `LocalReduceMotion` 静帧降级原样保留（只改尺寸约束，不动动画参数）；无新协程/I/O/监听；`Modifier.weight` 为 Compose 既有 API、位于 `ColumnScope` 内，本地 `assembleRelease` 中 `:app:compileReleaseKotlin` 执行通过，编译安全。
+
+**视觉 / 响应式 / 可访问性 / 性能**：空态承接剩余空间居中，与收藏页/播放队列/搜索页观感统一；`weight(1f)` 随剩余空间自适应、不压缩上方搜索框；空态 `liveRegion=Polite` 播报保留；多选底栏常驻不回退；空态时少渲染一个空 LazyColumn，节点更少、无逐帧开销。
+
+**验证**：`scripts/selfcheck.py` 退出码 0（改动前/后/编译后各一次）；本地 `assembleRelease`（JDK 20 + platform，`--offline`，`ANDROID_HOME=/opt/android-sdk`）`BUILD SUCCESSFUL in 1m 13s`（48 tasks，9 executed，39 up-to-date），`error:` 计数 0，产物 19MB；GUI 实机未执行（沙箱无 GUI）。源码提交后推送 master，远端 HEAD 校验结果见 `reports/round138/04_commit_push.md`；云端构建以 Actions 结论为准。
+
+---
+
 ## 第一百三十七轮执行状态（播放队列搜索空态承接剩余空间对齐收藏页）
 
 > 目标：在「音源导入 / 音源使用 / 搜索 / 播放队列」范围复核列表内搜索末态，做低风险 UI 一致性打磨，保持现有功能与移植逻辑不被破坏。

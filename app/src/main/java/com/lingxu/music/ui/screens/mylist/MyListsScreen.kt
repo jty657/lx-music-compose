@@ -336,13 +336,20 @@ fun MyListsScreen(viewModel: MyListsViewModel = viewModel()) {
                 Spacer(Modifier.size(8.dp))
             }
 
+            // 列表内搜索无匹配/列表空时提前收口：此前这里只画一个不占剩余空间的 EmptyHint，
+            // 随后仍渲染一个空的 LazyColumn(weight(1f)) 抢占剩余空间——空态被挤在搜索框正下方、
+            // 下方留一大片空白，与「我喜欢」页（第 136 轮）、播放队列页（第 137 轮）搜索无匹配
+            // 观感不一致。对齐两页同款写法：EmptyHint 用 weight(1f) 居中承接剩余空间、跳过空列表。
+            // 与那两页不同的是本页空态之后还有多选操作栏，故用 if/else 只跳过 LazyColumn 而非
+            // return@Column——多选底栏仍需常驻供退出/取消全选。不改过滤算法/播放数据/ViewModel/
+            // 滚动位置记忆/多选底栏/路由/音源协议，纯 UI 分支调整；weight 位于 ColumnScope 内。
             if (shownMusics.isEmpty()) {
                 EmptyHint(
                     icon = MiuixIcons.Favorites,
                     text = if (musics.isEmpty()) "这个列表还没有歌曲" else "没有匹配的歌曲",
+                    modifier = Modifier.weight(1f),
                 )
-            }
-
+            } else {
             LazyColumn(
                 state = listState,
                 modifier = Modifier.weight(1f),
@@ -440,6 +447,7 @@ fun MyListsScreen(viewModel: MyListsViewModel = viewModel()) {
                         }
                     }
                 }
+            }
             }
 
             // 多选操作栏：进入/退出多选时淡入并展开，避免底栏突然把列表顶短一截；

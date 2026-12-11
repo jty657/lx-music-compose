@@ -1,4 +1,17 @@
-## 第一百三十七轮：播放队列搜索空态承接剩余空间对齐收藏页（本次）
+## 第一百三十八轮：我的列表搜索空态承接剩余空间对齐收藏页/播放队列（本次）
+
+> 复核列表内搜索末态一致性：第 136 轮（收藏页）、第 137 轮（播放队列页）已将搜索无匹配空态修为 `EmptyHint(Modifier.weight(1f))` 承接剩余空间，而 `MyListsScreen.kt` 同类场景仍是裸 `EmptyHint` + 空 `LazyColumn(weight(1f))`——空态被挤在搜索框正下方、下方大片留白。本轮改 1 个源码文件（`MyListsScreen.kt` +13/-2，含出处注释），零新增依赖、未升级、未改锁文件、未改 `assets/` 与偏好键，纯 UI 分支与尺寸约束调整。
+
+- **UI / 视觉层级**：搜索无匹配 / 列表空时 `EmptyHint` 加 `Modifier.weight(1f)` 居中承接剩余空间，空 `LazyColumn` 包进 `else` 分支跳过；与收藏页/播放队列页观感统一，搜索框仍常驻可改词。
+- **功能 / 动效 / 深色模式 / 响应式 / 可访问性 / 性能**：不改过滤算法、播放数据、ViewModel、滚动位置记忆、多选底栏、路由、状态管理、播放内核、音源协议与 Glass 采样边界；`EmptyHint` 上浮淡入与 `LocalReduceMotion` 静帧降级原样保留；颜色走 `MiuixTheme.colorScheme` 语义色，无硬编码色，`weight(1f)` 随剩余空间自适应；空态 `liveRegion=Polite` 播报保留；本页空态后有多选底栏，故用 `if/else` 只跳过列表而非 `return@Column`，多选底栏仍常驻；空态时少渲染一个空 LazyColumn，无逐帧开销。
+- **功能差异对比结论**：对照上游 v1.9.4 全量设置键/歌曲菜单/音源与搜索链路，逐项确认搜索 clearBtn、音源在线/文件/剪贴板导入、大小/数量上限、删除确认回退、初始化状态等均已对齐，功能层无新增低风险缺口；剩余差异（自动清理已播放列表/状态栏高度/蓝牙歌词/云同步/自动主题/逐字歌词等）为内核/insets/重依赖/大范围重构，按默认策略跳过并记录。
+- **验证**：`scripts/selfcheck.py` 退出码 0（改动前/后/编译后）；本地 `assembleRelease`（JDK 20 + platform，`--offline`，`ANDROID_HOME=/opt/android-sdk`）`BUILD SUCCESSFUL in 1m 13s`（48 tasks，9 executed），`error:` 计数 0，产物 19MB。
+- **提交与推送**：源码提交后推送 master，远端 HEAD 校验一致；云端构建以 Actions 结论为准；凭证未落盘。
+- **待确认**：真机搜索无匹配时空态居中观感、清空关键词后列表与滚动位置恢复、TalkBack 空态播报未实测（沙箱无 GUI）。
+
+---
+
+## 第一百三十七轮：播放队列搜索空态承接剩余空间对齐收藏页（上一轮）
 
 > 复核列表内搜索末态一致性：上一轮（第 136 轮）已将「我喜欢」页搜索无匹配空态修为 `EmptyHint(Modifier.weight(1f)) + return@Column`，而播放队列页同类场景仍是裸 `EmptyHint`——只占自身高度、贴在搜索框正下方、下方大片留白。两页结构完全相同。本轮改 1 个源码文件（`PlayQueueScreen.kt` +11/-1，含出处注释），零新增依赖、未升级、未改锁文件、未改 `assets/` 与偏好键，纯 UI 尺寸约束调整。
 

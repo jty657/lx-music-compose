@@ -5,7 +5,13 @@
 聆序是 [洛雪音乐（lx-music-mobile）](https://github.com/lyswhut/lx-music-mobile) v1.9.1 的 Compose 多平台移植版，使用 Kotlin + Jetpack Compose 从零重写 UI 层，功能对齐原版，并带来液态玻璃（Liquid Glass）视觉风格。包名 `com.lingxu.mobile`，当前版本 `1.9.2`。
 
 
-## 本轮执行状态（第一百三十七轮 · 播放队列搜索空态承接剩余空间对齐收藏页）
+## 本轮执行状态（第一百三十八轮 · 我的列表搜索空态承接剩余空间对齐收藏页/播放队列）
+
+在「音源导入 / 音源使用 / 搜索 / 列表内搜索末态」范围复核，定位到一处与前两轮同构的一致性遗漏：`MyListsScreen.kt` 列表内搜索无匹配 / 列表空时，空态 `EmptyHint` 未用 `Modifier.weight(1f)`，且其后仍渲染一个空的 `LazyColumn(weight(1f))` 抢占剩余空间——空态被挤在搜索框正下方、下方大片留白，与第 136 轮（收藏页）、第 137 轮（播放队列页）已修的同款场景观感不一致。本轮改 1 个源码文件（`MyListsScreen.kt` +13/-2，含 8 行出处注释）：空态 `EmptyHint` 加 `Modifier.weight(1f)` 承接剩余空间，并把空 `LazyColumn` 包进 `else` 分支跳过；与那两页不同的是本页空态后还有多选操作栏，故用 `if/else` 只跳过列表、`return@Column` 不用——多选底栏保持常驻供退出/取消全选。纯 UI 分支与尺寸约束调整：过滤算法 / 播放数据 / ViewModel / 滚动位置记忆 / 多选底栏 / 路由 / 状态管理 / 播放内核 / 音源协议 / Glass 采样边界全部不改；零新增依赖、未升级、未改锁文件、未改 `assets/` 与偏好键；颜色走 `MiuixTheme` 语义色，无硬编码色；`EmptyHint` 上浮淡入与 `LocalReduceMotion` 静帧降级原样保留。`python3 scripts/selfcheck.py` 退出码 0（改动前/后/编译后各一次）；本地 `assembleRelease`（JDK 20 + platform，`--offline`，`ANDROID_HOME=/opt/android-sdk`）`BUILD SUCCESSFUL in 1m 13s`（48 tasks，9 executed），`error:` 计数 0，产物 19MB。源码提交后推送 master，远端 HEAD 校验一致；云端构建以 Actions 结论为准。对照上游 v1.9.4 全量设置键 / 歌曲菜单 / 音源与搜索链路，功能层无新增低风险缺口；剩余差异（自动清理已播放列表 / 状态栏高度 / 蓝牙歌词 / 云同步 / 自动主题 / 逐字歌词等）为内核 / insets / 重依赖 / 大范围重构，按默认策略跳过并记录。待确认：真机搜索无匹配时空态居中观感、清空关键词后列表与滚动位置恢复、TalkBack 空态播报未实测（沙箱无 GUI；完整交付报告见本地 `reports/round138/`，未入库）。
+
+---
+
+## 上一轮执行状态（第一百三十七轮 · 播放队列搜索空态承接剩余空间对齐收藏页）
 
 在「音源导入 / 音源使用 / 搜索 / 播放队列」范围复核列表内搜索的末态呈现，发现一处与上一轮同构的一致性遗漏：`PlayQueueScreen.kt` 列表内搜索无匹配时，空态 `EmptyHint("没有匹配的歌曲")` 不占剩余空间、被挤在搜索框正下方、下方大片留白，而「我喜欢」页同类场景在第 136 轮已修为 `EmptyHint(Modifier.weight(1f)) + return@Column`；两页结构完全相同（Column fillMaxSize + Spacer + TextField + 搜索空态 + return@Column + LazyColumn weight(1f)）。本轮改 1 个源码文件（`PlayQueueScreen.kt` +11/-1，含出处注释）：空态改用 `Modifier.weight(1f)` 承接剩余空间，对齐收藏页同款观感；`return@Column` 原样保留（队列页本无无效按钮）、搜索框常驻可改词。纯 UI 尺寸约束调整：过滤算法/播放数据/`PlayQueueViewModel`/路由/状态管理/播放内核/音源协议/Glass 采样边界全部不改；零新增依赖、未升级、未改锁文件、未改 `assets/` 与偏好键；颜色走 `MiuixTheme` 语义色，无硬编码色；`EmptyHint` 上浮淡入与 `LocalReduceMotion` 静帧降级原样保留。`python3 scripts/selfcheck.py` 退出码 0（改动前后各一次）；本地强制重编 `compileReleaseKotlin --rerun-tasks`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 57s`（6 tasks 全 executed）、`assembleRelease` `BUILD SUCCESSFUL in 50s`，`error:` 计数 0，产物 19MB。源码 commit `f4081ed` 已推送 master，远端 HEAD 校验一致；云端构建以 Actions 结论为准。对照上游 v1.9.4 全量设置键/歌曲菜单/音源与搜索链路，功能层无新增低风险缺口；本轮精确复核全站动效降级覆盖无遗漏、音源别名全站贯穿，剩余差异（自动清理已播放列表/状态栏高度/蓝牙歌词/云同步/自动主题/逐字歌词等）为内核/insets/重依赖/大范围重构，按默认策略跳过并记录。待确认：真机搜索无匹配时空态居中观感、TalkBack 空态播报未实测（沙箱无 GUI；完整交付报告见本地 `reports/round137/`，未入库）。
 
