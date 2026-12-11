@@ -50,6 +50,7 @@ import com.lingxu.music.ui.components.QualityBadge
 import com.lingxu.music.ui.components.LoadMoreButton
 import com.lingxu.music.ui.components.LoadingHint
 import com.lingxu.music.ui.components.MoreActionIcon
+import com.lingxu.music.ui.components.PullRefresh
 import com.lingxu.music.ui.components.RetryHint
 import com.lingxu.music.ui.components.TopBarTitle
 import com.lingxu.music.ui.components.TrackCover
@@ -229,9 +230,22 @@ fun SongListDetailScreen(
             if (keyword.isNotBlank()) listState.scrollToItem(0)
         }
 
+        // 下拉刷新（对齐原版 SonglistDetail/MusicList.tsx 的 handleRefresh：page=1 重新拉取并替换列表）。
+        // 上游该页在在线列表挂了 RefreshControl，移植版此前只能靠「加载更多」或退出重进更新，
+        // 与已接入下拉刷新的榜单详情/歌单广场/搜索结果/评论页观感不一致。这里复用全站公共
+        // PullRefresh（material3 PullToRefreshBox，零新增依赖），onRefresh 复用本页已有的 load(1)
+        // ——它按 reqId 守卫丢弃旧请求、page=1 时替换列表并重写头部，与 handleRefresh 语义一致。
+        // 指示器接 Miuix 主题（深浅色自适应，无硬编码色），旋转回弹由 Material3 驱动、遵循系统
+        // 动画时长与 LocalReduceMotion；weight 移到外层、LazyColumn fillMaxSize，滚动与下拉手势
+        // 由容器协调。不改 ViewModel/播放/路由/状态管理/音源协议与 Glass 采样边界。
+        PullRefresh(
+            isRefreshing = loading,
+            onRefresh = { load(1) },
+            modifier = Modifier.weight(1f),
+        ) {
         LazyColumn(
             state = listState,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.fillMaxSize(),
         ) {
             // 首次加载中且暂无内容：给出明确的进度提示，避免用户分不清是加载中还是无数据
             if (loading && musicList.isEmpty() && error == null) {
@@ -309,6 +323,7 @@ fun SongListDetailScreen(
                     )
                 }
             }
+        }
         }
         }
     }
