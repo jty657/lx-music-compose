@@ -385,7 +385,15 @@ class PlayerRepository(private val context: Context) {
             }
 
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
-                _state.update { it.copy(error = error.message ?: "播放失败", loading = false) }
+                // 对齐原版 lang/zh-cn.json player__error「音频加载出错，5 秒后切换下一首」：
+                // 此前这里直接把 ExoPlayer 的原始 error.message（多为英文技术串，如
+                // "Playback error"）抛给 UI，用户既看不懂，也不知道 5 秒后会自动切下一首，
+                // 误以为播放器卡死。本处正是下方 errorNextJob 延迟 5000ms 自动切歌对应的
+                // 场景（取链失败阶段的那两处 error 并不会触发自动切歌，保持「可尝试换源」文案）。
+                // 只改展示文案：原始异常已由 logcat 记录、URL 缓存作废逻辑照旧，不影响任何播放/切歌链路。
+                _state.update {
+                    it.copy(error = "音频加载出错，5 秒后切换下一首", loading = false)
+                }
                 // 播放链接可能已被源站判失效（签名过期/防盗链），把这首歌的地址缓存作废：
                 // 否则 5 秒后自动切回来（或用户重播）仍拿到同一个坏链接，形成死循环。
                 _state.value.current?.let { MetaCache.invalidateUrl(it.source, it.id) }
