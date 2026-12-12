@@ -15,7 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.invisibleToUser
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.lingxu.music.ui.theme.LocalReduceMotion
@@ -78,7 +78,10 @@ fun BackIconButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
                 onClick = onClick,
             )
             // 关闭后读屏不应再播报一个看不见的「返回」按钮，整节点对用户不可见。
-            .semantics { if (!showBackBtn) invisibleToUser() },
+            // 对齐上游 a11y：invisibleToUser() 在 Compose 1.11 已废弃，官方推荐改用
+            // hideFromAccessibility()——两者语义等价（均把整节点从无障碍树移除），
+            // 后者是新 API；纯语义名替换，不改 showBackBtn 分支、点击行为与热区。
+            .semantics { if (!showBackBtn) hideFromAccessibility() },
         contentAlignment = Alignment.Center,
     ) {
         Icon(MiuixIcons.Back, contentDescription = "返回", modifier = Modifier.size(28.dp))
