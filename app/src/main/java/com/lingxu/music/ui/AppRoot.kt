@@ -85,6 +85,7 @@ import com.lingxu.music.ui.navigation.LocalMiniBarScroll
 import com.lingxu.music.ui.navigation.LocalNavigator
 import com.lingxu.music.ui.navigation.LocalSaveScrollLocation
 import com.lingxu.music.ui.navigation.Navigator
+import com.lingxu.music.ui.components.GlassDialog
 import com.lingxu.music.ui.navigation.Screen
 import com.lingxu.music.ui.navigation.rememberNavigator
 import com.lingxu.music.ui.screens.favorite.FavoriteScreen
@@ -108,6 +109,7 @@ import com.lingxu.music.ui.theme.motionMs
 import com.lingxu.music.ui.theme.rememberReduceMotion
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.NavigationBar
 import top.yukonga.miuix.kmp.basic.NavigationBarItem
@@ -254,6 +256,68 @@ fun AppRoot() {
                                 }
                             }
                         }
+                    }
+
+                    // 自定义音源「发现新版本」提示（对齐原版 core/init/userApi/index.ts 的
+                    // showUpdateAlert → confirmDialog/tipDialog）。由 ScriptEngineManager 的
+                    // 一次性事件流驱动，全局弹窗，不依赖当前所在页面；受音源「更新提示」开关门控
+                    // （在引擎侧已过滤）。放在 GlassHost 内以拿到深色态，Dialog 为独立窗口不受
+                    // layerBackdrop 采样边界影响。
+                    ScriptUpdateAlertDialog()
+                }
+            }
+        }
+    }
+}
+
+/**
+ * 自定义音源更新提示弹窗（对齐原版 showUpdateAlert）：
+ * - 有 updateUrl → 文案 + [打开更新地址] + [关闭]；无 → 文案 + [确定]。
+ * - 事件是一次性的：collect 到即展示，关闭后清空本地 state，重组不重复弹。
+ * - 外链用系统浏览器打开（复用设置页检查更新弹窗的 ACTION_VIEW 写法）。
+ * - 文案/配色全用 Miuix 语义 token，深浅色自适应；零新增依赖，不改任何引擎/播放/音源链路。
+ */
+@Composable
+private fun ScriptUpdateAlertDialog() {
+    var alert by remember { mutableStateOf<com.lingxu.music.core.engine.ScriptEngineManager.ScriptUpdateAlert?>(null) }
+    LaunchedEffect(Unit) {
+        LxApp.app.engineManager.updateAlert.collect { alert = it }
+    }
+    val ctx = LocalContext.current
+    alert?.let { current ->
+        GlassDialog(onDismissRequest = { alert = null }) {
+            Column(Modifier.padding(horizontal = 4.dp)) {
+                Text(
+                    "自定义源「${current.name}」发现新版本",
+                    fontSize = MiuixTheme.textStyles.title1.fontSize,
+                )
+                if (current.log.isNotBlank()) {
+                    Spacer(Modifier.size(12.dp))
+                    Text(
+                        current.log,
+                        fontSize = MiuixTheme.textStyles.body2.fontSize,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    )
+                }
+                Spacer(Modifier.size(16.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.End) {
+                    if (!current.updateUrl.isNullOrBlank()) {
+                        Button(onClick = {
+                            val url = current.updateUrl
+                            runCatching {
+                                ctx.startActivity(
+                                    android.content.Intent(
+                                        android.content.Intent.ACTION_VIEW,
+                                        android.net.Uri.parse(url),
+                                    ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                                )
+                            }
+                            alert = null
+                        }) { Text("打开更新地址") }
+                        Spacer(Modifier.size(8.dp))
+                    }
+                    Button(onClick = { alert = null }) {
+                        Text(if (current.updateUrl.isNullOrBlank()) "确定" else "关闭")
                     }
                 }
             }

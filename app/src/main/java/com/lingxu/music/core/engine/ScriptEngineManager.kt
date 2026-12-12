@@ -6,7 +6,10 @@ import com.lingxu.music.core.engine.QuickJSEngine.EngineState
 import com.lingxu.music.core.model.ApiSourceInfo
 import com.lingxu.music.core.system.AppLog
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonObject
@@ -50,6 +53,36 @@ class ScriptEngineManager(private val context: Context) {
     private val _status = MutableStateFlow(ApiStatus(false, ""))
     val status: StateFlow<ApiStatus> = _status
 
+    /**
+     * 自定义脚本发现新版本时的一次性提示事件（对齐原版 core/init/userApi/index.ts 的
+     * showUpdateAlert → confirmDialog / tipDialog）。此前脚本虽已解析出 showUpdateAlert
+     * action（QuickJSEngine），但这里只 Log.i，导致音源页「更新提示」开关形同虚设：
+     * 用户开了开关也永远看不到任何更新弹窗。这里把事件转发给 UI 弹窗，纯旁路展示，
+     * 不触碰引擎初始化/取链/歌词/封面任何链路。
+     *
+     * 用 SharedFlow 而非 StateFlow：这是一次性事件、消费即弃，重组/切页不应重复弹出。
+     * extraBufferCapacity + DROP_OLDEST 保证 UI 尚未订阅时也不阻塞脚本回调线程，
+     * 且只保留最新一条，避免后台脚本刷屏堆积多个弹窗。
+     */
+    data class ScriptUpdateAlert(
+        val name: String,
+        val log: String,
+        val updateUrl: String?,
+    )
+
+    private val _updateAlert = MutableSharedFlow<ScriptUpdateAlert>(
+        extraBufferCapacity = 1,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
+    val updateAlert: SharedFlow<ScriptUpdateAlert> = _updateAlert
+
+    /** 当前脚本是否允许显示更新弹窗（对齐原版 nativeModules/userApi.ts 的 allowShowUpdateAlert 门控） */
+    @Volatile
+    private var currentAllowShowUpdateAlert: Boolean = true
+    /** 当前脚本名，用于更新弹窗文案「自定义源「{name}」发现新版本」 */
+    @Volatile
+    private var currentApiName: String = ""
+
     private var _initDeferred: CompletableDeferred<Boolean> = CompletableDeferred()
     private val _initInfo = MutableStateFlow<JsonObject?>(null)
 
@@ -79,6 +112,8 @@ class ScriptEngineManager(private val context: Context) {
     fun loadScript(info: ApiSourceInfo, script: String) {
         destroyScript()
         currentApiId = info.id
+        currentApiName = info.name
+        currentAllowShowUpdateAlert = info.allowShowUpdateAlert
         val initDeferred = CompletableDeferred<Boolean>()
         _initDeferred = initDeferred
         _status.value = ApiStatus(false, "initing")
@@ -129,6 +164,15 @@ class ScriptEngineManager(private val context: Context) {
                         }
                         is ScriptAction.ShowUpdateAlert -> {
                             Log.i(TAG, "script update alert: ${action.log}")
+                            // 对齐原版 showUpdateAlert：受「更新提示」开关门控（原版在 native 层
+                            // 用 loadScriptInfo.allowShowUpdateAlert 过滤）。用户关闭后脚本即便发来
+                            // 更新事件也不弹窗；开启则转发给 UI，由 AppRoot 统一弹 GlassDialog。
+                            // tryEmit 与 SharedFlow 的 DROP_OLDEST 保证不阻塞脚本回调线程。
+                            if (currentAllowShowUpdateAlert) {
+                                _updateAlert.tryEmit(
+                                    ScriptUpdateAlert(currentApiName, action.log, action.updateUrl),
+                                )
+                            }
                         }
                         is ScriptAction.Init -> Unit
                     }
