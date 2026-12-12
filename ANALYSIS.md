@@ -1,3 +1,33 @@
+## 第一百四十三轮执行状态（自定义音源更新提示弹窗对齐原版 showUpdateAlert）
+
+> 目标：对比上游 v1.9.4 与移植版，在「音源导入 / 音源使用 / 搜索」范围补一个明确缺失的功能入口，保持现有功能与移植逻辑不被破坏。
+
+**核对来源（上游 / 移植版现状）**：
+- 上游 `src/core/init/userApi/index.ts:192-213` 的 `showUpdateAlert`：有 updateUrl 用 `confirmDialog`（确认键 `user_api_update_alert_open_url`「打开更新地址」→ `openUrl`），否则 `tipDialog`；文案 `zh-cn.json:495-496` =「自定义源「{name}」发现新版本」/「打开更新地址」。
+- 上游门控 `src/utils/nativeModules/userApi.ts:87-89`：`showUpdateAlert` 事件在 native 层按 `loadScriptInfo.allowShowUpdateAlert` 过滤。
+- 移植版 `QuickJSEngine.kt:319-323` 已解析 `showUpdateAlert` action 并带 log/updateUrl；但 `ScriptEngineManager.kt:130` 仅 `Log.i(TAG, "script update alert: ...")`。音源页「更新提示」开关（`SourceScreen.kt:402-419` / `ApiSourceInfo.allowShowUpdateAlert`）因此形同虚设——是功能层真实缺口，此前 142 轮未评估。
+
+**问题清单（按风险排序）**：
+| # | 严重度 | 位置 | 问题 | 处理 |
+|---|---|---|---|---|
+| 1 | 中（功能失效） | `ScriptEngineManager.kt:130` · `ShowUpdateAlert` | 开关打开后更新提示永远不弹 | ✅ 本轮补事件流 + 全局弹窗 |
+| 2 | 低（本地化取舍） | 音源页标题/占位/FAQ 样式 | 上游「自定义源管理」等文案，移植版更友好本地化 | 保持（前轮已记待确认，非缺陷） |
+| 3 | 高（跳过） | 内核/insets/重依赖 | 蓝牙歌词、云同步、自动主题、逐字歌词、元数据写文件、明暗分设皮肤、首页横滑、deeplink 全量动作 | 按默认策略跳过并记录 |
+
+**本轮选中项（#1）说明**：
+- **为什么是它**：真实「有开关无效果」的功能缺陷，用户点名的音源使用范围内；只新增一条旁路事件流与一个全局弹窗，不改核心逻辑。
+- **为何低风险**：`SharedFlow(extraBufferCapacity=1, DROP_OLDEST)` + `tryEmit` 不阻塞脚本回调、不堆积；引擎侧读 `info.allowShowUpdateAlert` 过滤，与上游 native 层门控等价；`GlassDialog` 是独立窗口，不用 backdrop、不触碰 Glass 采样边界；零新增依赖、未升级、未改锁文件、未改偏好键/`assets/`；失败可只回退 2 个文件。
+
+**假设与待确认项**：
+- 假设：脚本通过 `lx.send('showUpdateAlert', {name/log/updateUrl})` 上报（协议已由 QuickJSEngine 解析印证）；弹窗 name 取当前脚本 `info.name`（上游 name 来自 loadScriptInfo，语义一致）。
+- 待确认：真机弹窗观感、外链 ACTION_VIEW 跳转、深浅色与 TalkBack 播报——沙箱无 GUI，未实测；一次性事件在冷启动早期（UI 未订阅）可能丢失（DROP_OLDEST 仅保最新且无 replay），与上游「弹窗依赖 UI 就绪」同理，可接受。
+- 轮次同步：会话开始与推送前两次 fetch 均确认远端 HEAD `65d8d60`，本地 0/0 同步，无并发提交需 rebase。
+- 默认策略执行记录：未引入/升级依赖、未改锁文件、未做大范围重构、未改核心业务逻辑/移植适配/路由/状态管理/播放器核心；仅 2 文件小步可回滚改动。
+
+**验证**：`scripts/selfcheck.py` 退出码 0（改动前/后）；本地 `assembleRelease`（JDK 20 + `/opt/android-sdk`，`--offline --no-daemon`）改动前 `BUILD SUCCESSFUL in 59s`、改动后 `BUILD SUCCESSFUL in 1m 6s`（48 tasks，8 executed），`error:` 0，产物 19MB；既有警告 `ScriptEngineManager.kt:146 Expression is unused`（`CancelRequest -> Unit`）非本轮引入。源码 commit `eee8346` 推送 master；远端 HEAD 校验与云端 Actions 见本地 `reports/round143/`（未入库）。GUI 实机未执行（沙箱无 GUI）。
+
+---
+
 ## 第一百四十二轮执行状态（外部 Scheme 播放控制对齐原版 deeplink）
 
 > 目标：对比上游 v1.9.4 与移植版的功能差异，在「不改路由/状态管理/播放内核」前提下补一个明确缺失的功能入口，保持现有功能与移植逻辑不被破坏。
