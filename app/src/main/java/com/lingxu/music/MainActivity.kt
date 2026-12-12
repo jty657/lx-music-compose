@@ -44,9 +44,11 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * 解析 lxmusic://player/<action>：togglePlay / skipNext / skipPrev。
-     * 与原版 src/core/init/deeplink/playerAction.ts 的 togglePlay / skipNext / skipPrev
-     * 三个动作一一对应；其余 action（collect/dislike 等）依赖列表上下文，
+     * 解析 lxmusic://player/<action>：play / pause / togglePlay / skipNext / skipPrev。
+     * 与原版 src/core/init/deeplink/playerAction.ts 的五个动作一一对应：
+     * - play / pause 为「确保播放 / 确保暂停」的幂等精确控制（原版 play() / pause()）；
+     * - togglePlay 为反转当前播放态；skipNext / skipPrev 为切歌。
+     * 其余 action（collect/uncollect/dislike）依赖当前列表上下文，
      * 按默认「小步、低风险」策略暂不开放并记录为待确认项。
      */
     private fun handleScheme(intent: Intent?) {
@@ -55,6 +57,8 @@ class MainActivity : ComponentActivity() {
         val segments = uri.pathSegments
         if (segments.size < 2 || segments[0] != "player") return
         when (segments[1]) {
+            "play" -> LxApp.app.playerRepository.play()
+            "pause" -> LxApp.app.playerRepository.pause()
             "togglePlay" -> LxApp.app.playerRepository.togglePlay()
             "skipNext" -> LxApp.app.playerRepository.next()
             "skipPrev" -> LxApp.app.playerRepository.prev()

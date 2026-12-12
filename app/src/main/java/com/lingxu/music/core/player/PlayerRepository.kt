@@ -765,6 +765,30 @@ class PlayerRepository(private val context: Context) {
         saveLastPlay()
     }
 
+    /**
+     * 精确开始播放（对齐原版 `playerAction.ts` 的 `play`，对应 `core/player/player.play()`）。
+     *
+     * 与 [togglePlay] 的「切换」语义不同：外部自动化、快捷指令、车载按键等场景需要
+     * 「确保进入播放态」而非「反转当前状态」——已经播放时重复调用保持幂等，暂停时恢复播放。
+     * 只调用 ExoPlayer 的 play()（空队列时 ExoPlayer 自身安全无操作），不改队列、不切歌，
+     * 与 togglePlay 一样落盘上次播放状态（对齐原版 play() 内部的状态保存副作用）。
+     */
+    fun play() {
+        if (!player.isPlaying) player.play()
+        saveLastPlay()
+    }
+
+    /**
+     * 精确暂停播放（对齐原版 `playerAction.ts` 的 `pause`，对应 `core/player/player.pause()`）。
+     *
+     * 与 [togglePlay] 互补：为外部控制提供「确保暂停」的幂等入口。只调用 ExoPlayer 的 pause()
+     * 并落盘上次播放状态；队列、当前曲目、播放模式一律不变。
+     */
+    fun pause() {
+        if (player.isPlaying) player.pause()
+        saveLastPlay()
+    }
+
     /** 下一首：先轮到队尾，再从头部重新开始。返回本次是否回绕（界面据此提示「已回到列表开头」） */
     fun next(): Boolean {
         if (_state.value.queue.isEmpty()) return false
