@@ -10,8 +10,10 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
 import com.lingxu.music.core.player.PlaybackService
 import com.lingxu.music.ui.AppRoot
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
@@ -44,12 +46,17 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * 解析 lxmusic://player/<action>：play / pause / togglePlay / skipNext / skipPrev。
-     * 与原版 src/core/init/deeplink/playerAction.ts 的五个动作一一对应：
+     * 解析 lxmusic://player/<action>：play / pause / togglePlay / skipNext / skipPrev /
+     * collect / uncollect / dislike。
+     * 与原版 src/core/init/deeplink/playerAction.ts 的八个动作一一对应：
      * - play / pause 为「确保播放 / 确保暂停」的幂等精确控制（原版 play() / pause()）；
-     * - togglePlay 为反转当前播放态；skipNext / skipPrev 为切歌。
-     * 其余 action（collect/uncollect/dislike）依赖当前列表上下文，
-     * 按默认「小步、低风险」策略暂不开放并记录为待确认项。
+     * - togglePlay 为反转当前播放态；skipNext / skipPrev 为切歌；
+     * - collect / uncollect / dislike 作用于「当前播放曲目」，对齐原版 collectMusic /
+     *   uncollectMusic / dislikeMusic（均先判空音乐项，空则 no-op）。
+     *
+     * 三个新动作只复用既有 FavoritesRepository / DislikeRepository 的 suspend 方法与
+     * PlayerRepository 的当前曲目状态，经 lifecycleScope 启动协程（Activity 销毁自动取消），
+     * 不碰路由 / 状态管理结构 / 播放内核 / 音源协议 / Glass 采样边界。
      */
     private fun handleScheme(intent: Intent?) {
         val uri = intent?.data ?: return
@@ -62,6 +69,47 @@ class MainActivity : ComponentActivity() {
             "togglePlay" -> LxApp.app.playerRepository.togglePlay()
             "skipNext" -> LxApp.app.playerRepository.next()
             "skipPrev" -> LxApp.app.playerRepository.prev()
+            "collect" -> handleCollect()
+            "uncollect" -> handleUncollect()
+            "dislike" -> handleDislike()
+        }
+    }
+
+    /**
+     * 收藏当前播放曲目（对齐原版 collectMusic → addListMusics(LOVE, ..., addMusicLocationType)）。
+     * 原版是「加入」语义而非反转，故先用 isFavorite 判重，仅未收藏时 toggle 加入，幂等安全；
+     * 当前曲目为空时 no-op（对齐原版 `if (!musicInfo) return`）。
+     */
+    private fun handleCollect() {
+        val app = LxApp.app
+        val current = app.playerRepository.state.value.current ?: return
+        lifecycleScope.launch {
+            if (!app.favoritesRepository.isFavorite(current.id)) {
+                app.favoritesRepository.toggle(current)
+            }
+        }
+    }
+
+    /** 取消收藏当前播放曲目（对齐原版 uncollectMusic → removeListMusics(LOVE, [id])），幂等。 */
+    private fun handleUncollect() {
+        val app = LxApp.app
+        val current = app.playerRepository.state.value.current ?: return
+        lifecycleScope.launch {
+            app.favoritesRepository.remove(current.id)
+        }
+    }
+
+    /**
+     * 不喜欢当前播放曲目（对齐原版 dislikeMusic：addDislikeInfo([{name, singer}]) + playNext）。
+     * 规则用「名称@歌手」——与原版 SPLIT_CHAR.DISLIKE_NAME='@' 及 DislikeRepository.matches 一致；
+     * 加入规则后立即切下一首，命中规则由既有的切歌跳过逻辑接管。
+     */
+    private fun handleDislike() {
+        val app = LxApp.app
+        val current = app.playerRepository.state.value.current ?: return
+        lifecycleScope.launch {
+            app.dislikeRepository.add("${current.name}@${current.singer}")
+            app.playerRepository.next()
         }
     }
 
