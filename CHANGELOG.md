@@ -1,3 +1,16 @@
+## 第一百四十六轮：返回键无障碍 API 去废弃（invisibleToUser → hideFromAccessibility）（本次）
+
+> 对照 Compose 1.11.1 官方废弃提示（`compileReleaseKotlin` 每次产生 `BackIconButton.kt:81 'invisibleToUser()' is deprecated. Use 'hideFromAccessibility()' instead`）：移植版 `BackIconButton.kt` 在 `showBackBtn=false` 时用 `invisibleToUser()` 从无障碍树移除返回键节点，该 API 已废弃。本轮改 1 个源码文件（+5/-2，含出处注释），纯语义 API 平滑替换，零新增依赖、未升级、未改锁文件。
+
+- **可访问性**：`import androidx.compose.ui.semantics.invisibleToUser` → `hideFromAccessibility`，调用点 `.semantics { if (!showBackBtn) hideFromAccessibility() }`。两者语义等价（均把整节点从无障碍树移除，读屏不再播报隐藏的「返回」按钮），后者是 Compose 1.11 推荐 API；不改 `showBackBtn` 分支逻辑、`Role.Button` 语义、`contentDescription="返回"`、48dp 热区与缩放/淡出动效。
+- **UI / 动效 / 深色模式 / 响应式 / 性能**：无任何视觉、布局、动效参数改动；无硬编码色；未触碰 `Motion.kt`、Glass 采样边界、`LocalReduceMotion`；零新增协程/网络/I/O/偏好键/依赖，无性能影响。
+- **功能差异对比结论**：以 v1.9.4 为基准复核全量设置键、歌曲菜单、音源导入使用与搜索链路，前 145 轮已逐项对齐；本轮为 a11y 去废弃，功能层其余差异（自动清理已播放列表/状态栏高度/蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件/首页横滑/文件型与 music/songlist deeplink）为内核/insets/重依赖/大范围重构或有意取舍，按默认策略跳过并记录。
+- **验证**：`scripts/selfcheck.py` 退出码 0（改动前/后/编译后）；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 1m 23s`、`compileReleaseKotlin --rerun-tasks` `BUILD SUCCESSFUL in 32s`（6 tasks 全 executed），`error:` 计数 0；强制重编后 `BackIconButton` 废弃警告 1→0、全仓警告 23→22，确认该警告由本轮消除且无新增。
+- **提交与推送**：源码 commit `e2b4a6d`；远端 SHA 校验、push 结果与云端构建结论见 `reports/round146/`；凭证未落盘。
+- **待确认**：真机 TalkBack 在 `showBackBtn=false` 时不播报「返回」按钮未实测（沙箱无 GUI；两 API 语义等价，属官方平滑替换）。
+
+---
+
 ## 第一百四十一轮：播放错误提示对齐原版「音频加载出错，5 秒后切换下一首」（本次）
 
 > 对照上游 `lyswhut/lx-music-mobile` v1.9.4 `src/core/init/player/playerEvent.ts:109`（播放出错 `setStatusText(t('player__error'))`，lang `player__error` =「音频加载出错，5 秒后切换下一首」）：移植版 `PlayerRepository.kt:388` 的 `onPlayerError` 此前把 ExoPlayer 原始 `error.message`（英文技术串）抛给 UI，用户看不懂且不知 5 秒后会自动切下一首。本轮改 1 个源码文件（`PlayerRepository.kt` +9/-1，含出处注释），零新增依赖、未升级、未改锁文件、未改 `assets/` 与偏好键，纯展示文案。

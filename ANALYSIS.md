@@ -1,3 +1,29 @@
+## 第一百四十六轮执行状态（返回键无障碍 API 去废弃）
+
+> 目标：对比上游 v1.9.4 与移植版，做一处低风险、可验证的可访问性去废弃，保持现有功能与移植逻辑不被破坏。
+
+**核对来源（Compose 1.11.1 API 现状 / 移植版现状）**：
+- `compileReleaseKotlin` 每次产生警告：`BackIconButton.kt:81 'fun SemanticsPropertyReceiver.invisibleToUser(): Unit' is deprecated. Use 'hideFromAccessibility()' instead.`（`invisibleToUser` 在 Compose 1.11 起废弃）。
+- 本地用 `javap` 核验 `org.jetbrains.compose.ui:ui:1.11.1` 的 `SemanticsPropertiesKt` 同时提供 `invisibleToUser(SemanticsPropertyReceiver)` 与 `hideFromAccessibility(SemanticsPropertyReceiver)`，后者可用且为推荐替代。
+- 移植版 `BackIconButton.kt:18/81` 是全仓唯一 `invisibleToUser` 使用点；语义目的：`showBackBtn=false` 时把返回键节点从无障碍树移除，避免读屏播报隐藏按钮。
+
+**问题清单（按风险排序）**：
+| # | 严重度 | 位置 | 问题 | 处理 |
+|---|---|---|---|---|
+| 1 | 低（a11y 去废弃） | `BackIconButton.kt:18/81` | `invisibleToUser()` 已废弃，每次编译产生警告；未来 Compose 版本将移除 | ✅ 本轮替换为语义等价的 `hideFromAccessibility()` |
+| 2 | 高（跳过） | 内核/insets/重依赖 | 蓝牙歌词、云同步、自动主题、逐字歌词、元数据写文件、明暗分设皮肤、首页横滑、deeplink 全量动作 | 按默认策略跳过并记录 |
+
+**改动与假设**：
+- 改动：`BackIconButton.kt` import + 调用点同步替换（+5/-2，含 3 行出处注释）；`showBackBtn` 分支、`Role.Button`、`contentDescription`、48dp 热区、缩放/淡出动效一律不变。
+- 假设 1（视觉/交互）：无现成视觉决策；两 API 语义等价，纯符号替换，沿用项目设计语言。
+- 假设 2（依赖）：零新增/升级/锁文件变更；`hideFromAccessibility` 来自已依赖的 `org.jetbrains.compose.ui:ui:1.11.1`，非新依赖。
+- 假设 3（重构）：无大范围重构，1 文件可回滚改动，不碰路由/状态/播放内核/音源协议/Glass 采样边界。
+- 待确认：真机 TalkBack 在 `showBackBtn=false` 时不播报「返回」按钮未实测（沙箱无 GUI）；官方声明两 API 语义等价，属平滑替换。
+
+**验证**：`scripts/selfcheck.py` 退出码 0（改动前/后/编译后）；本地 `assembleRelease --offline --no-daemon`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 1m 23s`、`compileReleaseKotlin --rerun-tasks` `BUILD SUCCESSFUL in 32s`（6 tasks 全 executed），`error:` 计数 0；强制重编确认 `BackIconButton` 废弃警告 1→0、全仓警告 23→22。源码 commit `e2b4a6d`；远端 SHA、push 与云端构建结论见本地 `reports/round146/`（未入库）。
+
+---
+
 ## 第一百四十三轮执行状态（自定义音源更新提示弹窗对齐原版 showUpdateAlert）
 
 > 目标：对比上游 v1.9.4 与移植版，在「音源导入 / 音源使用 / 搜索」范围补一个明确缺失的功能入口，保持现有功能与移植逻辑不被破坏。
