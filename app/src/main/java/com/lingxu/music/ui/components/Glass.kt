@@ -265,13 +265,16 @@ fun GlassDialog(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val dark = LocalGlass.current?.dark ?: false
+    val noAnim = animationsDisabled()
     // 弹窗是独立窗口，无法跨窗口做共享元素转场；用一次性淡入 + 轻微放大，
     // 避免「啪」地整块出现。shown 只在首次组合后置 true，不会随内容重组重播。
-    var shown by remember { mutableStateOf(false) }
+    // 减弱动效时初值直接为 true（与全站 PlayerScreen/EmptyHint/AppRoot 等首帧即终态范式一致）：
+    // 否则 LaunchedEffect 置 true 之前会有一帧 scrimAlpha=0、面板 invisible 的隐藏态，
+    // 关闭动画的用户会看到「先空一帧再瞬现」的闪烁。退出仍由 closing 独立驱动，对称性不受影响。
+    var shown by remember { mutableStateOf(noAnim) }
     // 关闭请求先落到 closing：先播 [MotionFastMs] 退出动画，动画结束再回调真正的 onDismiss。
     // 此前点「取消」是直接消失，与入场动画完全不对称。
     var closing by remember { mutableStateOf(false) }
-    val noAnim = animationsDisabled()
     LaunchedEffect(Unit) { shown = true }
     LaunchedEffect(closing) {
         if (closing) {
