@@ -1,3 +1,30 @@
+## 第一百五十轮执行状态（GlassDialog 入场减弱动效首帧即终态）
+
+> 目标：对比上游 v1.9.4 与移植版，延续第 148/149 轮思路做一处低风险、可验证的动效降级一致性修复，保持现有功能与移植逻辑不被破坏。
+
+**核对来源（全站范式 / 移植版现状 / 上轮交接）**：
+- 全站入场淡入正确范式：`var shown by remember { mutableStateOf(reduceMotion) }` + `LaunchedEffect(Unit) { shown = true }`，见 `PlayerScreen.kt:248/312`、`AppRoot.kt:543/567`、`EmptyHint.kt:51`、`SettingScreen.kt:1180`、`SearchScreen.kt:444`、`SongListDetailScreen.kt:358`、`SourceScreen.kt:224`（后两处为第 149 轮修复）。
+- 移植版遗漏点：`ui/components/Glass.kt:270` `GlassDialog` 的 `shown` 仍 `mutableStateOf(false)`。
+- 上轮 `reports/round149/07_recommendations.md` 第 4 条明确：「`Glass.kt` 弹窗入场 `shown` 初值仍为 false……如需彻底统一可单列一轮评估」，且提示注意入场/退出对称性。
+
+**问题清单（按风险排序）**：
+| # | 严重度 | 位置 | 问题 | 处理 |
+|---|---|---|---|---|
+| 1 | 中低（a11y/动效一致性） | `Glass.kt:270` `GlassDialog.shown` | 减弱动效时 `LaunchedEffect` 置 true 前有一帧 scrim=0、面板 invisible 的隐藏态，出现「先空一帧再瞬现」闪烁，与全站首帧即终态范式不符 | ✅ 改为 `mutableStateOf(noAnim)`，`noAnim` 上移；首帧四处（scrim/面板 scale/窗口 alpha）同时到位 |
+| 2 | 高（跳过） | 内核/insets/重依赖 | 蓝牙歌词、云同步、自动主题、逐字歌词、元数据写文件、明暗分设皮肤、首页横滑、下载、sourceNameType 默认值等 | 按默认策略跳过并记录 |
+
+**对称性核对（本轮关键）**：`shown` 仅参与入场可见门——scrim `animateFloatAsState(target=if(shown&&!closing)1f else 0f)`、面板 `AnimatedVisibility(visible=shown&&!closing)`、窗口 alpha `if(noAnim)1f else 0.25+0.75*scrimAlpha`；退出完全由 `closing` 驱动（`LaunchedEffect(closing)` 播 `MotionFastMs*3/4` 退出延迟后 `onDismiss`；面板 `fadeOut/scaleOut`）。改 `shown` 初值只影响入场首帧，不改退出任何分支，故对称性保持、风险低。
+
+**改动与假设**：
+- 改动：`Glass.kt` 1 文件 +5/−2（`noAnim` 上移 + `shown` 初值 + 3 行出处注释）。
+- 假设 1（视觉/交互）：减弱动效时期望首帧即终态、无闪烁，与全站及第 148–149 轮既有范式一致，属对齐而非新决策；无新视觉决策。
+- 假设 2（依赖）：零新增/升级/锁文件变更；`animationsDisabled()`/`LocalReduceMotion` 均为既有。
+- 假设 3（重构）：无大范围重构，1 文件可回滚，不碰路由/状态/播放内核/音源协议/Glass 采样边界/业务逻辑/偏好键。
+
+**验证**：selfcheck 退出码 0（改动前/后/rebase 后）；`git rebase 78c201a` 同步远端第 149 轮无冲突；本地 `assembleRelease --offline` BUILD SUCCESSFUL in 59s（48 tasks，8 executed）、`compileReleaseKotlin --rerun-tasks` rebase 后 BUILD SUCCESSFUL in 32s（6 tasks 全 executed），error 计数 0，无新增警告；源码 commit `ea53a20` 已推送 master，云端 Run `49163904798` 由推送触发。
+
+---
+
 ## 第一百四十九轮执行状态（歌单详情头部/音源安全警示入场淡入的减弱动效首帧闪烁修复）
 
 > 目标：对比上游 v1.9.4 与移植版，延续第 148 轮思路做一处低风险、可验证的动效降级一致性修复，保持现有功能与移植逻辑不被破坏。

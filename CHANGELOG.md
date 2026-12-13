@@ -1,3 +1,16 @@
+## 第一百五十轮：GlassDialog 入场减弱动效首帧即终态，消除弹窗空帧闪烁（本次）
+
+> 延续第 148/149 轮「入场淡入首帧即终态」范式，定位全站最后一处遗漏：`Glass.kt:270` 的 `GlassDialog.shown` 仍 `mutableStateOf(false)`，减弱动效时首帧 scrim=0、面板 invisible 空一帧再瞬现。本轮改 1 个源码文件（+5/−2，含出处注释），纯动效降级一致性修复，零新增依赖、未升级、未改锁文件。
+
+- **动效 / 可访问性**：`shown` 初值改为 `mutableStateOf(noAnim)`（`noAnim=animationsDisabled()`= `LocalReduceMotion.current`，上移到 `shown` 之前），减弱动效时首帧 scrimAlpha=1f、面板 visible=true 且 scaleIn initialScale=1f、窗口 alpha=1f 四处同时到位，消除「先空一帧再瞬现」闪烁；正常动效路径（noAnim=false）完全不变。逐条核对 `shown` 只参与入场可见门，退出由 `closing` 独立驱动，入场/退出对称性保持。
+- **UI / 视觉 / 深色模式 / 响应式 / 性能**：无任何颜色、字号、间距、圆角、阴影、布局、组件结构改动；时长（160/100/120ms）、缓动、缩放幅度、窗口 alpha 0.25 基数、关闭延迟均不变；只动 scale/alpha 不触发布局；零新增协程/网络/I/O/偏好键/依赖，减弱动效下少一次无意义状态翻转重组。
+- **功能差异对比结论**：以 v1.9.4 为基准复核全量设置键、歌曲菜单、音源导入使用、搜索链路、deeplink 8 动作、迷你条与播放设置弹窗，前 149 轮已逐项对齐，无新增低风险功能缺口；本轮为动效降级一致性修复。其余高风险差异（蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/下载、`sourceNameType` 默认值 real vs alias、复制歌名格式、music/songlist deeplink、迷你条长按跳转定位）按默认策略跳过并记录。
+- **验证**：`scripts/selfcheck.py` 退出码 0（改动前/后/rebase 后）；会话中 `git rebase 78c201a` 同步前序第 149 轮（无冲突）；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 59s`（48 tasks，8 executed），`compileReleaseKotlin --rerun-tasks` rebase 后 `BUILD SUCCESSFUL in 32s`（6 tasks 全 executed），`error:` 计数 0，无新增警告。
+- **提交与推送**：源码 commit `ea53a20080c2f4f0170a6af5337c6868a24196ac`；云端「Build APK」Run `49163904798`（head `ea53a20`）；远端 SHA 校验、push 结果与云端构建结论见 `reports/round150/`；凭证未落盘。
+- **待确认**：真机系统「移除动画」下弹窗首帧无空态闪烁、正常淡入与取消/返回退出观感未回退、TalkBack 播报未实测（沙箱无 GUI）。
+
+---
+
 ## 第一百四十九轮：歌单详情头部/音源安全警示入场淡入的减弱动效首帧闪烁修复（本次）
 
 > 对照第 148 轮确立的全站入场淡入正确范式（`mutableStateOf(reduceMotion)` + `LaunchedEffect`），移植版仍有 2 处遗漏初值恒为 `false`，减弱动效时首帧先透明/invisible 一帧再经 `tween(0)` 到位，可见闪烁。本轮改 2 个源码文件（各 1 行实质改动 + 注释），纯动效降级一致性修复，零新增依赖、未升级、未改锁文件。
