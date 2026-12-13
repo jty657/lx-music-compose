@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -243,7 +244,13 @@ fun TrackCover(
             "♪",
             fontSize = (size.value * 0.4f).coerceAtMost(48f).sp,
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.5f),
-            modifier = Modifier.graphicsLayer { this.alpha = 1f - alpha },
+            // 占位音符是纯装饰：封面加载成功后它 alpha=0 但仍留在组合树里，
+            // 若不清除语义，TalkBack 会对每张封面朗读「♪」，与图片本体的
+            // contentDescription=null（装饰性不播报）约定冲突。清空语义让读屏跳过它，
+            // 歌曲信息由外层列表项/详情页的文案承载，不改变视觉与淡入动效。
+            modifier = Modifier
+                .graphicsLayer { this.alpha = 1f - alpha }
+                .clearAndSetSemantics {},
         )
         if (image != null) {
             Image(
