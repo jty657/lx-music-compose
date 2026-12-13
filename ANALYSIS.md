@@ -1,3 +1,29 @@
+## 第一百五十一轮执行状态（清除封面占位音符读屏语义）
+
+> 目标：对比上游 v1.9.4 与移植版，据实核对源码补齐一处历史报告描述与代码不符的 a11y 遗漏，保持现有功能与移植逻辑不被破坏。
+
+**核对来源（上游范式 / 移植版现状 / 历史偏差）**：
+- 全站「装饰性元素不播报」范式：`EmptyHint` 图标、`PlayingIndicator`（语义由 Box 承载）、`LoadingDot`、`TrackCover` 图片本体均 `contentDescription=null`。
+- 移植版遗漏点：`ui/components/TrackCover.kt:243` 占位音符 `Text("♪")` 无清除语义；封面加载成功后它 `alpha=0` 仍留在组合树，TalkBack 对每张封面朗读「♪」。
+- 历史偏差：第 20261130-0100 轮报告称「均为装饰性元素、contentDescription=null」，但代码里只给 `Image` 设了 null，Miuix `Text` 无 contentDescription 参数而被漏掉——描述与代码不符。
+
+**问题清单（按风险排序）**：
+| # | 严重度 | 位置 | 问题 | 处理 |
+|---|---|---|---|---|
+| 1 | 中低（a11y/语义一致性） | `TrackCover.kt:243` 占位音符 | 装饰音符未清除读屏语义，逐张封面朗读「♪」，与图片及全站约定冲突 | ✅ Modifier 链末尾加 `.clearAndSetSemantics {}` |
+| 2 | 高（跳过） | 内核/insets/重依赖 | 蓝牙歌词、云同步、自动主题、逐字歌词、元数据写文件、明暗分设皮肤、首页横滑、下载、`sourceNameType` 默认值等 | 按默认策略跳过并记录 |
+
+**改动与假设**：
+- 改动：`TrackCover.kt` 1 文件 +8/−1（1 行 import + modifier 链追加 + 4 行出处注释）。
+- 假设 1（无障碍）：占位音符为纯装饰、信息由外层文案承载（对齐全站约定），清除语义不丢失信息，属补漏而非新决策。
+- 假设 2（依赖）：`.clearAndSetSemantics` 来自已依赖 Compose UI（标准 API），零新增/升级/锁文件变更。
+- 假设 3（重构）：无大范围重构，1 文件可回滚，不碰路由/状态/播放内核/音源协议/Glass 采样边界/偏好键/淡入动效参数。
+- 待确认：真机 TalkBack 逐张封面不再朗读「♪」、正常淡入未回退、外层列表项合并语义播报未受影响（沙箱无 GUI）。
+
+**验证**：selfcheck 退出码 0（改动前/后）；本地 `assembleRelease --offline` BUILD SUCCESSFUL in 52s（48 tasks，8 executed）、`compileReleaseKotlin --rerun-tasks` BUILD SUCCESSFUL in 1m（6 tasks 全 executed），error 计数 0，无新增警告；源码 commit `f41415a` 已提交，推送与云端构建结论见本地 `reports/round151/`（未入库）。
+
+---
+
 ## 第一百五十轮执行状态（GlassDialog 入场减弱动效首帧即终态）
 
 > 目标：对比上游 v1.9.4 与移植版，延续第 148/149 轮思路做一处低风险、可验证的动效降级一致性修复，保持现有功能与移植逻辑不被破坏。

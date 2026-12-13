@@ -1,3 +1,16 @@
+## 第一百五十一轮：清除封面占位音符读屏语义，消除逐张封面「♪」朗读（本次）
+
+> 据实核对源码发现历史报告描述与代码不符的 a11y 遗漏：`TrackCover.kt:243` 占位音符 `Text("♪")` 未清除语义，封面成功时 alpha=0 仍留组合树，TalkBack 对每张封面朗读「♪」；而图片本体已 `contentDescription=null`。本轮改 1 个源码文件（+8/−1，含出处注释），纯 a11y 语义收口，零新增依赖、未升级、未改锁文件。
+
+- **可访问性**：占位音符 `Modifier` 链末尾追加 `.clearAndSetSemantics {}`，从无障碍树移除该纯装饰节点，与图片 `contentDescription=null` 语义一致且更彻底（同时清除 Text 自动携带的 text 语义）；歌曲信息由外层列表项/详情页 Text 承载，用户信息不丢失。此前第 20261130-0100 轮报告称「均为装饰性元素、contentDescription=null」，实际只给 Image 设了 null、Miuix Text 无该参数被漏掉，本轮据实补齐。
+- **UI / 动效 / 深色模式 / 响应式 / 性能**：无任何颜色、字号、间距、圆角、阴影、字体、布局、组件结构改动；淡入仍 180ms（`MotionIconFadeMs`）、`graphicsLayer` 只动 alpha 不触发布局；`clearAndSetSemantics` 为组合期语义标记，无逐帧开销/协程/IO，低端机零影响。
+- **功能差异对比结论**：以 v1.9.4 为基准复核全量设置键、歌曲菜单、音源导入使用、搜索链路、deeplink 8 动作、迷你条与播放设置弹窗，前 150 轮已逐项对齐，无新增低风险功能缺口；本轮为 a11y 语义收口。其余高风险差异（蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/下载、`sourceNameType` 默认值 real vs alias、复制歌名格式、music/songlist deeplink、迷你条长按跳转定位）按默认策略跳过并记录。
+- **验证**：`scripts/selfcheck.py` 退出码 0（改动前/后）；本地 `assembleRelease`（JDK 20 + Android SDK，`--offline`）`BUILD SUCCESSFUL in 52s`（48 tasks，8 executed），`compileReleaseKotlin --rerun-tasks` `BUILD SUCCESSFUL in 1m`（6 tasks 全 executed），`error:` 计数 0，无新增警告。
+- **提交与推送**：源码 commit `f41415a4d67f941ab4c4d4ad2e5948e7cf7f5ada`；云端「Build APK」由推送自动触发；远端 SHA 校验、push 结果与云端构建结论见 `reports/round151/`；凭证未落盘。
+- **待确认**：真机 TalkBack 下逐张封面不再朗读「♪」、正常淡入未回退、外层列表项合并语义播报未受影响（沙箱无 GUI）。
+
+---
+
 ## 第一百五十轮：GlassDialog 入场减弱动效首帧即终态，消除弹窗空帧闪烁（本次）
 
 > 延续第 148/149 轮「入场淡入首帧即终态」范式，定位全站最后一处遗漏：`Glass.kt:270` 的 `GlassDialog.shown` 仍 `mutableStateOf(false)`，减弱动效时首帧 scrim=0、面板 invisible 空一帧再瞬现。本轮改 1 个源码文件（+5/−2，含出处注释），纯动效降级一致性修复，零新增依赖、未升级、未改锁文件。
