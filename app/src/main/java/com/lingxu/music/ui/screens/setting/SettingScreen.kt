@@ -1172,9 +1172,15 @@ fun SettingScreen(
             if (showDislike) batchDislikeText = if (rules.isEmpty()) "" else rules.joinToString("\n") + "\n"
         }
         // 批量输入框淡入：只动 alpha、不触发布局；减弱动效时 tween(0) 静帧到位。
+        // 修复：此前直接 targetValue=1f —— animateFloatAsState 首次组合时 Animatable 的
+        // 初始值就等于 targetValue，target 恒为 1f 意味着「淡入」从不发生、输入框瞬间出现。
+        // 改用全站既有范式（PlayerScreen coverAlpha/textAlpha）：先以 0f（减弱动效时直接 1f
+        // 静帧）入组合，LaunchedEffect 再置 shown=true 触发 0→1 的真实淡入。
         val batchReduceMotion = LocalReduceMotion.current
+        var batchShown by remember { mutableStateOf(batchReduceMotion) }
+        LaunchedEffect(Unit) { batchShown = true }
         val batchAlpha by animateFloatAsState(
-            targetValue = 1f,
+            targetValue = if (batchShown) 1f else 0f,
             animationSpec = tween(durationMillis = if (batchReduceMotion) 0 else MotionBaseMs),
             label = "dislikeBatchFade",
         )

@@ -436,9 +436,15 @@ fun SearchScreen(initialKeyword: String = "", viewModel: SearchViewModel = viewM
         if (showHotBlock || showHistoryBlock) {
             // 进场淡入：只动 alpha（不触发布局），减弱动效时 0ms 到位，与全站列表项淡入同一语言。
             // 热搜与历史共用同一条淡入曲线，并列入场观感一致。
+            // 修复：此前直接 targetValue=1f —— animateFloatAsState 首次组合时 Animatable 的
+            // 初始值就等于 targetValue，target 恒为 1f 意味着「淡入」从不发生、引导区瞬间出现。
+            // 改用全站既有范式（PlayerScreen coverAlpha/textAlpha）：先以 0f（减弱动效时直接 1f
+            // 静帧）入组合，LaunchedEffect 再置 shown=true 触发 0→1 的真实淡入。
             val reduceMotion = LocalReduceMotion.current
+            var guideShown by remember { mutableStateOf(reduceMotion) }
+            LaunchedEffect(Unit) { guideShown = true }
             val guideAlpha by animateFloatAsState(
-                targetValue = 1f,
+                targetValue = if (guideShown) 1f else 0f,
                 animationSpec = tween(durationMillis = if (reduceMotion) 0 else MotionBaseMs),
                 label = "searchGuideFade",
             )
