@@ -221,7 +221,11 @@ fun SourceScreen(viewModel: SourceViewModel = viewModel()) {
         // note——用户导入第三方脚本时看不到「恶意脚本可能影响系统」的风险警示，与原版不一致。
         // 补齐该提示，字号/次要色沿用与上方 readme 相同的设计语言；一次性淡入复用全站
         // reduceMotion 开关（关动画时静帧直达），只动 alpha、不触发布局，不改任何导入逻辑。
-        var noteAppeared by remember { mutableStateOf(false) }
+        // 修复：此前初值恒为 false，减弱动效时 AnimatedVisibility 首帧仍为 invisible，
+        // 会先隐藏一帧再经 tween(0) 瞬间出现，与全站「静帧直达、无首帧闪烁」约定不符。
+        // 改用项目既有范式（EmptyHint / 第148轮 guideShown）：减弱动效时初值即为可见，
+        // 从组合第一帧起就是终态，根本不闪。
+        var noteAppeared by remember { mutableStateOf(reduceMotion) }
         LaunchedEffect(Unit) { noteAppeared = true }
         AnimatedVisibility(
             visible = noteAppeared,

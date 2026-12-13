@@ -355,7 +355,11 @@ private fun SongListDetailHeader(info: SongListDetail, fallbackName: String) {
     val playCount = info.playCount
     // 角标渐显：本 Composable 只在首屏 listInfo 到位后由调用点渲染一次，
     // 用 key 为 info 的 remember 保证动画只起播一次，减弱动效时静帧。
-    var appeared by remember(info) { mutableStateOf(false) }
+    // 修复：此前初值恒为 false，减弱动效时首帧 alpha=0（透明）仍会闪一下再经 tween(0)
+    // 瞬间到位，与全站「静帧直达、无首帧闪烁」约定不符。改用项目既有范式
+    // （PlayerScreen coverAlpha / EmptyHint / 第148轮 SearchScreen guideShown）：
+    // 减弱动效时初值即为「已显示」，从组合第一帧起就是终态，根本不闪。
+    var appeared by remember(info) { mutableStateOf(reduceMotion) }
     LaunchedEffect(info) { appeared = true }
     val alpha by animateFloatAsState(
         targetValue = if (appeared) 1f else 0f,
