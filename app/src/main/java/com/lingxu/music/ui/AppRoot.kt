@@ -584,13 +584,32 @@ private fun MiniPlayerBar(navigator: Navigator) {
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        Text(
-                            current.singer,
-                            fontSize = MiuixTheme.textStyles.body2.fontSize,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                        // 对齐原版 PlayInfo.tsx 的「当前时间 / 总时长」行（PlayTimeCurrent / PlayTimeMax）：
+                        // 原版迷你条在标题下方除状态文字外还显示 now / max，移植版此前只有歌名+歌手、
+                        // 进度只有一条无数字的细线，用户在底栏看不到已播放/剩余时间。这里在同一行右侧
+                        // 补上时间，歌手 weight(1f) 优先收缩、时间保持完整；纯展示、不改 seek/进度线逻辑，
+                        // 时间文案与全站 PlayerViewModel.formatTime 同语义（>1h 用 H:MM:SS）。
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                current.singer,
+                                fontSize = MiuixTheme.textStyles.body2.fontSize,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Spacer(Modifier.size(4.dp))
+                            Text(
+                                "${formatMiniTime(state.positionMs)} / ${formatMiniTime(state.durationMs)}",
+                                fontSize = MiuixTheme.textStyles.body2.fontSize,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                maxLines = 1,
+                                // 读屏：把「当前时间 / 总时长」作为一条语义读出，避免两个数字被拆开念。
+                                modifier = Modifier.semantics {
+                                    contentDescription = "播放时间：${formatMiniTime(state.positionMs)}，共 ${formatMiniTime(state.durationMs)}"
+                                },
+                            )
+                        }
                     }
                 }
                 // 触控热区统一到 48dp（Material 无障碍最小Target），图标视觉尺寸不变；
@@ -869,4 +888,19 @@ private fun NavItems(navigator: Navigator) {
             )
         }
     }
+}
+
+/**
+ * 迷你条时间文案：与 [com.lingxu.music.ui.screens.player.PlayerViewModel.formatTime] 同一语义，
+ * 供底栏「当前时间 / 总时长」行使用。抽成顶层纯函数，避免 mini bar 依赖播放页 ViewModel 实例。
+ * - 负时间钳到 0；
+ * - 超过 1 小时用 H:MM:SS，否则 MM:SS（对齐原版 formatPlayTime 的 numFix 补零）。
+ */
+private fun formatMiniTime(ms: Long): String {
+    val totalSec = (ms / 1000).coerceAtLeast(0)
+    val hour = totalSec / 3600
+    val min = (totalSec % 3600) / 60
+    val sec = totalSec % 60
+    return if (hour > 0) "%d:%02d:%02d".format(hour, min, sec)
+    else "%02d:%02d".format(min, sec)
 }
