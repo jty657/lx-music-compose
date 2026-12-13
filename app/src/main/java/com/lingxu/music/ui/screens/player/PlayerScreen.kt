@@ -1297,12 +1297,31 @@ private fun LyricView(
                         Spacer(Modifier.size(8.dp))
                         // 点按热区对齐全站 Dimens.TouchTarget（48dp）：此前硬编码 44dp，
                         // 比无障碍最小热区小 4dp，与同页其它可点入口不一致。
+                        // 按压反馈：此前这是播放页唯一「按下只有系统方角涟漪、无缩放」的可点图标，
+                        // 与同页 PlayerIconButton/BackIconButton/mode chip 的统一手感不一致。补齐
+                        // indication=null + 轻微缩放（0.88，与图标按钮同档），只动 transform 不触发布局；
+                        // 减弱动效（reduceMotion）时退化为静帧，与全站降级约定一致。
+                        val jumpInteraction = remember { MutableInteractionSource() }
+                        val jumpPressed by jumpInteraction.collectIsPressedAsState()
+                        val jumpScale by animateFloatAsState(
+                            targetValue = if (jumpPressed && !reduceMotion) 0.88f else 1f,
+                            animationSpec = Motion.press(),
+                            label = "lyricJumpPress",
+                        )
                         Box(
                             Modifier
                                 .size(Dimens.TouchTarget)
+                                // 缩放置于 clip/background 之前：整圆（底色 + 图标）一起收缩，
+                                // 不被圆形裁剪；只动 transform，不触发重新测量布局。
+                                .graphicsLayer { scaleX = jumpScale; scaleY = jumpScale }
                                 .clip(CircleShape)
                                 .background(MiuixTheme.colorScheme.primary.copy(alpha = 0.14f))
-                                .clickable(role = Role.Button, onClickLabel = "跳转到该句歌词") {
+                                .clickable(
+                                    interactionSource = jumpInteraction,
+                                    indication = null,
+                                    role = Role.Button,
+                                    onClickLabel = "跳转到该句歌词",
+                                ) {
                                     // 与原版 handlePlayLine 一致：跳到该句并恢复自动跟随。
                                     followCurrent = true
                                     onSeek(lyricLines[lineIndex].timeMs)
