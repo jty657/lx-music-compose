@@ -1,3 +1,16 @@
+## 第一百四十九轮：歌单详情头部/音源安全警示入场淡入的减弱动效首帧闪烁修复（本次）
+
+> 对照第 148 轮确立的全站入场淡入正确范式（`mutableStateOf(reduceMotion)` + `LaunchedEffect`），移植版仍有 2 处遗漏初值恒为 `false`，减弱动效时首帧先透明/invisible 一帧再经 `tween(0)` 到位，可见闪烁。本轮改 2 个源码文件（各 1 行实质改动 + 注释），纯动效降级一致性修复，零新增依赖、未升级、未改锁文件。
+
+- **动效 / 可访问性**：`SongListDetailScreen.kt:358` 角标渐显 `appeared`、`SourceScreen.kt:224` 音源安全警示 `noteAppeared` 初值 `mutableStateOf(false)` → `mutableStateOf(reduceMotion)`。减弱动效时从组合第一帧即为终态（可见/alpha=1f），首帧无闪烁；正常动效下仍走原 `MotionBaseMs` / `MotionFastMs` 淡入。时长、缓动曲线、`graphicsLayer` 只动 alpha 不触发布局、`fadeIn` spec、读屏语义一律不变。
+- **UI / 深色模式 / 响应式 / 性能**：无任何视觉、布局、圆角、间距、配色、字体改动；无硬编码色；未触碰 `Motion.kt`、Glass 采样边界；减弱动效时少一次 `Animatable` 首帧发射，略省逐帧调度；零新增协程/网络/I/O/偏好键/依赖。
+- **功能差异对比结论**：以 v1.9.4 为基准复核全量设置键、歌曲菜单、音源导入使用与搜索链路、deeplink、迷你条与播放设置弹窗，前 148 轮已逐项对齐；本轮为动效降级一致性修复，功能层其余差异（`Glass.kt` 弹窗入场初值、sourceNameType 默认值 real vs alias、复制歌名格式、music/songlist deeplink、迷你条长按跳转定位、自动清理已播放列表/蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑）为内核/insets/重依赖/大范围重构或有意取舍，按默认策略跳过并记录。
+- **验证**：`scripts/selfcheck.py` 退出码 0（改动前/后/编译后）；本地 `assembleRelease`（JDK 20 + platform 37.0，`--offline`）`BUILD SUCCESSFUL in 2m 7s`（48 tasks，29 executed），`compileReleaseKotlin --rerun-tasks` `BUILD SUCCESSFUL in 32s`（6 tasks 全 executed），`error:` 计数 0，无新增警告（4 条历史遗留）。
+- **提交与推送**：源码 commit `fede2458ccbb6da1b7bd466a6535a877ffb17687` 已推送 master；`git ls-remote` 与 GitHub API 三校本地/远端 HEAD 一致；云端「Build APK」Run `49157737675`（head `fede245`）`status=completed` / `conclusion=success`；凭证未落盘。
+- **待确认**：真机系统「移除动画」下两处首帧无闪烁、正常淡入未回退、TalkBack 播报未实测（沙箱无 GUI）。
+
+---
+
 ## 第一百四十六轮：返回键无障碍 API 去废弃（invisibleToUser → hideFromAccessibility）（本次）
 
 > 对照 Compose 1.11.1 官方废弃提示（`compileReleaseKotlin` 每次产生 `BackIconButton.kt:81 'invisibleToUser()' is deprecated. Use 'hideFromAccessibility()' instead`）：移植版 `BackIconButton.kt` 在 `showBackBtn=false` 时用 `invisibleToUser()` 从无障碍树移除返回键节点，该 API 已废弃。本轮改 1 个源码文件（+5/-2，含出处注释），纯语义 API 平滑替换，零新增依赖、未升级、未改锁文件。

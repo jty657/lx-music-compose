@@ -1,3 +1,30 @@
+## 第一百四十九轮执行状态（歌单详情头部/音源安全警示入场淡入的减弱动效首帧闪烁修复）
+
+> 目标：对比上游 v1.9.4 与移植版，延续第 148 轮思路做一处低风险、可验证的动效降级一致性修复，保持现有功能与移植逻辑不被破坏。
+
+**核对来源（全站入场淡入初值范式 / 移植版现状）**：
+- 全站正确范式共 6 处：`SearchScreen.kt:444`（第148轮）、`PlayerScreen.kt:248/312`、`AppRoot.kt:542/566`、`EmptyHint.kt:50`，均为 `var shown by remember { mutableStateOf(reduceMotion) }` + `LaunchedEffect(Unit) { shown = true }`——减弱动效时初值即终态，首帧无闪烁。
+- 遗漏 2 处：`SongListDetailScreen.kt:358` `appeared`、`SourceScreen.kt:224` `noteAppeared` 初值均为 `mutableStateOf(false)`，虽 `animationSpec`/`enter` 已用 `tween(0)` 降级，但首帧仍为透明/invisible，减弱动效用户可见一帧闪烁。
+
+**问题清单（按风险排序）**：
+| # | 严重度 | 位置 | 问题 | 处理 |
+|---|---|---|---|---|
+| 1 | 中低（a11y/动效一致性） | `SongListDetailScreen.kt:358` | 歌单详情头部角标渐显减弱动效首帧闪烁 | ✅ 本轮初值改 `mutableStateOf(reduceMotion)` |
+| 2 | 中低（a11y/动效一致性） | `SourceScreen.kt:224` | 音源安全警示入场减弱动效首帧闪烁 | ✅ 本轮初值改 `mutableStateOf(reduceMotion)` |
+| 3 | 高（跳过） | 内核/insets/重依赖 | 蓝牙歌词、云同步、自动主题、逐字歌词、元数据写文件、明暗分设皮肤、首页横滑、sourceNameType 默认值、复制歌名格式、music/songlist deeplink、迷你条长按跳转 | 按默认策略跳过并记录 |
+
+**改动与假设**：
+- 改动：2 文件各 1 行实质改动（`mutableStateOf(false)` → `mutableStateOf(reduceMotion)`）+ 出处注释（+10/-2）；时长、缓动曲线、`graphicsLayer` 只动 alpha、`fadeIn` spec、读屏语义、组件结构一律不变。
+- 假设 1（视觉/交互）：无新视觉决策，对齐全站「静帧直达、无首帧闪烁」既有范式，属保守修复；减弱动效由 `LocalReduceMotion`（系统动画时长缩放=0）一次性求值。
+- 假设 2（依赖）：零新增/升级/锁文件变更。
+- 假设 3（重构）：无大范围重构，2 文件可回滚，不碰路由/状态/播放内核/音源协议/Glass 采样边界/偏好键。
+- 未采纳：`Glass.kt:270` 弹窗 `shown` 初值仍为 false——弹窗有独立 `animationsDisabled()` 门控与退出动画对称设计，机制不同，贸然改可能破坏入场/退出对称，单列后续评估。
+- 待确认：真机减弱动效下两处首帧无闪烁、正常淡入未回退、TalkBack 播报未实测（沙箱无 GUI）。
+
+**验证**：`scripts/selfcheck.py` 退出码 0（改动前/后/编译后）；本地 `assembleRelease --offline --no-daemon`（JDK 20 + platform 37.0）`BUILD SUCCESSFUL in 2m 7s`（48 tasks，29 executed），`compileReleaseKotlin --rerun-tasks` `BUILD SUCCESSFUL in 32s`（6 tasks 全 executed），`error:` 计数 0，无新增警告（4 条历史遗留）。源码 commit `fede2458ccbb6da1b7bd466a6535a877ffb17687`；远端 SHA、push 与云端构建结论见本地 `reports/round149/`（未入库）。云端「Build APK」Run `49157737675`（head `fede245`）`status=completed` / `conclusion=success`（job build success）。凭证已清理、未落盘。
+
+---
+
 ## 第一百四十六轮执行状态（返回键无障碍 API 去废弃）
 
 > 目标：对比上游 v1.9.4 与移植版，做一处低风险、可验证的可访问性去废弃，保持现有功能与移植逻辑不被破坏。
