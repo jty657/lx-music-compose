@@ -1,3 +1,16 @@
+## 第一百五十二轮：歌词定位跳转按钮补齐统一按压反馈（本次）
+
+> 据实执行上一轮「装饰性 Text 读屏语义审计」建议（全仓 12 处含符号 Text 均为有语义文案，除已修复的封面 ♪ 外无遗漏），随后定位播放页唯一残留裸 clickable 的图标按钮——showPlayLine「跳转到该句歌词」圆形按钮无按压缩放、未去系统方角涟漪，与同页图标按钮手感不一致。本轮改 1 个源码文件（+20/−1，含出处注释），纯交互动效一致性修复，零新增依赖、未升级、未改锁文件。
+
+- **UI / 动效**：`PlayerScreen.kt`（`LyricView`）定位跳转按钮新增 3 个局部状态（`jumpInteraction`/`jumpPressed`/`jumpScale`），`graphicsLayer` 做 0.88 缩放（与同页 `PlayerIconButton` 同档，置于 clip/background 之前使整圆底色+图标一起收缩，只动 transform 不触发布局），`clickable` 补 `interactionSource` 与 `indication=null`（去系统涟漪）；复用 `LyricView` 已有的 `reduceMotion` 参数，系统「移除动画」时退化为静帧。缩放幅度与缓动用项目现有 `Motion.press()` token，不新增魔法数字语义。
+- **可访问性 / 深色模式 / 响应式 / 性能**：`Role.Button` 与 `onClickLabel="跳转到该句歌词"` 原样保留，读屏语义不变；无硬编码颜色，沿用 `MiuixTheme.colorScheme.primary`，深浅色自动适配；仅局部按钮、不改布局结构，缩放不影响测量排版；`animateFloatAsState` 仅按压时变化、静止无逐帧调度，`LazyColumn` 滚动不重排。
+- **功能差异对比结论**：以 v1.9.4 为基准复核全量设置键（含 `list.isShowSource/isShowAlbumName/isShowInterval` 三键的设置开关与 6 处列表生效）、歌曲菜单、音源导入使用、搜索全链路、deeplink 8 动作、迷你条与播放设置弹窗，前 151 轮已逐项对齐，本轮无新增低风险功能缺口。其余高风险差异（蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/下载、`sourceNameType` 默认值 real vs alias、复制歌名格式、music/songlist deeplink、迷你条长按跳转定位）按默认策略跳过并记录。
+- **验证**：`python3 scripts/selfcheck.py` 退出码 0（改动后），括号平衡 `300/300`/`781/781`；本地 `compileReleaseKotlin --offline --no-daemon`（JDK 20 + Android SDK）`BUILD SUCCESSFUL in 47s`（6 tasks，1 executed），`error:` 计数 0，无新增警告。
+- **提交与推送**：源码 commit `efffa48b2472e381b9d767641170bce63230c37f` 已推送 master，`git ls-remote` 远端 SHA 一致；云端「Build APK」Run `49177871337`（head `efffa48`）由推送自动触发（静态自检 success，最终结论见 `reports/round152/`）；凭证未落盘。
+- **待确认**：真机按压缩放观感与回弹、系统「移除动画」下静帧仍可跳转、TalkBack 播报（沙箱无 GUI）。
+
+---
+
 ## 第一百五十一轮：清除封面占位音符读屏语义，消除逐张封面「♪」朗读（本次）
 
 > 据实核对源码发现历史报告描述与代码不符的 a11y 遗漏：`TrackCover.kt:243` 占位音符 `Text("♪")` 未清除语义，封面成功时 alpha=0 仍留组合树，TalkBack 对每张封面朗读「♪」；而图片本体已 `contentDescription=null`。本轮改 1 个源码文件（+8/−1，含出处注释），纯 a11y 语义收口，零新增依赖、未升级、未改锁文件。

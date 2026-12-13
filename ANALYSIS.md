@@ -1,3 +1,30 @@
+## 第一百五十二轮执行状态（歌词定位跳转按钮补齐统一按压反馈）
+
+> 目标：对比上游 v1.9.4 与移植版功能差异并据实执行上一轮「装饰性 Text 读屏语义审计」建议，随后补齐一处交互手感一致性缺口，保持现有功能与移植逻辑不被破坏。
+
+**核对来源（功能对比 / a11y 审计 / UI 手感）**：
+- 功能对比：上游 `defaultSetting.ts` 全量设置键、歌曲菜单、音源导入/使用、搜索全链路、deeplink、迷你条、播放设置弹窗逐项核对，前 151 轮已对齐；本轮复核 `list.isShowSource/isShowAlbumName/isShowInterval`，三键在设置页有开关、在 6 处列表副标题均生效，无新增低风险功能缺口。
+- a11y 审计（上轮建议项）：全仓 12 处含符号 `Text` 字面量均为有语义中文标点或状态文案（`✓ 使用中`），除第 151 轮已修复的封面 `♪` 外无同类遗漏。
+- UI 手感缺口：`PlayerScreen.kt` `LyricView` 的 showPlayLine 定位跳转圆形图标此前是播放页唯一裸 `clickable`（系统方角涟漪、无缩放），与同页 `PlayerIconButton`(0.88)/`mode chip`(0.94)/`BackIconButton`/`RetryHint` 的统一按压范式不一致。
+
+**问题清单（按风险排序）**：
+| # | 严重度 | 位置 | 问题 | 处理 |
+|---|---|---|---|---|
+| 1 | 低（交互一致性） | `PlayerScreen.kt` `LyricView` showPlayLine 跳转按钮 | 播放页唯一裸 clickable，无按压缩放/未去系统涟漪 | ✅ 补 interactionSource + 0.88 缩放 + indication=null + reduceMotion 静帧 |
+| 2 | 低（审美，非缺陷） | `LoadingHint.kt` LoadingDot | 减弱动效三点等亮静帧缺「进行中」暗示 | 跳过（有意降级） |
+| 3 | 高（高风险差异） | 内核/insets/重依赖 | 蓝牙歌词、云同步、自动主题、逐字歌词、元数据写文件、明暗分设皮肤、首页横滑、下载等 | 按默认策略跳过并记录 |
+
+**改动与假设**：
+- 改动：`PlayerScreen.kt` 1 文件 +20/−1（3 个局部状态 + graphicsLayer 缩放 + clickable 参数补齐 + 出处注释）。
+- 假设 1（视觉手感）：跳转按钮应与同页图标按钮手感一致（0.88 缩放），属据实补一致性，非新视觉决策。
+- 假设 2（依赖）：零新增依赖/升级/锁文件变更；符号（`MutableInteractionSource`/`collectIsPressedAsState`/`animateFloatAsState`/`Motion.press`）均来自已依赖 Compose 与项目现有 token。
+- 假设 3（重构）：无大范围重构，1 文件可回滚，不碰路由/状态/播放内核/音源协议/Glass 采样边界/歌词数据链路/偏好键；跳转逻辑 `followCurrent=true` + `onSeek` 逐字保留。
+- 待确认：真机按压缩放观感与回弹、减弱动效静帧仍可跳转、TalkBack 播报（沙箱无 GUI）。
+
+**验证**：selfcheck 退出码 0（改动后），括号平衡 `300/300`/`781/781`；本地 `compileReleaseKotlin --offline` BUILD SUCCESSFUL in 47s（6 tasks，1 executed），error 计数 0；源码 commit `efffa48` 已提交并推送 master，`git ls-remote` 远端 SHA 一致 `efffa48b2472e381b9d767641170bce63230c37f`；云端「Build APK」Run `49177871337`（head `efffa48`）由推送触发，静态自检 success、APK 构建进行中，最终结论见本地 `reports/round152/`（未入库）。
+
+---
+
 ## 第一百五十一轮执行状态（清除封面占位音符读屏语义）
 
 > 目标：对比上游 v1.9.4 与移植版，据实核对源码补齐一处历史报告描述与代码不符的 a11y 遗漏，保持现有功能与移植逻辑不被破坏。
