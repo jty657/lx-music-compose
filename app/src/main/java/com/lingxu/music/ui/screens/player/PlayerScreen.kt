@@ -490,7 +490,14 @@ fun PlayerScreen(viewModel: PlayerViewModel = viewModel()) {
                             valueRange = 0f..duration,
                             modifier = Modifier
                                 .weight(1f)
-                                .padding(horizontal = 8.dp),
+                                .padding(horizontal = 8.dp)
+                                // 读屏补齐（第159轮）：Miuix Slider 内部仅设置 progressBarRangeInfo
+                                // （播报百分比），setProgress 的 description 传 null，TalkBack 用户
+                                // 只听到「xx%」而不知道拖动的是播放进度。这里补内容描述，与 AppRoot
+                                // 迷你条进度线的 contentDescription = "播放进度" 范式一致。Slider 内部
+                                // 用普通 semantics（非 clearAndSet），本属性与进度语义合并共存，读屏
+                                // 仍播报百分比；纯语义标注，不改视觉/动效/布局/拖动 seek 逻辑与任何状态。
+                                .semantics { contentDescription = "播放进度" },
                         )
                         Text(
                             viewModel.formatTime(state.durationMs),
