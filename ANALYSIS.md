@@ -1,3 +1,23 @@
+## 第一百五十九轮执行状态（播放页主进度条补齐读屏语义）
+
+> 目标：对比上游 v1.9.4 与移植版功能差异（重点：音源导入/使用、搜索），在功能层已高度对齐的前提下，审计播放页交互控件的读屏语义，补齐一处与现有范式不一致的真实遗漏，保持现有功能与移植逻辑不被破坏。
+
+### 定位过程
+逐组件通读 `ui/components/` 与主要 screens，确认前 158 轮已将 a11y/动效/热区收口成熟（禁用态语义、按压反馈、入场首帧、48dp 热区、装饰元素语义、页面转场降级均已覆盖）。反编译 `miuix-ui.aar` 的 `SliderKt.slider$lambda$32$0` 字节码：Miuix Slider 内部仅 `setProgressBarRangeInfo`（播报百分比）且 `setProgress(description=null)`（字节码 `aconst_null`），用的是普通 `semantics{}` 而非 `clearAndSetSemantics`。因此 `PlayerScreen.kt:483-494` 主进度 Slider 的 TalkBack 只念「xx%」、不知对象，与 AppRoot 迷你条进度线 `contentDescription="播放进度"` 的既有范式不一致——真实、未修复、可低风险补齐。
+
+### 改动
+单文件 `PlayerScreen.kt`（+8/−1，含 6 行出处注释）：Slider modifier 链末尾补 `.semantics { contentDescription = "播放进度" }`，所需 import 已存在、零新增 import。内部普通 semantics 使本属性与进度语义合并共存（播报「播放进度，xx%」），未覆盖进度值。纯语义标注：不改视觉/动效/布局/拖动 seek/任何状态与业务逻辑，零新增依赖、未改 gradle/锁文件/`assets/`。
+
+### 验证与提交
+本地 HEAD 与 origin/master 一致（0/0）；selfcheck 0（改前/后），`git diff --check` 通过；本地 `compileReleaseKotlin --rerun-tasks` BUILD SUCCESSFUL in 1m 6s（error 0）、`assembleRelease` BUILD SUCCESSFUL in 1m（产物 19MB），本轮文件无新增警告。源码 commit `b595c851520c838b42c3fb908f0efd3357a92c9b`，三方 SHA 一致。云端首 Run `49417827612` 因 `org.jetbrains.kotlin.plugin.compose:2.4.21` 插件解析偶发失败（与本轮改动无关，早于读取 .kt）；重试 Run `49418158910`（head `b595c85`）conclusion=success 全绿。完整报告见 `reports/round159/`（未入库）。
+
+### 待确认 / 假设
+- 假设：Miuix Slider 普通 semantics 与外部 contentDescription 合并共存（据字节码确认非 clearAndSet），属范式对齐而非新视觉决策。
+- 待确认（沙箱无 GUI）：真机 TalkBack 播报「播放进度，xx%」、视觉与拖动 seek/减弱动效静帧未回退。
+- 下一轮候选：播放设置弹窗倍速/音量/歌词字号三个 Slider 同法补内容描述。
+
+---
+
 ## 第一百五十八轮执行状态（播放队列上移/下移按钮禁用态补齐读屏语义）
 
 > 目标：对比上游 v1.9.4 与移植版功能差异（重点：音源导入/使用、搜索），在功能层已高度对齐的前提下，延续第154轮「禁用态读屏语义」审计主线，补齐全仓唯一一处真实遗漏的禁用态读屏语义，保持现有功能与移植逻辑不被破坏。
