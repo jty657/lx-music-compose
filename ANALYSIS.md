@@ -1,3 +1,29 @@
+## 第一百五十三轮执行状态（评论配图占位框补齐统一按压反馈）
+
+> 目标：对比上游 v1.9.4 与移植版功能差异（重点：音源导入/使用、搜索），做一次全仓按压反馈一致性审计并补齐最后一处遗漏，保持现有功能与移植逻辑不被破坏。
+
+**核对来源（功能对比 / 按压反馈全仓审计）**：
+- 功能对比：上游基准 `lyswhut/lx-music-mobile` v1.9.4（`/workspace/lxmusic`，`package.json` version=1.9.4）。逐项复核全量设置键（`list.isShowSource/isShowAlbumName/isShowInterval` 三键的设置开关与 6 处列表副标题生效）、歌曲菜单、音源导入/使用（`showUpdateAlert` 弹窗第143轮已补）、搜索全链路（热搜/历史/联想/空态）、deeplink 8 动作、播放设置弹窗、迷你条时间显示——前 152 轮已对齐，本轮无新增低风险功能缺口。
+- 按压反馈审计：脚本扫描全部 48 处 `.clickable(`，检查参数窗口是否含 `interactionSource`。仅 2 处裸点击：`CommentPicture` 占位框（本轮修）、`PlayerScreen.kt:1439` 歌词文本行（点字跳进度，已叠加 alpha/scale/transformOrigin 动画，再加缩放冲突且逐行缩放破坏整体感，有意保留）。其余 46 处均已有统一反馈。
+
+**问题清单（按风险排序）**：
+| # | 严重度 | 位置 | 问题 | 处理 |
+|---|---|---|---|---|
+| 1 | 低（交互一致性） | `TrackCover.kt:305-315` `CommentPicture` 占位框 | 全站唯一「有 role/onClickLabel 却系统方角涟漪、按下无缩放」的可点元素 | ✅ 补 interactionSource + 0.98 卡片档缩放 + indication=null + reduceMotion 静帧 |
+| 2 | 有意保留 | `PlayerScreen.kt:1439` 歌词文本行 | 点字跳转已有高亮动画，再加缩放冲突 | 跳过 |
+| 3 | 高（高风险差异） | 内核/insets/重依赖 | 蓝牙歌词、云同步、自动主题、逐字歌词、元数据写文件、明暗分设皮肤、首页横滑、下载等 | 按默认策略跳过并记录 |
+
+**改动与假设**：
+- 改动：`TrackCover.kt` 1 文件 +19/−0（3 行 import + 3 局部状态 + graphicsLayer + clickable 参数 + 6 行出处注释）。
+- 假设 1（视觉手感）：占位框应与全站按钮同手感，0.98 保守卡片档，属据实补一致性而非新视觉决策。
+- 假设 2（依赖）：零新增/升级/锁文件变更；符号均来自已依赖 Compose 与项目 token（`Motion.press()`）。
+- 假设 3（重构）：无大范围重构，单文件可回滚（`git revert 61a04f0`），不碰路由/状态/播放内核/音源协议/Glass 采样边界/偏好键；`reveal=true` 加载逻辑逐字保留。
+- 待确认：真机按压缩放观感、TalkBack 播报 `onClickLabel`、减弱动效静帧仍可点（沙箱无 GUI）。
+
+**验证**：`selfcheck.py` 退出码 0（改动前/后）；首次 `compileReleaseKotlin` 因漏加 `collectIsPressedAsState`/`Motion` import 报 2 处未解析引用，补 import 后 `--rerun-tasks` BUILD SUCCESSFUL in 37s（6 tasks 全 executed，error 0）、`assembleRelease --offline` BUILD SUCCESSFUL in 51s（48 tasks、8 executed，error 0，产物 19MB），无新增警告；源码 commit `61a04f0` 已推送 master，`git ls-remote` 与 GitHub API 双校远端 HEAD 一致 `61a04f0516266b0153abc948c925f0880eca4479`；云端 Run `49182875426` 由推送触发（查询时 in_progress，最终以 Actions 页面为准）。凭证已清理、未落盘。
+
+---
+
 ## 第一百五十二轮执行状态（歌词定位跳转按钮补齐统一按压反馈）
 
 > 目标：对比上游 v1.9.4 与移植版功能差异并据实执行上一轮「装饰性 Text 读屏语义审计」建议，随后补齐一处交互手感一致性缺口，保持现有功能与移植逻辑不被破坏。

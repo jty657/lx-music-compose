@@ -1,3 +1,16 @@
+## 第一百五十三轮：评论配图占位框补齐统一按压反馈（本次）
+
+> 全仓按压反馈一致性审计（48 处 `.clickable`）后，补齐最后一处遗漏：`CommentPicture` 的「显示图片/重试」占位框此前是唯一「有 role/onClickLabel 却系统方角涟漪、按下无缩放」的可点元素。本轮改 1 个源码文件（+19/−0，含 import 与出处注释），纯交互手感一致性修复，零新增依赖、未升级、未改锁文件。
+
+- **UI / 动效**：`TrackCover.kt`（`CommentPicture`）占位框新增 3 个局部状态（`picInteraction`/`picPressed`/`picScale`），`graphicsLayer` 做 0.98 卡片档缩放（置于 `border`/`clip` 之前使整框含虚线边一起收缩，只动 transform 不触发布局），`clickable` 补 `interactionSource` 与 `indication=null`（去系统方角涟漪）；复用函数内已有 `reduceMotion` 在减弱动效时静帧降级。幅度与缓动用现有 `Motion.press()` token，不新增魔法数字语义。
+- **可访问性 / 深色模式 / 响应式 / 性能**：`role=Role.Button` 与 `onClickLabel`（显示/重试评论图片）原样保留，读屏语义不变；无硬编码颜色，沿用主题语义色，深浅色自动适配；仅局部占位框、不改布局结构；`animateFloatAsState` 仅按压时变化、静止无逐帧调度。
+- **功能差异对比结论**：以 v1.9.4 为基准逐项复核（重点音源导入/使用、搜索全链路），前 152 轮已对齐，本轮无新增低风险功能缺口。另一处裸点击 `PlayerScreen.kt:1439` 歌词文本行属点字跳转、已叠加高亮动画，有意保留。其余高风险差异（蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/下载、`sourceNameType` 默认值 real vs alias、复制歌名格式、music/songlist deeplink、迷你条长按跳转定位）按默认策略跳过并记录。
+- **验证**：`python3 scripts/selfcheck.py` 退出码 0（改动前/后）；首次编译因漏加 import 失败，补 `MutableInteractionSource`/`collectIsPressedAsState`/`Motion` 三个 import 后，`compileReleaseKotlin --rerun-tasks`（BUILD SUCCESSFUL in 37s，6 tasks fully executed，error 0）、`assembleRelease --offline`（BUILD SUCCESSFUL in 51s，48 tasks，error 0，产物 19MB），无新增警告（均为历史遗留）。
+- **提交与推送**：源码 commit `61a04f0516266b0153abc948c925f0880eca4479` 已推送 master，`git ls-remote` 与 GitHub API 双校远端 SHA 一致；云端「Build APK」Run `49182875426`（head `61a04f0`）由推送自动触发（查询时 in_progress，最终以 Actions 页面为准）。
+- **待确认**：真机按压缩放观感与回弹、TalkBack 播报 `onClickLabel`、减弱动效静帧仍可点（沙箱无 GUI）。
+
+---
+
 ## 第一百五十二轮：歌词定位跳转按钮补齐统一按压反馈（本次）
 
 > 据实执行上一轮「装饰性 Text 读屏语义审计」建议（全仓 12 处含符号 Text 均为有语义文案，除已修复的封面 ♪ 外无遗漏），随后定位播放页唯一残留裸 clickable 的图标按钮——showPlayLine「跳转到该句歌词」圆形按钮无按压缩放、未去系统方角涟漪，与同页图标按钮手感不一致。本轮改 1 个源码文件（+20/−1，含出处注释），纯交互动效一致性修复，零新增依赖、未升级、未改锁文件。
