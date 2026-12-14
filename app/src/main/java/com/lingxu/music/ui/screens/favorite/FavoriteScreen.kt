@@ -313,7 +313,8 @@ private fun FavoriteCard(
             MoreActionIcon(onClick = onAddToList)
             Box(
                 Modifier
-                    .size(48.dp)
+                    // 热区复用全站无障碍最小目标 token（原硬编码 48.dp），零视觉变化。
+                    .size(Dimens.TouchTarget)
                     .clickableNoIndication(onRemove),
                 contentAlignment = Alignment.Center,
             ) {

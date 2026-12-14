@@ -861,7 +861,8 @@ private fun MoreActionIcon(onClick: () -> Unit) {
     )
     Box(
         Modifier
-            .size(48.dp)
+            // 热区复用全站无障碍最小目标 token（原硬编码 48.dp），零视觉变化。
+            .size(Dimens.TouchTarget)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .clickable(
                 indication = null,
@@ -897,7 +898,8 @@ private fun FavoriteToggleIcon(isFavorite: Boolean, onClick: () -> Unit) {
     )
     Box(
         Modifier
-            .size(48.dp)
+            // 热区复用全站无障碍最小目标 token（原硬编码 48.dp），零视觉变化。
+            .size(Dimens.TouchTarget)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .clickable(
                 indication = null,
