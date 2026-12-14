@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -1362,9 +1363,15 @@ private fun LyricView(
                 shape = RoundedCornerShape(Dimens.CardCorner),
                 onClick = { followCurrent = true },
             ) {
+                // 热区对齐全站 Dimens.TouchTarget（48dp）：此前 content 仅 vertical=8dp 内边距，
+                // 实测高度约 33dp，低于无障碍最小热区，与紧邻的歌词跳转图标（第152轮已补至 48dp）
+                // 不一致。用 heightIn(min) 只抬内容最小高度——不改 GlassSurface 的点击/入场动效，
+                // 不触碰 backdrop 采样边界；视觉尺寸几乎不变（仅上下各多约 7dp 留白）。
                 Text(
                     "回到当前歌词",
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    modifier = Modifier
+                        .heightIn(min = Dimens.TouchTarget)
+                        .padding(horizontal = 16.dp),
                     color = MiuixTheme.colorScheme.primary,
                     fontSize = MiuixTheme.textStyles.body2.fontSize,
                 )
