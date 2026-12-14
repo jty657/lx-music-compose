@@ -36,6 +36,7 @@ import com.lingxu.music.core.model.MusicInfo
 import com.lingxu.music.ui.components.GlassSurface
 import com.lingxu.music.ui.components.ContentMaxWidth
 import com.lingxu.music.ui.components.EmptyHint
+import com.lingxu.music.ui.components.MoreActionIcon
 import com.lingxu.music.ui.components.searchListMusic
 import com.lingxu.music.ui.components.dialogOptionClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -304,6 +305,12 @@ private fun FavoriteCard(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            // 行尾独立「更多」按钮：对齐上游 Mylist/MusicList/ListItem.tsx 的 dots-vertical
+            // moreButton（与搜索页/歌单详情/榜单详情/我的列表同一入口语言）。此前收藏页歌曲
+            // 只能通过隐藏的长按手势打开操作菜单，读屏与新用户都难发现；这里复用共享
+            // MoreActionIcon 补一个单击直达入口，与长按共用同一个 onAddToList（打开统一菜单），
+            // 行为完全一致。48dp 热区/按压缩放/Role.Button/减弱动效静帧由共享组件统一承担。
+            MoreActionIcon(onClick = onAddToList)
             Box(
                 Modifier
                     .size(48.dp)
