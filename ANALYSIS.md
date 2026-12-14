@@ -1,3 +1,24 @@
+## 第一百五十七轮执行状态（全站图标按钮触控热区 token 收口）
+
+> 目标：对比上游 v1.9.4 与移植版功能差异（重点：音源导入/使用、搜索），在功能层已高度对齐的前提下，做 token 一致性审计，把散落的图标按钮硬编码热区收敛到既有语义 token，保持现有功能与移植逻辑不被破坏。
+
+### 差异与处理
+
+- **发现**：`Dimens.TouchTarget = 48.dp`（`ui/theme/Dimens.kt:51`）为全站无障碍最小热区 token，历史 `712838a`/`3085e6c` 已局部收口；审计 23 处 clickable 与全仓 `48.dp` 后确认仍有 8 处图标按钮热区硬编码 `48.dp`，与 token 脱节（未来调基准会漂移）。
+- **处理**：6 个文件 8 处 `.size(48.dp)` → `.size(Dimens.TouchTarget)`，两个共享组件补 `Dimens` import，每处附出处注释。值同为 48.dp，零视觉/行为变化。
+- **不纳入**：`PlayerScreen.kt:634/652` 渐隐遮罩高度（非热区）、`:1525` `max(size,48dp)` 比较逻辑，语义不同保持原样。
+
+### 假设与待确认
+
+- 假设全站图标按钮热区应统一到 token，与历史提交方向一致，属一致性收尾而非新视觉决策；沙箱无 GUI，真机视觉/触控预期与改动前一致（数值不变）。
+
+### 验证与提交
+
+- selfcheck 退出码 0（改前/后），`git diff --check` 无空白错误；`compileReleaseKotlin --rerun-tasks` BUILD SUCCESSFUL in 56s（error 0）；`assembleRelease` BUILD SUCCESSFUL in 51s（APK 19MB）。
+- 源码 commit `2d71b49` 已推送 master，远端 SHA 校验一致；云端 Build APK Run `49393135309` 已触发。
+
+---
+
 ## 第一百五十六轮执行状态（回到当前歌词浮层热区补齐至 48dp）
 
 > 目标：对比上游 v1.9.4 与移植版功能差异（重点：音源导入/使用、搜索），在功能层已高度对齐的前提下，定位一处 a11y 触控热区遗漏并低风险补齐，保持现有功能与移植逻辑不被破坏。

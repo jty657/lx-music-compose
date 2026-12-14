@@ -1,4 +1,15 @@
-## 第一百五十六轮：「回到当前歌词」浮层热区补齐至 48dp（本次）
+## 第一百五十七轮：全站图标按钮触控热区 token 收口（本次）
+
+> 对比上游 v1.9.4（重点音源导入/使用、搜索），功能层无新增低风险缺口；转做 token 一致性审计，发现 `Dimens.TouchTarget = 48.dp` 之外仍有 8 处图标按钮热区硬编码 `48.dp`。本轮改 6 个源码文件（+18/−8，含 2 行 import 与 8 行出处注释），全部统一到 token，值同为 48.dp，零视觉/行为变化。零新增依赖、未升级、未改锁文件。
+
+- **style(tokens)**：`AppRoot.kt`（MiniBarAction）、`components/BackIconButton.kt`、`components/MoreActionIcon.kt`、`SearchScreen.kt`（MoreActionIcon/FavoriteToggleIcon）、`FavoriteScreen.kt`、`MyListsScreen.kt`（两处）共 8 处 `.size(48.dp)` → `.size(Dimens.TouchTarget)`；后两个组件补 `Dimens` import。历史已有 `712838a`/`3085e6c` 局部收口，本轮补齐剩余图标按钮，达成全站一致。
+- **边界**：不改颜色/字号/圆角/阴影/字体/深色模式/响应式/组件结构/动效参数/ReduceMotion 降级，不触 backdrop、路由、状态管理、播放内核、音源协议、QuickJS、偏好键与业务逻辑。
+- **验证**：selfcheck 退出码 0（改前/后）；`compileReleaseKotlin --rerun-tasks` BUILD SUCCESSFUL in 56s（error 0）；`assembleRelease` BUILD SUCCESSFUL in 51s（APK 19MB），本轮文件无新增警告。
+- **提交**：源码 commit `2d71b49` 已推送 master，远端 SHA 校验一致；云端 Build APK Run `49393135309` 已触发。
+
+---
+
+## 第一百五十六轮：「回到当前歌词」浮层热区补齐至 48dp
 
 > 对比上游 v1.9.4（重点音源导入/使用、搜索），功能层无新增低风险缺口；转做触控热区审计，定位播放页 LyricView「回到当前歌词」浮层 content 仅 vertical=8dp 内边距（约 33dp 高），低于无障碍最小热区 48dp，与同页歌词跳转图标（第152轮已补 48dp）不一致。本轮改 1 个源码文件（+8/−1，含 1 行 import 与出处注释），纯 a11y 一致性补齐，零新增依赖、未升级、未改锁文件。
 
