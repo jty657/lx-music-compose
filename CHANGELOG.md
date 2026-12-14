@@ -5,7 +5,7 @@
 - **style(tokens)**：`AppRoot.kt`（MiniBarAction）、`components/BackIconButton.kt`、`components/MoreActionIcon.kt`、`SearchScreen.kt`（MoreActionIcon/FavoriteToggleIcon）、`FavoriteScreen.kt`、`MyListsScreen.kt`（两处）共 8 处 `.size(48.dp)` → `.size(Dimens.TouchTarget)`；后两个组件补 `Dimens` import。历史已有 `712838a`/`3085e6c` 局部收口，本轮补齐剩余图标按钮，达成全站一致。
 - **边界**：不改颜色/字号/圆角/阴影/字体/深色模式/响应式/组件结构/动效参数/ReduceMotion 降级，不触 backdrop、路由、状态管理、播放内核、音源协议、QuickJS、偏好键与业务逻辑。
 - **验证**：selfcheck 退出码 0（改前/后）；`compileReleaseKotlin --rerun-tasks` BUILD SUCCESSFUL in 56s（error 0）；`assembleRelease` BUILD SUCCESSFUL in 51s（APK 19MB），本轮文件无新增警告。
-- **提交**：源码 commit `2d71b49` 已推送 master，远端 SHA 校验一致；云端 Build APK Run `49393135309` 已触发。
+- **提交**：源码 commit `2d71b49` 已推送 master，远端 SHA 校验一致；云端 Build APK Run `49393135309`（head `2d71b49`）与 `49393408376`（head `b52b9dc`）均 conclusion=success。
 
 ---
 

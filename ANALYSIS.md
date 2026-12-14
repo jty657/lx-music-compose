@@ -15,7 +15,7 @@
 ### 验证与提交
 
 - selfcheck 退出码 0（改前/后），`git diff --check` 无空白错误；`compileReleaseKotlin --rerun-tasks` BUILD SUCCESSFUL in 56s（error 0）；`assembleRelease` BUILD SUCCESSFUL in 51s（APK 19MB）。
-- 源码 commit `2d71b49` 已推送 master，远端 SHA 校验一致；云端 Build APK Run `49393135309` 已触发。
+- 源码 commit `2d71b49` 已推送 master，远端 SHA 校验一致；云端 Build APK Run `49393135309`（head `2d71b49`）与 `49393408376`（head `b52b9dc`）均 conclusion=success。
 
 ---
 
