@@ -1,3 +1,26 @@
+## 第一百五十五轮执行状态（收藏页补齐独立更多操作入口）
+
+> 目标：对比上游 v1.9.4 与移植版功能差异（重点：音源导入/使用、搜索），在功能层已高度对齐的前提下，定位一条真实的列表交互入口差异并低风险补齐，保持现有功能与移植逻辑不被破坏。
+
+### 差异与处理
+- 音源导入（在线/文件/剪贴板/导出/删除二次确认/上限/失败就地重试）、音源使用（切换/初始化状态/删当前回退）、搜索（热搜/历史/联想/类型/音源chip/换源重搜/算法/加载更多/下拉刷新/空态）逐项核对无新增低风险缺口。
+- 列表入口覆盖审计：搜索页/歌单详情/榜单详情/我的列表均有独立行尾「更多」按钮（前序轮次补齐）；唯 `ui/screens/favorite/FavoriteScreen.kt` 的 `FavoriteCard` 行尾只有「移除」，打开 `SongActionMenu` 仅靠隐藏长按。上游 `Mylist/MusicList/ListItem.tsx:33,76-81` 明确有 dots-vertical moreButton。
+- 处理：`FavoriteCard` 行尾新增 `MoreActionIcon(onClick = onAddToList)`（1 行 import + 1 行代码 + 6 行出处注释），复用共享组件；与长按共用 `{ actionTarget = music }`，行为一致。
+- 有意保留：`PlayQueueScreen` 行尾已有上移/下移/删除三个 48dp 按钮，再加会把行尾挤到 4 个目标，收益低于风险，不动。
+
+### 未触碰 / 风险
+- 纯增量入口补齐：不改颜色/字号/间距/圆角/阴影/字体/深色模式/响应式/组件结构，不改动效（共享组件既有按压与降级原样复用），不改路由/状态管理/播放内核/音源协议/Glass 采样边界/业务逻辑/偏好键。
+- 零新增依赖、未升级、未改锁文件、未改 `assets/`；单文件 +7/−0，可 `git revert` 回滚。
+
+### 验证
+- `python3 scripts/selfcheck.py` 退出码 0（改动前/后），`git diff --check` 通过。
+- `compileReleaseKotlin --offline --rerun-tasks` BUILD SUCCESSFUL in 1m 11s（6 tasks 全 executed，error 0）；`assembleRelease --offline` BUILD SUCCESSFUL in 1m（48 tasks、8 executed，error 0，APK 19MB），无新增警告。
+
+### 假设与待确认
+- 假设：收藏页应与其它在线/本地列表一致提供独立更多入口（据上游 ListItem 与项目逐页补齐路线，属一致性补齐而非新视觉决策）。
+- 待确认（沙箱无 GUI）：真机点按新按钮弹出菜单的定位/滚动、读播文案、与长按一致性。
+- 高风险差异按默认策略继续跳过（见 `reports/round155/07_recommendations.md`）。
+
 ## 第一百五十四轮执行状态（禁用态菜单项补齐读屏按钮语义）
 
 > 目标：对比上游 v1.9.4 与移植版功能差异（重点：音源导入/使用、搜索），审计前序 clickable 扫描的盲区——条件式 clickable 的**禁用态**读屏语义，保持现有功能与移植逻辑不被破坏。

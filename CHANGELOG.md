@@ -1,3 +1,16 @@
+## 第一百五十五轮：收藏页补齐独立更多操作入口（本次）
+
+> 对比上游 v1.9.4（重点音源导入/使用、搜索），功能层无新增低风险缺口；回到列表交互入口一致性，发现收藏页行尾缺独立更多按钮（其余在线/本地列表前序已补齐）。本轮改 1 个源码文件（+7/−0），复用共享 MoreActionIcon，零新增依赖、未升级、未改锁文件。
+
+- **功能 / 可发现性**：`FavoriteScreen.FavoriteCard` 行尾在「移除」前新增 `MoreActionIcon(onClick = onAddToList)`，对齐上游 `Mylist/MusicList/ListItem.tsx` 的 dots-vertical 与搜索页/歌单详情/榜单详情/我的列表的入口语言；此前收藏页只能靠隐藏长按打开歌曲菜单，读屏与新用户难发现。按钮与长按共用同一回调，点按结果一致。
+- **UI / 动效 / 深色模式 / 响应式 / 性能 / a11y**：形态/tint 由共享组件决定、无硬编码颜色、深浅色自适应；按压缩放 0.85 只动 transform、reduceMotion 静帧；48dp 命中区与「移除」并列，文本列 weight 收缩 + 单行省略兜底；共享组件自带 Role.Button +「更多操作」读屏；仅局部状态、无逐帧/IO 开销。
+- **功能差异对比结论**：以 v1.9.4 为基准逐项复核（重点音源导入/使用、搜索全链路），前 154 轮已对齐，本轮仅补列表入口一致性一项。其余高风险差异（蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/下载、`sourceNameType` 默认值 real vs alias、复制歌名格式、music/songlist deeplink、迷你条长按跳转定位）按默认策略跳过并记录；播放队列行尾已满有意不加第四个。
+- **验证**：`python3 scripts/selfcheck.py` 退出码 0（改动前/后），`git diff --check` 通过；`compileReleaseKotlin --rerun-tasks` `BUILD SUCCESSFUL in 1m 11s`（6 tasks 全 executed，error 0）、`assembleRelease --offline` `BUILD SUCCESSFUL in 1m`（48 tasks、error 0，产物 19MB），本轮文件无新增警告。
+- **提交与推送**：源码 commit 与文档 commit 推送 master，SHA / 远端校验 / 云端「Build APK」触发结果见本地 `reports/round155/`（未入库）；凭证未落盘。
+- **待确认**：真机点按新按钮弹出菜单的定位/滚动、TalkBack 播报、与长按一致性（沙箱无 GUI）。
+
+---
+
 ## 第一百五十四轮：禁用态菜单项补齐读屏按钮语义（本次）
 
 > 审计前序 clickable 扫描盲区——条件式 clickable 的禁用态。全仓唯一一处 `then(if (enabled) clickable else Modifier)`（`SongActionMenu.MenuRow`）禁用态无语义，TalkBack 当普通文本，补 `Role.Button` + `Disabled` 语义。本轮改 1 个源码文件（+23/−1，含 import 与注释），纯 a11y 语义补齐，零新增依赖、未升级、未改锁文件。
