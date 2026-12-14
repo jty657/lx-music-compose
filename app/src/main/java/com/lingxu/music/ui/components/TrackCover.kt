@@ -7,6 +7,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lingxu.music.core.request.HttpClient
 import com.lingxu.music.ui.theme.Dimens
+import com.lingxu.music.ui.theme.Motion
 import com.lingxu.music.ui.theme.MotionIconFadeMs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -303,13 +306,29 @@ fun CommentPicture(
     ) {
         // 占位层：未点击、或已点击但仍加载中/失败时显示，虚线框 + 文案。
         if (image == null || !reveal) {
+            // 按压反馈：这是全站最后一处「有 role/onClickLabel、却仍是系统方角涟漪 + 按下无缩放」
+            // 的可点占位框（见第 153 轮全仓审计，另一处 PlayerScreen 歌词行属点字跳转有意保留）。
+            // 补齐与 TextActionButton / PlayerIconButton / 评论刷新键一致的
+            // indication=null + 按压缩放 + reduceMotion 静帧手感。幅度取卡片档 0.98（保守），
+            // graphicsLayer 置于 border/clip 之前使整框（含虚线边）一起收缩，只动 transform
+            // 不触发布局；复用本函数已有的 reduceMotion，减弱动效时退化为静帧。
+            val picInteraction = remember { MutableInteractionSource() }
+            val picPressed by picInteraction.collectIsPressedAsState()
+            val picScale by androidx.compose.animation.core.animateFloatAsState(
+                targetValue = if (picPressed && !reduceMotion) 0.98f else 1f,
+                animationSpec = Motion.press(),
+                label = "commentPicturePress",
+            )
             Box(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = 72.dp)
+                    .graphicsLayer { scaleX = picScale; scaleY = picScale }
                     .border(Dimens.Hairline, MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.5f), shape)
                     .clip(shape)
                     .clickable(
+                        interactionSource = picInteraction,
+                        indication = null,
                         role = Role.Button,
                         onClickLabel = if (reveal) "重试加载评论图片" else "显示评论图片",
                     ) { reveal = true },
