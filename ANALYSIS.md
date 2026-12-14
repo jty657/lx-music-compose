@@ -1,3 +1,25 @@
+## 第一百五十六轮执行状态（回到当前歌词浮层热区补齐至 48dp）
+
+> 目标：对比上游 v1.9.4 与移植版功能差异（重点：音源导入/使用、搜索），在功能层已高度对齐的前提下，定位一处 a11y 触控热区遗漏并低风险补齐，保持现有功能与移植逻辑不被破坏。
+
+### 差异与处理
+- 音源导入（在线/文件/剪贴板/导出/删除二次确认/上限/失败就地重试/提交收键盘）、音源使用（切换/初始化状态/删当前回退/更新提示弹窗）、搜索（热搜/历史/联想/类型/音源chip/换源重搜/算法/加载更多/到底提示/下拉刷新/空态/音质角标）逐项核对无新增低风险缺口；全量设置键、歌曲菜单、deeplink、迷你条等前 155 轮已对齐。
+- 触控热区审计发现遗漏：`ui/screens/player/PlayerScreen.kt`（`LyricView` 的 `AnimatedVisibility` → `GlassSurface` → `Text("回到当前歌词")`）content 仅 `padding(vertical=8dp)`，实测高度约 33dp，低于无障碍最小热区 48dp；同页紧邻的歌词跳转图标已在第152轮补至 48dp，唯此浮层遗漏。
+- 处理：`Text` 的 modifier 由 `padding(horizontal=16, vertical=8)` 改为 `heightIn(min=Dimens.TouchTarget)` + `padding(horizontal=16)`（复用既有 48dp token，1 行 import + 内容调整 + 出处注释）。`GlassSurface` 的 role/shape/onClick 与入场/退场动效参数逐字保留。
+
+### 未触碰 / 风险
+- 不改动效参数（入场 180ms/退场 120ms、LocalReduceMotion 静帧降级原样）、不改颜色/字号/圆角/字体/深色模式/响应式/组件结构、不触 backdrop 采样边界、不改路由/状态管理/播放内核/音源协议/QuickJS/偏好键/业务逻辑。
+- 零新增依赖、未升级、未改 build.gradle.kts/锁文件/assets；单文件 +8/−1，可 git revert 回滚。
+
+### 验证
+- `python3 scripts/selfcheck.py` 退出码 0（改动前/后），`git diff --check` 通过。
+- `compileReleaseKotlin --offline --rerun-tasks` BUILD SUCCESSFUL in 1m 5s（6 tasks 全 executed，error 0）；`assembleRelease --offline` BUILD SUCCESSFUL in 57s（48 tasks，28 executed，error 0，APK 19MB）。警告均为历史遗留，本轮文件无新增警告。
+
+### 假设与待确认
+- 假设：浮层按钮应与同页歌词跳转图标及全站 48dp 热区语言一致（据前序系统性热区收口路线，属一致性补齐而非新视觉决策）。
+- 待确认（沙箱无 GUI）：真机 TalkBack 下该浮层播报与命中区、系统「移除动画」下仍可点、视觉高度变化可接受。
+- 高风险差异按默认策略继续跳过（见 `reports/round156/02_issues.md`）。
+
 ## 第一百五十五轮执行状态（收藏页补齐独立更多操作入口）
 
 > 目标：对比上游 v1.9.4 与移植版功能差异（重点：音源导入/使用、搜索），在功能层已高度对齐的前提下，定位一条真实的列表交互入口差异并低风险补齐，保持现有功能与移植逻辑不被破坏。

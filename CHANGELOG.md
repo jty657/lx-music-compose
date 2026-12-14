@@ -1,3 +1,16 @@
+## 第一百五十六轮：「回到当前歌词」浮层热区补齐至 48dp（本次）
+
+> 对比上游 v1.9.4（重点音源导入/使用、搜索），功能层无新增低风险缺口；转做触控热区审计，定位播放页 LyricView「回到当前歌词」浮层 content 仅 vertical=8dp 内边距（约 33dp 高），低于无障碍最小热区 48dp，与同页歌词跳转图标（第152轮已补 48dp）不一致。本轮改 1 个源码文件（+8/−1，含 1 行 import 与出处注释），纯 a11y 一致性补齐，零新增依赖、未升级、未改锁文件。
+
+- **可访问性**：`Text("回到当前歌词")` 的 modifier 由 `padding(horizontal=16, vertical=8)` 改为 `heightIn(min=Dimens.TouchTarget)` + `padding(horizontal=16)`，热区从约 33dp 抬至 ≥48dp，复用既有 token；role=Role.Button 与读屏语义不变，命中更容易。
+- **UI / 动效 / 深色模式 / 响应式 / 性能**：视觉仅上下各多约 7dp 留白，圆角/主题色/字号不变；不改入场（180ms）/退场（120ms）与 LocalReduceMotion 静帧降级；无硬编码颜色、深浅色自适应；heightIn 是一次布局约束、无逐帧开销；不触 backdrop 采样边界。
+- **功能差异对比结论**：以 v1.9.4 为基准逐项复核（重点音源导入/使用、搜索全链路），前 155 轮已对齐，本轮无新增低风险功能缺口。其余高风险差异（蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/下载/自动清理已播放列表、`sourceNameType` 默认值 real vs alias、复制歌名格式、music/songlist deeplink、迷你条长按跳转定位）按默认策略跳过并记录。
+- **验证**：`python3 scripts/selfcheck.py` 退出码 0（改动前/后），`git diff --check` 通过；`compileReleaseKotlin --offline --rerun-tasks` `BUILD SUCCESSFUL in 1m 5s`（6 tasks 全 executed，error 0）、`assembleRelease --offline` `BUILD SUCCESSFUL in 57s`（48 tasks、28 executed，error 0，产物 19MB），本轮文件无新增警告。
+- **提交与推送**：源码 commit 与文档 commit 推送 master，SHA / 远端校验 / 云端「Build APK」触发结果见本地 `reports/round156/`（未入库）；凭证未落盘。
+- **待确认**：真机 TalkBack 播报与命中区、系统「移除动画」下仍可点、视觉高度变化可接受（沙箱无 GUI）。
+
+---
+
 ## 第一百五十五轮：收藏页补齐独立更多操作入口（本次）
 
 > 对比上游 v1.9.4（重点音源导入/使用、搜索），功能层无新增低风险缺口；回到列表交互入口一致性，发现收藏页行尾缺独立更多按钮（其余在线/本地列表前序已补齐）。本轮改 1 个源码文件（+7/−0），复用共享 MoreActionIcon，零新增依赖、未升级、未改锁文件。
