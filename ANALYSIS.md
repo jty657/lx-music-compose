@@ -1,3 +1,25 @@
+## 第一百五十四轮执行状态（禁用态菜单项补齐读屏按钮语义）
+
+> 目标：对比上游 v1.9.4 与移植版功能差异（重点：音源导入/使用、搜索），审计前序 clickable 扫描的盲区——条件式 clickable 的**禁用态**读屏语义，保持现有功能与移植逻辑不被破坏。
+
+### 差异与处理
+- 全仓 23 处 `.clickable(` 的 Role/indication/interactionSource 已在前序轮次全部收口；唯一裸点击 `PlayerScreen.kt:1439`（歌词点字跳转）因叠加高亮动画而有意保留。但 `then(if (enabled) clickable else Modifier)` 这类**禁用态**不走 clickable，前序审计未覆盖。
+- 全仓唯一此类位置：`ui/components/SongActionMenu.kt:591`（`MenuRow`）。禁用态走 `else Modifier`，整行无 Role、无 disabled 语义，TalkBack 当普通文本处理；与启用态（带 `Role.Button`）及 `FilterChip` 禁用态保留 `Role.Tab`+selected 的全站语言不一致。
+- 受影响条目：歌曲操作菜单的「清除链接缓存」（无缓存置灰）、「不喜欢这首歌」（已不喜欢置灰）。上游 `Menu.tsx:134-138` 用 `opacity:0.4` 不可点 `View`，移植版置灰+移除 clickable 行为一致，仅缺读屏语义。
+- 处理：禁用分支补 `Modifier.semantics { role = Role.Button; set(SemanticsProperties.Disabled, Unit) }`。
+
+### 未触碰 / 风险
+- 纯语义树补齐：不改颜色（置灰仍由 `contentColor` 的 `animateColorAsState` 承担）、字号、间距、圆角、阴影、字体、深色模式、响应式、组件结构；不改动效与 reduceMotion 降级；不改路由/状态管理/播放内核/音源协议/Glass 采样边界/业务逻辑/偏好键。
+- 首次编译因 `disabled = true` 被依赖同名函数 `disabled()` 劫持报 2 处错误，改用底层 `set(SemanticsProperties.Disabled, Unit)` 后通过；属符号歧义，非逻辑问题。
+- 零新增依赖、未升级、未改锁文件、未改 `assets/`；单文件 +23/−1，可 `git revert` 回滚。
+
+### 假设与待确认
+- 假设：禁用态菜单项应与启用态一样具备按钮角色（据项目既有 FilterChip/BackIconButton 语义收口模式，属一致性补齐而非新视觉决策）。
+- 待确认（沙箱无 GUI）：真机 TalkBack 对禁用项的播报文案、启用态播报未回退、点按禁用项仍无操作。
+- 高风险差异按默认策略继续跳过（见 `reports/round154/07_recommendations.md`）。
+
+---
+
 ## 第一百五十三轮执行状态（评论配图占位框补齐统一按压反馈）
 
 > 目标：对比上游 v1.9.4 与移植版功能差异（重点：音源导入/使用、搜索），做一次全仓按压反馈一致性审计并补齐最后一处遗漏，保持现有功能与移植逻辑不被破坏。

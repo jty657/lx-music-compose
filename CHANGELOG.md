@@ -1,4 +1,17 @@
-## 第一百五十三轮：评论配图占位框补齐统一按压反馈（本次）
+## 第一百五十四轮：禁用态菜单项补齐读屏按钮语义（本次）
+
+> 审计前序 clickable 扫描盲区——条件式 clickable 的禁用态。全仓唯一一处 `then(if (enabled) clickable else Modifier)`（`SongActionMenu.MenuRow`）禁用态无语义，TalkBack 当普通文本，补 `Role.Button` + `Disabled` 语义。本轮改 1 个源码文件（+23/−1，含 import 与注释），纯 a11y 语义补齐，零新增依赖、未升级、未改锁文件。
+
+- **可访问性**：`MenuRow(enabled=false)` 从无语义节点变为「Role.Button + Disabled」节点，TalkBack 可播报「按钮，已禁用」，覆盖「清除链接缓存」（无缓存）、「不喜欢这首歌」（已不喜欢）两处置灰项；用底层 `set(SemanticsProperties.Disabled, Unit)` 避开依赖同名函数 `disabled()` 的符号歧义。
+- **UI / 动效 / 深色模式 / 响应式 / 性能**：零视觉改动，置灰仍由 `contentColor`（`animateColorAsState`）承担，颜色/字号/间距/圆角/阴影/字体/深浅色/响应式一律不变；不新增动画，reduceMotion 降级原样保留；`semantics{}` 为组合期标记、无逐帧开销。
+- **功能差异对比结论**：以 v1.9.4 为基准复核（重点音源导入/使用、搜索全链路），前 153 轮已对齐，本轮无新增低风险功能缺口。其余高风险差异（蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/下载、`sourceNameType` 默认值 real vs alias、复制歌名格式、music/songlist deeplink、迷你条长按跳转定位）按默认策略跳过并记录。
+- **验证**：`python3 scripts/selfcheck.py` 退出码 0（改动前/后）；首次编译因 `disabled` 符号歧义失败，改用底层 key 后 `compileReleaseKotlin --rerun-tasks` `BUILD SUCCESSFUL in 33s`（6 tasks 全 executed，error 0）、`assembleRelease --offline` `BUILD SUCCESSFUL in 52s`（48 tasks、error 0，产物 19MB），本轮文件无新增警告。
+- **提交与推送**：源码 commit 与文档 commit 推送 master，SHA / 远端校验 / 云端「Build APK」触发结果见本地 `reports/round154/`（未入库）；凭证未落盘。
+- **待确认**：真机 TalkBack 对禁用项播报文案、启用态播报未回退、点按禁用项仍无操作（沙箱无 GUI）。
+
+---
+
+## 第一百五十三轮：评论配图占位框补齐统一按压反馈
 
 > 全仓按压反馈一致性审计（48 处 `.clickable`）后，补齐最后一处遗漏：`CommentPicture` 的「显示图片/重试」占位框此前是唯一「有 role/onClickLabel 却系统方角涟漪、按下无缩放」的可点元素。本轮改 1 个源码文件（+19/−0，含 import 与出处注释），纯交互手感一致性修复，零新增依赖、未升级、未改锁文件。
 
