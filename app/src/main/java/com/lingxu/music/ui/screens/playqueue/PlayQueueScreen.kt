@@ -8,6 +8,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -474,6 +477,17 @@ private fun Modifier.queueActionClickable(enabled: Boolean = true, onClick: () -
             interactionSource = interactionSource,
             role = Role.Button,
             onClick = onClick,
+        )
+        // 禁用态（队列首项「上移」/末项「下移」）补读屏语义：Modifier.clickable(enabled=false)
+        // 会把整个 clickable 语义节点连同 Role.Button 一起移除，TalkBack 将按钮当普通图像，
+        // 用户不知道它为何点不动。与 SongActionMenu.MenuRow 禁用态一致补 Role.Button + Disabled，
+        // 播报「按钮，已禁用」。用底层 key 设置，避开 `disabled` 同名扩展函数的符号歧义；
+        // 只加语义、不改视觉/点击/热区/动效，启用态走上面的 clickable 语义不变。
+        .then(
+            if (enabled) Modifier else Modifier.semantics {
+                role = Role.Button
+                set(SemanticsProperties.Disabled, Unit)
+            },
         )
 }
 
