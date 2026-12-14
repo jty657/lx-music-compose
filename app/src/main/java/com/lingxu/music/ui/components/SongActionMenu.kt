@@ -29,6 +29,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lingxu.music.LxApp
@@ -565,6 +569,12 @@ private fun MenuDivider() {
  *
  * 用 [dialogOptionClickable] 与其他弹窗选项共享手感（按压缩放、无方角涟漪、Role.Button、
  * 减弱动效静帧），热区整行 48dp 以上，符合无障碍最小点击区。
+ *
+ * 禁用态（如「清除链接缓存」无缓存、「不喜欢这首歌」已不喜欢）此前走 `else Modifier`，
+ * 整行既无 clickable 也无任何语义，TalkBack 只把它当普通文本，既不播报「按钮」也无法
+ * 得知「当前不可用」——与 [FilterChip] 禁用态保留 Role.Tab + selected 的全站语言不一致。
+ * 本轮给禁用分支补 `Role.Button` + `disabled` 语义：读屏能识别这是按钮并播报「已禁用」，
+ * 视觉（置灰由 contentColor 承担）、点击行为（禁用态本就不响应）、热区一律不变；纯语义。
  */
 @Composable
 private fun MenuRow(
@@ -588,7 +598,19 @@ private fun MenuRow(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .then(if (enabled) Modifier.dialogOptionClickable(onClick) else Modifier)
+            // 禁用态补按钮语义：与启用态（dialogOptionClickable 已带 Role.Button）一致，
+            // TalkBack 能播报「按钮，已禁用」而非把它当普通文本。只加语义，不改视觉/点击/热区。
+            .then(
+                if (enabled) {
+                    Modifier.dialogOptionClickable(onClick)
+                } else {
+                    Modifier.semantics {
+                        role = Role.Button
+                        // 用底层 key 设置，避免 `disabled` 扩展属性名与本仓/依赖同名函数歧义
+                        set(SemanticsProperties.Disabled, Unit)
+                    }
+                },
+            )
             .padding(vertical = 12.dp, horizontal = 4.dp),
     ) {
         Icon(icon, contentDescription = null, tint = contentColor, modifier = Modifier.size(22.dp))
