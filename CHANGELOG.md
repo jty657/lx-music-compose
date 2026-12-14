@@ -1,3 +1,16 @@
+## 第一百五十八轮：播放队列上移/下移按钮禁用态补齐读屏语义（本次）
+
+> 延续第154轮「禁用态读屏语义」审计主线，全仓复核条件式 `clickable(enabled=...)` 的 Disabled 语义覆盖：Miuix Button 自带语义、FilterChip 的 enabled 分支为死代码、BackIconButton 关闭时有意 hideFromAccessibility，均已覆盖；唯一真实遗漏是 `PlayQueueScreen.queueActionClickable`——队列首项「上移」/末项「下移」禁用时走 `clickable(enabled=false)`，Compose 会连同 Role.Button 一起移除整个语义节点，TalkBack 当普通图像。本轮改 1 个源码文件（+14/−0，含 3 行 import 与出处注释），禁用分支补 `Role.Button` + `SemanticsProperties.Disabled`，播报「按钮，已禁用」，与 SongActionMenu.MenuRow 禁用态语言一致。零新增依赖、未升级、未改锁文件。
+
+- **可访问性**：`queueActionClickable(enabled=false)` 追加 `.semantics { role = Role.Button; set(SemanticsProperties.Disabled, Unit) }`，用底层 key 避开 `disabled()` 同名函数歧义；启用态仍走原 `clickable(role=Role.Button)`，两条路径语义对称；内层 Icon 的 contentDescription（上移/下移/移除）原样保留。
+- **UI / 动效 / 深色模式 / 响应式 / 性能**：零视觉改动，无颜色/字号/间距/圆角/阴影/字体变化、无硬编码色；按压缩放 0.85（`Motion.press`，只动 transform）、`LocalReduceMotion` 静帧降级、48dp 热区全部原样；`.semantics{}` 为组合期标记、无逐帧/协程/IO 开销。
+- **功能差异对比结论**：以 v1.9.4 为基准复核（重点音源导入/使用、搜索全链路），前 157 轮已对齐；上游 v1.9.2~1.9.4 修复项（默认禁用音频卸载、歌词时间标签解析、kg 歌单加载）移植版均已对齐，本轮无新增低风险功能缺口。其余高风险差异（蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/下载、`sourceNameType` 默认值 real vs alias、复制歌名格式、music/songlist deeplink、迷你条长按跳转定位）按默认策略跳过并记录。
+- **验证**：`python3 scripts/selfcheck.py` 退出码 0（改动前/rebase 后/改动后）；`git diff --check` 通过；首次编译因漏加 `semantics.role` import 报 `Unresolved reference 'role'`，补 import 后 `compileReleaseKotlin --rerun-tasks` `BUILD SUCCESSFUL in 31s`（6 tasks 全 executed，error 0）、`assembleRelease --offline` `BUILD SUCCESSFUL in 50s`（产物 19MB），无新增警告。会话开始本地 HEAD `11e99bf` 落后远端 2 轮，已 stash → rebase 到 `f31161f`（第157轮）→ pop，rebase 干净无冲突。
+- **提交与推送**：源码 commit `286d68f6ffedd0e78592bb9b0d1e7a3eed50cacc`；文档 commit 与推送结果、SHA 校验、云端构建触发见本地 `reports/round156/`（未入库）；凭证未落盘。
+- **待确认**：真机 TalkBack 对首项「上移」/末项「下移」聚焦时播报「按钮，已禁用」、启用态播报未回退、点按禁用项仍无操作（沙箱无 GUI）。
+
+---
+
 ## 第一百五十七轮：全站图标按钮触控热区 token 收口（本次）
 
 > 对比上游 v1.9.4（重点音源导入/使用、搜索），功能层无新增低风险缺口；转做 token 一致性审计，发现 `Dimens.TouchTarget = 48.dp` 之外仍有 8 处图标按钮热区硬编码 `48.dp`。本轮改 6 个源码文件（+18/−8，含 2 行 import 与 8 行出处注释），全部统一到 token，值同为 48.dp，零视觉/行为变化。零新增依赖、未升级、未改锁文件。

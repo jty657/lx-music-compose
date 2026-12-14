@@ -1,3 +1,22 @@
+## 第一百五十八轮执行状态（播放队列上移/下移按钮禁用态补齐读屏语义）
+
+> 目标：对比上游 v1.9.4 与移植版功能差异（重点：音源导入/使用、搜索），在功能层已高度对齐的前提下，延续第154轮「禁用态读屏语义」审计主线，补齐全仓唯一一处真实遗漏的禁用态读屏语义，保持现有功能与移植逻辑不被破坏。
+
+### 定位过程
+全仓复核 `clickable(enabled=...)` 与 `SemanticsProperties.Disabled` 覆盖：`SongActionMenu.MenuRow`（第154轮已补）、Miuix Button（自带语义）、FilterChip（enabled 分支为死代码）、BackIconButton（关闭时 hideFromAccessibility 有意移除）——均已覆盖。唯一真实遗漏：`PlayQueueScreen.queueActionClickable` 在 enabled=false（首项上移/末项下移）时，`clickable(enabled=false)` 会移除整个 clickable 语义节点（含 Role.Button），TalkBack 当普通图像。
+
+### 改动
+单文件 `ui/screens/playqueue/PlayQueueScreen.kt`（+14/−0，含 3 行 import 与出处注释）：禁用分支追加 `.semantics { role = Role.Button; set(SemanticsProperties.Disabled, Unit) }`，启用态语义不变；零视觉/动效/布局/功能改动，零新增依赖，未改任何偏好键与 `assets/`。
+
+### 验证与提交
+本地 selfcheck 退出码 0（改动前/rebase 后/改动后）；`git diff --check` 通过；首次编译漏 `semantics.role` import 失败、补后 `compileReleaseKotlin --rerun-tasks` BUILD SUCCESSFUL in 31s、`assembleRelease --offline` BUILD SUCCESSFUL in 50s（产物 19MB），无新增警告。会话开始本地 HEAD `11e99bf` 落后远端 2 轮，stash → rebase 到 `f31161f`（第157轮）→ pop 干净无冲突。源码 commit `286d68f6ffedd0e78592bb9b0d1e7a3eed50cacc`；推送与 SHA 校验见 `reports/round156/`。
+
+### 待确认 / 假设
+- 假设：`clickable(enabled=false)` 在 Compose 1.11 移除 clickable 语义节点（含 role），需显式补回——与第154轮同类判断一致，属规范收口而非新视觉决策。
+- 待确认（沙箱无 GUI）：真机 TalkBack 对禁用态按钮播报「按钮，已禁用」、启用态播报未回退、点按禁用项无操作。
+
+---
+
 ## 第一百五十七轮执行状态（全站图标按钮触控热区 token 收口）
 
 > 目标：对比上游 v1.9.4 与移植版功能差异（重点：音源导入/使用、搜索），在功能层已高度对齐的前提下，做 token 一致性审计，把散落的图标按钮硬编码热区收敛到既有语义 token，保持现有功能与移植逻辑不被破坏。
