@@ -31,6 +31,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -151,7 +152,14 @@ fun HomeScreen(viewModel: HomeViewModel = viewModel()) {
             // 对齐原版 zh-cn.json:220 search_hot_search「热门搜索」（同页搜索页已用该文案）：
             // 此前首页分区标题简写为「热搜」，与搜索页「热门搜索」及上游 i18n 不一致。
             // 纯文案对齐，视觉字号/颜色、点击跳转、读屏语义、动效与数据源全部不变。
-            Text("热门搜索", fontSize = MiuixTheme.textStyles.title1.fontSize)
+            // 分区标题补 heading() 读屏语义（同第161轮设置页分区标题）：首页是可滚动的长内容页，
+            // 「热门搜索」「排行榜」是划分内容区块的页面级标题；此前为普通 Text，TalkBack 用户
+            // 无法用「标题导航」在区块间跳转，只能线性通读。纯语义标注，不改字号/颜色/间距/布局。
+            Text(
+                "热门搜索",
+                fontSize = MiuixTheme.textStyles.title1.fontSize,
+                modifier = Modifier.semantics { heading() },
+            )
             Spacer(Modifier.size(4.dp))
             val hotState = rememberLazyListState()
             com.lingxu.music.ui.components.ReportScrollForMiniBar(hotState)
@@ -220,7 +228,12 @@ fun HomeScreen(viewModel: HomeViewModel = viewModel()) {
             Spacer(Modifier.size(12.dp))
         }
         // 榜单（始终显示）
-        Text("排行榜", fontSize = MiuixTheme.textStyles.title1.fontSize)
+        // 与「热门搜索」同属首页分区标题，补 heading() 让标题导航可在两区块间跳转。
+        Text(
+            "排行榜",
+            fontSize = MiuixTheme.textStyles.title1.fontSize,
+            modifier = Modifier.semantics { heading() },
+        )
         Spacer(Modifier.size(4.dp))
         // 失败/空态/加载中给出提示：此前 loading=true 时榜单区一片空白，用户以为没有榜单。
         // 与榜单详情、歌单详情的加载提示保持一致。

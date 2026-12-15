@@ -55,6 +55,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -453,7 +454,13 @@ fun SearchScreen(initialKeyword: String = "", viewModel: SearchViewModel = viewM
             if (showHotBlock) {
                 Column(Modifier.graphicsLayer { alpha = guideAlpha }) {
                     // 对齐原版 zh-cn.json:220 search_hot_search「热门搜索」（此前移植版简写为「热搜」）
-                    Text("热门搜索", fontSize = MiuixTheme.textStyles.title1.fontSize)
+                    // 分区标题补 heading() 读屏语义（同第161轮设置页分区标题）：搜索引导页的可滚动
+                    // 区块标题，TalkBack 用户可用标题导航定位。纯语义标注，不改字号/颜色/间距/布局。
+                    Text(
+                        "热门搜索",
+                        fontSize = MiuixTheme.textStyles.title1.fontSize,
+                        modifier = Modifier.semantics { heading() },
+                    )
                     Spacer(Modifier.height(8.dp))
                     // 对齐原版 BlankView 的 flexWrap 换行：聚合后最多 50 词（原仅 12），
                     // 单行 LazyRow 横向滚动难以纵览，改 FlowRow 自动换行、纵占更省。
@@ -486,7 +493,12 @@ fun SearchScreen(initialKeyword: String = "", viewModel: SearchViewModel = viewM
             if (showHistoryBlock) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     // 对齐原版 zh-cn.json:219 search_history_search「历史搜索」（此前移植版写作「搜索历史」）
-                    Text("历史搜索", fontSize = MiuixTheme.textStyles.body2.fontSize)
+                    // 与「热门搜索」同属引导页分区标题，补 heading() 支持标题导航。
+                    Text(
+                        "历史搜索",
+                        fontSize = MiuixTheme.textStyles.body2.fontSize,
+                        modifier = Modifier.semantics { heading() },
+                    )
                     Spacer(Modifier.weight(1f))
                     Text(
                         "长按删除单条",
