@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -1537,12 +1538,20 @@ private fun formatSize(bytes: Long): String = when {
 
 @Composable
 private fun SectionTitle(text: String) {
-    // 分区标题放大一档并用 primary 色，与正文 summary 拉开层次，便于快速扫读
+    // 分区标题放大一档并用 primary 色，与正文 summary 拉开层次，便于快速扫读。
+    // 读屏语义补齐：设置页是全站最长的单列滚动页（18 个分区），此前这些标题只是普通
+    // Text，TalkBack 用户只能从头到尾线性通读，无法用「标题导航」在分区间快速跳转。
+    // 这里给每个分区标题补 heading() 语义，读屏可将其识别为标题节点并支持按标题跳转，
+    // 与全站读屏语义审计主线（禁用态、Slider、封面音符等，见第 154/151/159/160 轮）一致。
+    // 纯语义标注：不改字号/颜色/padding/间距/圆角/阴影/字体/深色模式/响应式/组件结构，
+    // 不改动效，不触 backdrop 采样边界，不改任何布局、偏好键与业务逻辑。
     Text(
         text,
         fontSize = MiuixTheme.textStyles.body1.fontSize,
         color = MiuixTheme.colorScheme.primary,
-        modifier = Modifier.padding(top = 6.dp, bottom = 2.dp),
+        modifier = Modifier
+            .padding(top = 6.dp, bottom = 2.dp)
+            .semantics { heading() },
     )
     Spacer(Modifier.size(4.dp))
 }
