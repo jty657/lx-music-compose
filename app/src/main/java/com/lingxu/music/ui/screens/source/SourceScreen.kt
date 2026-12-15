@@ -48,6 +48,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -241,7 +242,14 @@ fun SourceScreen(viewModel: SourceViewModel = viewModel()) {
 
         Spacer(Modifier.size(8.dp))
 
-        Text("内置音源", fontSize = MiuixTheme.textStyles.body2.fontSize)
+        // 分区标题补 heading() 读屏语义（同第161轮设置页/第163轮首页·搜索页分区标题）：音源页为
+        // 可滚动长内容页，TalkBack 用户可用「标题导航」在「内置音源」「自定义音源」两区块间跳转。
+        // 纯语义标注，不改字号/颜色/间距/布局与动效，不触 Glass 采样边界。
+        Text(
+            "内置音源",
+            fontSize = MiuixTheme.textStyles.body2.fontSize,
+            modifier = Modifier.semantics { heading() },
+        )
         Spacer(Modifier.size(4.dp))
 
         SourceConst.ONLINE.forEach { source ->
@@ -279,9 +287,11 @@ fun SourceScreen(viewModel: SourceViewModel = viewModel()) {
             // 上限数取仓库常量 MAX_COUNT，与 ViewModel 的 MAX_COUNT_TIP 同源：此前这里写死「20」，
             // 一旦调整上限，UI 计数会与导入拦截/提示文案脱钩（第 116 轮已统一 ViewModel 侧）。
             // 纯等值字面量替换，数值仍为 20，老用户观感零变化。
+            // 与「内置音源」同属音源页分区标题，补 heading() 支持 TalkBack 标题导航。
             Text(
                 "自定义音源（${userApis.size}/${ApiSourceRepository.MAX_COUNT}）",
                 fontSize = MiuixTheme.textStyles.body2.fontSize,
+                modifier = Modifier.semantics { heading() },
             )
             Spacer(Modifier.weight(1f))
             // 管理入口（导出/删除）是长按，缺少发现性提示，用户往往不知道长按可导出已导入音源。
