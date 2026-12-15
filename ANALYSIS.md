@@ -1,3 +1,23 @@
+## 第一百六十二轮执行状态（二级页顶栏标题补齐 heading 读屏语义）
+
+> 目标：对比上游 v1.9.4 与移植版功能差异（重点：音源导入/使用、搜索），在功能层已高度对齐的前提下，延续第161轮「标题语义」审计主线，补齐一处真实遗漏，保持现有功能与移植逻辑不被破坏。
+
+### 定位过程
+全仓复核 `heading()` 后确认：第161轮仅给设置页分区私有组件 `SectionTitle()` 补了 heading，而二级页顶栏标题公共组件 `ui/components/TopBarTitle.kt` 的 `RowScope.TopBarTitle()`（被歌单广场 `SongListScreen.kt:121`、歌单详情 `SongListDetailScreen.kt:144`、榜单详情 `BoardDetailScreen.kt:123` 三处 `GlassTopBar` 用作页面级主标题 H1）仍是普通 `Text`。TalkBack 用户进入这三个页面时无法用「标题导航」定位当前页面主标题，只能线性通读整屏——与已补读屏语义主线（第161轮分区标题、154/158 轮禁用态、159/160 轮 Slider）不一致，是真实、未修复、可低风险补齐的遗漏。`heading()` 来自既有 Compose UI，零新增依赖。
+
+### 改动
+单文件 `TopBarTitle.kt`（+15/−2，含 2 行 import 与出处注释）：新增 `import androidx.compose.ui.semantics.heading` 与 `import androidx.compose.ui.semantics.semantics`；`Text` 的 modifier 由 `.weight(1f).padding(start=12.dp)` 改为链式末尾追加 `.semantics { heading() }`。一处改动覆盖三个页面的所有顶栏标题调用。纯语义标注：不改字号/颜色/省略/padding/weight 布局，不改动效，不触 backdrop 采样边界，不改路由/状态管理/播放内核/音源协议/QuickJS/偏好键/任何业务逻辑。
+
+### 验证与提交
+会话开始本地 HEAD `6ae55ef`（快进到远端最新后）与 origin/master 一致（0/0），工作区干净；`python3 scripts/selfcheck.py` 退出码 0，`git diff --check` 通过。实测 Java 20 + `/opt/android-sdk`，本地 `--offline` 编译：`assembleRelease` `BUILD SUCCESSFUL in 1m 11s`（48 tasks：9 executed、39 up-to-date），`compileReleaseKotlin` 实际执行、`heading()` 符号编译通过；未生成 `local.properties`（用 ANDROID_HOME 环境变量）。源码 commit `8b274d0bc0c5e46fbb02b49b759a33712ebc70e8` 已推送 master，本地/API 校验远端 SHA 三方一致。云端「Build APK」Run `49635662483`（head `8b274d0`）由推送触发并 `conclusion=success`（静态自检 + release APK 构建 + artifact 上传全绿）。完整报告见 `reports/round162/`（未入库）。
+
+### 待确认 / 假设
+- 假设：Miuix `Text` 透传标准 `Modifier.semantics{}`，`heading()` 生效（本地编译通过佐证符号合法）；heading 只加在顶栏主标题，不与页面内其它语义重叠。
+- 待确认（沙箱无 GUI）：真机 TalkBack 在歌单广场/歌单详情/榜单详情能用标题导航定位顶栏标题、普通朗读未回退、视觉与交互未变化。云端 Run `49635662483` `conclusion=success` 已确认编译层面无误。
+- 环境差异记录：AGENTS.md 记载「本地无 Java、禁止本地编译」，本轮实测 Java 20 + `/opt/android-sdk` 可用并本地编译成功，以实测为准；是否更新 AGENTS.md 待用户确认（本轮未改）。
+
+---
+
 ## 第一百六十一轮执行状态（设置页分区标题补齐 heading 读屏语义）
 
 > 目标：对比上游 v1.9.4 与移植版功能差异（重点：音源导入/使用、搜索），在功能层已高度对齐的前提下，转向尚未覆盖的读屏标题语义维度，补齐一处真实遗漏，保持现有功能与移植逻辑不被破坏。

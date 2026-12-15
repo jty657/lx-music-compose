@@ -1,4 +1,17 @@
-## 第一百六十一轮：设置页分区标题补齐 heading 读屏语义（本次）
+## 第一百六十二轮：二级页顶栏标题补齐 heading 读屏语义（本次）
+
+> 延续第161轮「标题语义」审计主线。二级页顶栏标题公共组件 `TopBarTitle.kt` 的 `RowScope.TopBarTitle()` 被歌单广场/歌单详情/榜单详情三页 `GlassTopBar` 用作页面级主标题（H1），此前只是普通 `Text`——TalkBack 用户无法用「标题导航」定位当前页主标题。本轮改 1 个源码文件（+15/−2，含 2 行 import 与出处注释）：新增 `heading`/`semantics` 两个 import，modifier 末尾追加 `.semantics { heading() }`，一处改动三页生效。纯语义标注、零视觉/动效/布局/功能变化；零新增依赖、未升级、未改锁文件。
+
+- **可访问性**：三个二级页顶栏主标题成为语义标题节点（`SemanticsProperties.Heading=true`），TalkBack 支持标题导航；不覆盖原 Text 朗读，不改任何 `contentDescription`/`liveRegion`/`Role`。
+- **UI / 动效 / 深色模式 / 响应式 / 性能**：零视觉改动（字号 title1/省略 maxLines=1/padding 12dp/weight 全保留）；未触碰 tween/spring/reduceMotion；`.semantics{}` 为组合期标记、无逐帧开销；无硬编码色、深浅色自适应；不触 backdrop 采样边界。
+- **功能差异对比结论**：以 v1.9.4 为基准复核（重点音源导入/使用、搜索全链路），前 161 轮已对齐，本轮无新增低风险功能缺口。其余高风险差异（蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/下载/自动清理已播放列表、`sourceNameType` 默认值 real vs alias、复制歌名格式、music/songlist deeplink、迷你条长按跳转定位）按默认策略跳过并记录。
+- **验证**：`python3 scripts/selfcheck.py` 退出码 0；`git diff --check` 通过；本地 `assembleRelease --offline` `BUILD SUCCESSFUL in 1m 11s`（48 tasks：9 executed、39 up-to-date），`compileReleaseKotlin` 实际执行、`heading()` 符号编译通过。源码 commit `8b274d0bc0c5e46fbb02b49b759a33712ebc70e8`。
+- **提交与推送**：源码 commit 已推送 master，本地/GitHub API 校验远端 SHA 一致；云端「Build APK」Run `49635662483`（head `8b274d0`）由推送触发并 `conclusion=success`（全步骤全绿）；凭证未落盘。
+- **待确认**：真机 TalkBack 标题导航可用、普通朗读未回退、视觉与交互未变化（沙箱无 GUI）。
+
+---
+
+## 第一百六十一轮：设置页分区标题补齐 heading 读屏语义
 
 > 延续读屏语义审计主线，转向尚未覆盖的「标题语义」维度。设置页是全站最长的单列滚动页（18 个分区），私有组件 `SectionTitle()` 此前把每个分区标题渲染为普通 `Text`，全仓 `grep Role.Heading\|heading` 无任何先例——TalkBack 用户只能线性通读、无法用「标题导航」跳转分区。本轮改 1 个源码文件（+11/−2，含 1 行 import 与 6 行出处注释）：新增 `import androidx.compose.ui.semantics.heading`，`SectionTitle` 的 `Text` modifier 追加 `.semantics { heading() }`，一处改动覆盖全部 18 处调用。纯语义标注、零视觉/动效/布局/功能变化；零新增依赖、未升级、未改锁文件。
 
