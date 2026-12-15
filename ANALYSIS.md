@@ -1,3 +1,26 @@
+## 第一百六十三轮执行状态（首页与搜索页分区标题补齐 heading 读屏语义）
+
+> 目标：对比上游 v1.9.4 与移植版功能差异（重点：音源导入/使用、搜索），在功能层已高度对齐的前提下，延续第161/162轮「读屏标题语义」主线，补齐首页与搜索页四个分区标题的 heading 语义，保持现有功能与移植逻辑不被破坏。
+
+### 功能差异定位
+对照上游 `lyswhut/lx-music-mobile` v1.9.4，逐项复核用户点名范围：音源导入（`ScriptImportOnline` 的 http 前缀校验、9MB 上限、失败保留 URL 重试、导入中禁用、自动聚焦均已对齐 `SourceScreen.kt:457-537`）、音源使用（内置 5 源 + 自定义 + 手动换源候选面板）、搜索（热搜/历史/联想/空态/切源重取全链路）均无新增低风险缺口。全量设置键、歌曲菜单、deeplink 等前 162 轮已对齐。高风险差异（蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/下载/自动清理已播放列表、`sourceNameType` 默认值等）按默认策略跳过。功能转到 a11y 维度：全仓 `heading()` 此前仅 `SettingScreen`（第161轮 18 个分区标题）与 `TopBarTitle`（第162轮三个二级页主标题）两处，首页与搜索页的分区标题仍是普通 `Text`。
+
+### 定位到的真实遗漏
+- `ui/screens/home/HomeScreen.kt:154` `Text("热门搜索")`（title1）、`:223` `Text("排行榜")`（title1）：首页可滚动长内容页的两个分区标题。
+- `ui/screens/search/SearchScreen.kt:456` `Text("热门搜索")`（title1）、`:489` `Text("历史搜索")`（body2）：搜索引导页的两个分区标题。
+四处均为页面级区块标题，与第161轮设置页分区标题同构；TalkBack 用户无法用标题导航在区块间跳转。判定为真实、可低风险补齐的遗漏，`heading()` 来自既有 Compose UI，零新增依赖。
+
+### 改动
+2 文件（+29/−4，含 2 行 import 与 8 行出处注释）：`HomeScreen.kt`、`SearchScreen.kt` 各新增 `import androidx.compose.ui.semantics.heading`，四处 `Text` 各补 `modifier = Modifier.semantics { heading() }`。纯语义标注：不改字号/颜色/间距/布局，不改动效（未触碰 tween/spring/reduceMotion），不触 backdrop 采样边界，不改路由/状态管理/播放内核/音源协议/QuickJS/偏好键/任何业务逻辑；零新增依赖、未升级、未改锁文件、未改 `assets/`。
+
+### 验证与提交
+会话开始本地 HEAD `6bfb58f` 与 origin/master 一致（0/0），工作区干净；`python3 scripts/selfcheck.py` 退出码 0（改前/后），`git diff --check` 通过。首次 `compileReleaseKotlin --offline` 因未设 ANDROID_HOME 报 `SDK location not found`（环境问题、与本轮改动无关），按"重试一次"设置 `ANDROID_HOME=/opt/android-sdk` 后 `BUILD SUCCESSFUL in 50s`（6 tasks executed、`heading()` 符号编译通过）、`assembleRelease` `BUILD SUCCESSFUL in 59s`（48 tasks、产物 19MB），警告均历史遗留、本轮两文件无新增；未生成 `local.properties`。源码 commit `c521e2422157fab58ea1b5dc74a2d2d6e9036944` 已推送 master，本地/ls-remote/GitHub API 三方 SHA 一致。云端「Build APK」Run `49648227620`（head `c521e24`）由推送触发并 `conclusion=success`（静态自检 + release APK 构建 + artifact 上传 9 步骤全绿）。凭证已清理、未落盘。完整报告见 `reports/round163/`（未入库）。
+
+### 假设与待确认
+假设四处标题在视觉上确为页面分区主标题（title1/body2、位于滚动内容区块顶部），符合 `heading()` 语义（基于第161/162轮同构先例）。待确认（沙箱无 GUI）：真机 TalkBack 能用标题导航在这四处标题间跳转并播报、普通朗读未回退、视觉与交互零变化（预期无变化，仅加语义）。下一轮候选：其它滚动页（歌单广场/我的列表/收藏页）内区块标题或对话框标题是否需 heading（对话框标题语义不同，须甄别）。
+
+---
+
 ## 第一百六十二轮执行状态（二级页顶栏标题补齐 heading 读屏语义）
 
 > 目标：对比上游 v1.9.4 与移植版功能差异（重点：音源导入/使用、搜索），在功能层已高度对齐的前提下，延续第161轮「标题语义」审计主线，补齐一处真实遗漏，保持现有功能与移植逻辑不被破坏。
