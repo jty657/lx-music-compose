@@ -1,3 +1,16 @@
+## 第一百六十一轮：设置页分区标题补齐 heading 读屏语义（本次）
+
+> 延续读屏语义审计主线，转向尚未覆盖的「标题语义」维度。设置页是全站最长的单列滚动页（18 个分区），私有组件 `SectionTitle()` 此前把每个分区标题渲染为普通 `Text`，全仓 `grep Role.Heading\|heading` 无任何先例——TalkBack 用户只能线性通读、无法用「标题导航」跳转分区。本轮改 1 个源码文件（+11/−2，含 1 行 import 与 6 行出处注释）：新增 `import androidx.compose.ui.semantics.heading`，`SectionTitle` 的 `Text` modifier 追加 `.semantics { heading() }`，一处改动覆盖全部 18 处调用。纯语义标注、零视觉/动效/布局/功能变化；零新增依赖、未升级、未改锁文件。
+
+- **可访问性**：18 个分区标题成为语义标题节点（`SemanticsProperties.Heading=true`），TalkBack 支持标题导航；不覆盖原 Text 朗读，不改任何 `contentDescription`/`liveRegion`/`Role`。
+- **UI / 动效 / 深色模式 / 响应式 / 性能**：零视觉改动（字号 body1/主色 primary/padding 6+2dp 全保留）；未触碰 tween/spring/reduceMotion；`.semantics{}` 为组合期标记、无逐帧开销；无硬编码色、深浅色自适应；不触 backdrop 采样边界。
+- **功能差异对比结论**：以 v1.9.4 为基准复核（重点音源导入/使用、搜索全链路），前 160 轮已对齐，本轮无新增低风险功能缺口。其余高风险差异（蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/下载/自动清理已播放列表、`sourceNameType` 默认值 real vs alias、复制歌名格式、music/songlist deeplink、迷你条长按跳转定位）按默认策略跳过并记录。
+- **验证**：`python3 scripts/selfcheck.py` 退出码 0（改前/后）；`git diff --check` 通过；本地 `compileReleaseKotlin --offline --rerun-tasks` `BUILD SUCCESSFUL in 1m 18s`（6 tasks executed、error 0）、`assembleRelease --offline` `BUILD SUCCESSFUL in 1m 20s`（48 tasks、产物 19MB），本轮文件无新增警告；编译后删 `local.properties`。源码 commit `51705403cb3023a5b41215f59c94dfa3ccd6ccf2`。
+- **提交与推送**：源码 commit 已推送 master，本地/ls-remote/GitHub API 三方 SHA 一致；云端「Build APK」Run `49437143646`（head `5170540`）由推送触发并 `conclusion=success`（全步骤全绿）；凭证未落盘。
+- **待确认**：真机 TalkBack 标题导航可用、普通朗读未回退、视觉与交互未变化（沙箱无 GUI）。
+
+---
+
 ## 第一百五十八轮：播放队列上移/下移按钮禁用态补齐读屏语义（本次）
 
 > 延续第154轮「禁用态读屏语义」审计主线，全仓复核条件式 `clickable(enabled=...)` 的 Disabled 语义覆盖：Miuix Button 自带语义、FilterChip 的 enabled 分支为死代码、BackIconButton 关闭时有意 hideFromAccessibility，均已覆盖；唯一真实遗漏是 `PlayQueueScreen.queueActionClickable`——队列首项「上移」/末项「下移」禁用时走 `clickable(enabled=false)`，Compose 会连同 Role.Button 一起移除整个语义节点，TalkBack 当普通图像。本轮改 1 个源码文件（+14/−0，含 3 行 import 与出处注释），禁用分支补 `Role.Button` + `SemanticsProperties.Disabled`，播报「按钮，已禁用」，与 SongActionMenu.MenuRow 禁用态语言一致。零新增依赖、未升级、未改锁文件。

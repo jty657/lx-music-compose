@@ -1,3 +1,23 @@
+## 第一百六十一轮执行状态（设置页分区标题补齐 heading 读屏语义）
+
+> 目标：对比上游 v1.9.4 与移植版功能差异（重点：音源导入/使用、搜索），在功能层已高度对齐的前提下，转向尚未覆盖的读屏标题语义维度，补齐一处真实遗漏，保持现有功能与移植逻辑不被破坏。
+
+### 定位过程
+逐组件复核全仓 `Role.Heading`/`heading()`：`grep` 无任何先例。设置页是全站最长的单列滚动页（`SettingScreen.kt`，18 个分区标题），私有组件 `SectionTitle()`（`1538-1548` 行）把每个分区标题渲染为普通 Miuix `Text`，TalkBack 只能从头到尾线性通读、无法用「标题导航」跳转分区——与已补读屏语义主线（第 151 轮封面音符、154/158 轮禁用态、159/160 轮 Slider）不一致，是真实、未修复、可低风险补齐的遗漏。`heading()` 来自既有 Compose UI（`SemanticsProperties.Heading=true`），零新增依赖。
+
+### 改动
+单文件 `SettingScreen.kt`（+11/−2，含 1 行 import 与 6 行出处注释）：新增 `import androidx.compose.ui.semantics.heading`；`SectionTitle` 的 `Text` modifier 由 `Modifier.padding(top=6.dp, bottom=2.dp)` 改为链式 `.padding(...).semantics { heading() }`。一处改动覆盖全部 18 处调用。纯语义标注：不改字号/颜色/padding/间距/圆角/阴影/字体/深色模式/响应式/组件结构/布局，不改动效（未触碰 tween/spring/reduceMotion），不触 backdrop 采样边界，不改路由/状态管理/播放内核/音源协议/QuickJS/偏好键/任何业务逻辑。
+
+### 验证与提交
+本地 HEAD 起始 `029fdd8` 与 origin/master 一致（0/0），工作区干净；`python3 scripts/selfcheck.py` 退出码 0（改前/后），`git diff --check` 通过。实测 Java 20 + `/opt/android-sdk`，本地 `--offline` 双验证：`compileReleaseKotlin --rerun-tasks` `BUILD SUCCESSFUL in 1m 18s`（6 tasks executed、error 0）、`assembleRelease` `BUILD SUCCESSFUL in 1m 20s`（48 tasks、产物 19MB），本轮文件无新增警告，`heading()` 符号编译通过。编译后删除 `local.properties`。源码 commit `51705403cb3023a5b41215f59c94dfa3ccd6ccf2` 已推送 master，三方 SHA 一致。云端「Build APK」Run `49437143646`（head `5170540`）由推送触发并 `conclusion=success`（全步骤全绿）。完整报告见 `reports/round161/`（未入库）。
+
+### 待确认 / 假设
+- 假设：Miuix `Text` 透传标准 `Modifier.semantics{}`，`heading()` 生效（本地编译通过佐证符号与用法合法）；heading 只加在 `SectionTitle`，不与 preference 组件自身语义重叠。
+- 待确认（沙箱无 GUI）：真机 TalkBack 标题导航可用、普通朗读未回退、视觉/交互未变化。云端 Run `49437143646` `conclusion=success` 已确认。
+- 下一轮候选：审计其它长列表页（搜索结果/歌单广场/我的列表）的分组标题是否同样缺 `heading()`；或 `DialogOption`/`TextActionButton` 的 `onClickLabel` 覆盖。
+
+---
+
 ## 第一百六十轮执行状态（播放设置弹窗三个 Slider 补齐读屏语义）
 
 > 目标：对比上游 v1.9.4 与移植版功能差异（重点：音源导入/使用、搜索），在功能层已高度对齐的前提下，延续第159轮「Slider 读屏语义」主线，补齐播放设置弹窗三个 Slider 的同范式遗漏，保持现有功能与移植逻辑不被破坏。
