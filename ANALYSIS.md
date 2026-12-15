@@ -1,3 +1,24 @@
+## 第一百六十四轮执行状态（音源页分区标题补齐 heading 读屏语义）
+
+> 目标：对比上游 v1.9.4 与移植版功能差异（重点：音源导入/使用、搜索），功能层高度对齐，延续第161/162/163轮「读屏标题语义」主线，补齐音源页两个分区标题的 heading 语义，保持现有功能与移植逻辑不被破坏。
+
+### 功能差异定位
+对照上游 `lyswhut/lx-music-mobile` v1.9.4，逐项复核用户点名范围：音源导入（在线/文件/剪贴板导入、9MB 上限、失败就地重试、导入中禁用、自动聚焦、收起键盘）、音源使用（内置 5 源 + 自定义切换、状态标签、手动换源候选面板、Glass 采样边界）、搜索（热搜/历史/联想/空态/切源重取全链路）均无新增低风险缺口。全量设置键、歌曲菜单、deeplink、播放设置弹窗、迷你条等前 163 轮已对齐。高风险差异（蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/下载/自动清理已播放列表、`sourceNameType` 默认值等）按默认策略跳过。
+
+### 定位到的真实遗漏
+全仓 `grep heading` 此前仅命中 `SettingScreen.kt`（第161轮）、`TopBarTitle.kt`（第162轮）、`HomeScreen.kt`/`SearchScreen.kt`（第163轮）。音源页作为用户点名的"音源导入/使用"核心页，其可滚动长内容的两个分区标题 `SourceScreen.kt:244`「内置音源」、`:282`「自定义音源（x/20）」仍是普通 `Text`，TalkBack 无法用标题导航在两区块间跳转。
+
+### 本轮处理
+改 1 个源码文件（+11/−1）：新增 `heading` import，两处 `Text` 各补 `Modifier.semantics { heading() }` 及出处注释。纯语义标注、零视觉/动效/布局/功能变化；零新增依赖、未升级、未改锁文件、`assets/`、构建配置。
+
+### 验证与提交
+- `python3 scripts/selfcheck.py` 退出码 0（改前/后），`git diff --check` 通过。
+- 本地 `--offline`：`compileReleaseKotlin --rerun-tasks` `BUILD SUCCESSFUL in 1m 10s`（6 tasks executed，`heading()` 编译通过）；`assembleRelease` `BUILD SUCCESSFUL in 58s`（48 tasks，产物 19MB，警告均历史遗留）。
+- 源码 commit `2f84249d31fdb7a8268c38caac2c84347e861644` 已推送 master，本地/ls-remote/GitHub API 三方 SHA 一致；云端「Build APK」Run `49660320164`（head `2f84249`）由推送触发，凭证未落盘。
+- 待确认：真机 TalkBack 标题导航在音源页两分区间跳转、普通朗读未回退（沙箱无 GUI）。至此主要页面「页面级/区块级标题语义」闭环。
+
+---
+
 ## 第一百六十三轮执行状态（首页与搜索页分区标题补齐 heading 读屏语义）
 
 > 目标：对比上游 v1.9.4 与移植版功能差异（重点：音源导入/使用、搜索），在功能层已高度对齐的前提下，延续第161/162轮「读屏标题语义」主线，补齐首页与搜索页四个分区标题的 heading 语义，保持现有功能与移植逻辑不被破坏。
