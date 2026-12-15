@@ -1,3 +1,25 @@
+## 第一百六十五轮执行状态（收藏/播放队列/我的列表/评论页顶栏标题补齐 heading 读屏语义）
+
+> 目标：对比上游 v1.9.4 与移植版功能差异（重点：音源导入/使用、搜索），功能层高度对齐，延续第161–164轮「读屏标题语义」主线做收尾，补齐 4 个手写顶栏页主标题的 heading 语义，保持现有功能与移植逻辑不被破坏。
+
+### 功能差异定位
+对照上游 `lyswhut/lx-music-mobile` v1.9.4，逐项复核用户点名范围：音源导入（在线/文件/剪贴板导入、9MB 上限、失败就地重试、导入中禁用、自动聚焦、收起键盘）、音源使用（内置 5 源 + 自定义切换、状态标签、手动换源候选面板、Glass 采样边界）、搜索（热搜/历史/联想/空态/切源重取全链路）均无新增低风险缺口。全量设置键、歌曲菜单、deeplink、播放设置弹窗、迷你条等前 164 轮已对齐。高风险差异（蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/下载/自动清理已播放列表、`sourceNameType` 默认值等）按默认策略跳过。
+
+### 定位到的真实遗漏
+`grep heading` 此前仅命中 `SettingScreen`（第161轮分区）、`TopBarTitle`（第162轮三个二级页）、`HomeScreen`/`SearchScreen`（第163轮分区）、`SourceScreen`（第164轮分区）。第162轮只覆盖**走共享 TopBarTitle 组件**的页面；另外四个页面顶栏为各自手写 `Text`，从未获得 heading：`FavoriteScreen.kt:92`「我喜欢」（独立主 tab）、`PlayQueueScreen.kt:135`「播放队列（N）」、`MyListsScreen.kt:249`「我的列表/列表名」、`CommentScreen.kt:159`「评论」。TalkBack 无法标题导航定位这四页主标题。判定为真实、可低风险补齐的遗漏，`heading()` 来自既有 Compose UI，零新增依赖。
+
+### 本轮处理
+改 4 个源码文件（+25/−3）：各补 `import androidx.compose.ui.semantics.heading`（收藏页另补 `semantics` import），四处标题 `Text` 各加 `Modifier.semantics { heading() }` 及出处注释。纯语义标注：不改字号/颜色/间距/省略/weight/padding/布局，不改动效（未触碰 tween/spring/reduceMotion），不触 backdrop 采样边界，不改路由/状态管理/播放内核/音源协议/QuickJS/偏好键/任何业务逻辑；零新增依赖、未升级、未改锁文件、未改 `assets/`。评论页副标题（歌名-歌手）仍按普通文本朗读，不误标为标题。
+
+### 验证与提交
+会话开始本地 HEAD `fdaf2e4` 与 origin/master 一致（0/0），工作区干净；`python3 scripts/selfcheck.py` 退出码 0（改前/后），`git diff --check` 通过。本地 `--offline`：`compileReleaseKotlin --rerun-tasks` `BUILD SUCCESSFUL in 1m 8s`（6 tasks executed，`heading()` 编译通过）、`assembleRelease` `BUILD SUCCESSFUL in 57s`（48 tasks，产物 19MB），警告均历史遗留、本轮四文件无新增；未生成 `local.properties`。源码 commit `1d69897c30cc90695a3fd7a8800b0b87708a4a1c` 已创建；推送/远端 SHA 校验/云端构建结论见 `reports/round165/06_commit_push.md`。凭证未落盘。
+
+### 假设与待确认
+- 假设：这四页顶栏 `Text` 属于页面级 H1 标题，补 heading 与第161–164轮同构；对话内标题（「新建列表」「删除音源」等 Dialog 标题）不属于页面导航标题，本轮不动。
+- 待确认：真机 TalkBack 标题导航可在这四页定位主标题、普通朗读未回退、视觉与交互零变化（沙箱无 GUI）。至此全站页面级/区块级标题语义闭环。
+
+---
+
 ## 第一百六十四轮执行状态（音源页分区标题补齐 heading 读屏语义）
 
 > 目标：对比上游 v1.9.4 与移植版功能差异（重点：音源导入/使用、搜索），功能层高度对齐，延续第161/162/163轮「读屏标题语义」主线，补齐音源页两个分区标题的 heading 语义，保持现有功能与移植逻辑不被破坏。

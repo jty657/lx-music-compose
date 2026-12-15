@@ -1,3 +1,16 @@
+## 第一百六十五轮：收藏/播放队列/我的列表/评论页顶栏标题补齐 heading 读屏语义（本次）
+
+> 延续第161–164轮「标题语义」审计主线做收尾：第162轮只覆盖走共享 `TopBarTitle` 的三个二级页，另有四个页面顶栏为手写 `Text` 从未获得 heading。本轮改 4 个源码文件（+25/−3，含 4 行 import 与 12 行出处注释）：`FavoriteScreen`「我喜欢」、`PlayQueueScreen`「播放队列（N）」、`MyListsScreen`「我的列表/列表名」、`CommentScreen`「评论」各补 `Modifier.semantics { heading() }`。纯语义标注、零视觉/动效/布局/功能变化；零新增依赖、未升级、未改锁文件。
+
+- **可访问性**：4 个页面顶栏主标题成为语义标题节点（`SemanticsProperties.Heading=true`），TalkBack 支持标题导航定位页面主标题；不覆盖原 Text 朗读，不改任何 `contentDescription`/`liveRegion`/`Role`/`selected` 语义；评论页副标题（歌名-歌手）仍按普通文本朗读。
+- **UI / 动效 / 深色模式 / 响应式 / 性能**：零视觉改动（字号/省略/weight/padding 全保留）；未触碰 tween/spring/reduceMotion；`.semantics{}` 为组合期标记、无逐帧开销；不触 backdrop 采样边界；不改路由/状态管理/播放内核/音源协议/QuickJS/偏好键/任何业务逻辑。
+- **功能差异对比结论**：以 v1.9.4 为基准复核（重点音源导入/使用、搜索全链路），前 164 轮已对齐，本轮无新增低风险功能缺口。其余高风险差异（蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/下载/自动清理已播放列表、`sourceNameType` 默认值 real vs alias、复制歌名格式、music/songlist deeplink、迷你条长按跳转定位）按默认策略跳过并记录。
+- **验证**：`python3 scripts/selfcheck.py` 退出码 0（改前/后）；`git diff --check` 通过；本地 `--offline`：`compileReleaseKotlin --rerun-tasks` `BUILD SUCCESSFUL in 1m 8s`（6 tasks executed）、`assembleRelease` `BUILD SUCCESSFUL in 57s`（48 tasks、产物 19MB），本轮文件无新增警告。
+- **提交与推送**：源码 commit `1d69897c30cc90695a3fd7a8800b0b87708a4a1c` 已创建；推送、远端 SHA 校验与云端构建结论见 `reports/round165/06_commit_push.md`，凭证未落盘。
+- **待确认**：真机 TalkBack 标题导航可用、普通朗读未回退、视觉与交互未变化（沙箱无 GUI）。至此全站页面级/区块级标题语义闭环。
+
+---
+
 ## 第一百六十四轮：音源页分区标题补齐 heading 读屏语义（本次）
 
 > 延续第161/162/163轮「标题语义」审计主线。音源页是可滚动长内容页，其两个分区标题 `ui/screens/source/SourceScreen.kt:244`「内置音源」、`:282`「自定义音源（x/20）」此前均为普通 `Text`，TalkBack 用户无法用「标题导航」在区块间跳转。本轮改 1 个源码文件（+11/−1，含 1 行 import 与 6 行出处注释）：新增 `import androidx.compose.ui.semantics.heading`，两处 `Text` 各补 `Modifier.semantics { heading() }`。纯语义标注、零视觉/动效/布局/功能变化；零新增依赖、未升级、未改锁文件。
