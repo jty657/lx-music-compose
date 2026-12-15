@@ -28,6 +28,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -89,7 +91,12 @@ fun FavoriteScreen(viewModel: FavoriteViewModel = viewModel()) {
             Text(
                 "我喜欢",
                 fontSize = MiuixTheme.textStyles.title1.fontSize,
-                modifier = Modifier.padding(horizontal = Dimens.PageH, vertical = 10.dp),
+                // 顶栏主标题补 heading() 读屏语义（同第162轮 TopBarTitle / 第164轮音源页分区标题）：
+                // 收藏页是独立主 tab 页，此前顶栏为手写 Text、未走共享 TopBarTitle，读屏无法用
+                // 标题导航定位本页主标题。纯语义标注，字号/padding/布局/动效一律不变。
+                modifier = Modifier
+                    .padding(horizontal = Dimens.PageH, vertical = 10.dp)
+                    .semantics { heading() },
             )
         }
         Column(

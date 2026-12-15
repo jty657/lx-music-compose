@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -159,6 +160,10 @@ fun CommentScreen(
                             fontSize = MiuixTheme.textStyles.title1.fontSize,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                            // 顶栏主标题补 heading() 读屏语义（同第162轮 TopBarTitle / 第164轮音源页分区标题）：
+                            // 评论页顶栏为手写 Text、未走共享 TopBarTitle，读屏无法标题导航定位本页主标题。
+                            // 纯语义标注；下方歌名-歌手副标题仍按普通文本朗读，字号/省略/布局/动效一律不变。
+                            modifier = Modifier.semantics { heading() },
                         )
                         Text(
                             "${music.name} - ${music.singer}",

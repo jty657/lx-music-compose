@@ -9,6 +9,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Box
@@ -133,7 +134,12 @@ fun PlayQueueScreen(viewModel: PlayQueueViewModel = viewModel()) {
             Text(
                 "播放队列（${queue.size}）",
                 fontSize = MiuixTheme.textStyles.title1.fontSize,
-                modifier = Modifier.padding(start = 12.dp),
+                // 顶栏主标题补 heading() 读屏语义（同第162轮 TopBarTitle / 第164轮音源页分区标题）：
+                // 播放队列页顶栏为手写 Text、未走共享 TopBarTitle，读屏无法标题导航定位本页主标题。
+                // 纯语义标注，字号/padding/布局/动效一律不变。
+                modifier = Modifier
+                    .padding(start = 12.dp)
+                    .semantics { heading() },
             )
             Spacer(Modifier.weight(1f))
             // 定位当前播放（对齐原版 Mylist 列表 scrollToIndex 到 playIndex 的交互）：

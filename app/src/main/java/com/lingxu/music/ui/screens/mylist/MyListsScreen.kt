@@ -37,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -252,7 +253,10 @@ fun MyListsScreen(viewModel: MyListsViewModel = viewModel()) {
                     // 超长自定义列表名单行省略，避免换行把顶栏撑高、挤掉右侧「新建/导入/排序」按钮。
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f).padding(start = 12.dp),
+                    // 顶栏主标题补 heading() 读屏语义（同第162轮 TopBarTitle / 第164轮音源页分区标题）：
+                    // 我的列表页顶栏为手写 Text、未走共享 TopBarTitle，读屏无法标题导航定位本页主标题。
+                    // 纯语义标注，字号/省略/weight/padding/布局/动效一律不变。
+                    modifier = Modifier.weight(1f).padding(start = 12.dp).semantics { heading() },
                 )
                 if (openList == null) {
                     Button(onClick = { showCreate = true }) { Text("新建") }
