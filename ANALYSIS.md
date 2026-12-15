@@ -9,11 +9,11 @@
 单文件 `PlayerScreen.kt`（+20/−3，含出处注释）：三个 Slider 的 modifier 从 `Modifier.fillMaxWidth()` 改为 `Modifier.fillMaxWidth().semantics { contentDescription = "播放倍速"/"音量"/"歌词字号" }`。内部普通 semantics 使本属性与进度语义合并共存（播报「播放倍速，xx%」等），不覆盖百分比。纯语义标注：不改颜色/字号/间距/圆角/阴影/字体/深色模式/响应式/组件结构/布局，不改动效（未触碰任何 tween/spring 与 reduceMotion 分支），不改路由/状态管理/播放内核/音源协议/QuickJS/偏好键/拖动与落盘逻辑；零新增依赖、未改 gradle/锁文件/`assets/`、未触 backdrop 采样边界。
 
 ### 验证与提交
-本地 HEAD 起始 `cf1de3c` 与 origin/master 一致（0/0），工作区干净；`python3 scripts/selfcheck.py` 退出码 0（改前/后），`git diff --check` 通过。实测 Java 20 + `/opt/android-sdk` 可用，本地 `compileReleaseKotlin --offline --rerun-tasks` `BUILD SUCCESSFUL in 1m`（6 tasks executed、error 0，本轮文件无新增警告）、`assembleRelease --offline` `BUILD SUCCESSFUL in 50s`（48 tasks、产物 19MB），编译后已删 `local.properties`。源码 commit `64367df4ec1bf1689718d72ea035737640720dad` 已推送 master，GitHub API 校验远端 SHA 一致。云端「Build APK」Run `49426158864`（head `64367df`）已由推送触发，静态自检步骤 success、release APK 构建中，最终结论以 Actions 页面为准。完整报告见 `reports/round160/`（未入库）。
+本地 HEAD 起始 `cf1de3c` 与 origin/master 一致（0/0），工作区干净；`python3 scripts/selfcheck.py` 退出码 0（改前/后），`git diff --check` 通过。实测 Java 20 + `/opt/android-sdk` 可用，本地 `compileReleaseKotlin --offline --rerun-tasks` `BUILD SUCCESSFUL in 1m`（6 tasks executed、error 0，本轮文件无新增警告）、`assembleRelease --offline` `BUILD SUCCESSFUL in 50s`（48 tasks、产物 19MB），编译后已删 `local.properties`。源码 commit `64367df4ec1bf1689718d72ea035737640720dad` 已推送 master，GitHub API 校验远端 SHA 一致。云端「Build APK」Run `49426158864`（head `64367df`）已由推送触发，最终 `conclusion=success`（静态自检 + release APK 构建 + artifact 上传全绿）。完整报告见 `reports/round160/`（未入库）。
 
 ### 待确认 / 假设
 - 假设：Miuix Slider 普通 semantics 与外部 contentDescription 合并共存（据第159轮 `SliderKt` 字节码结论），属范式对齐而非新视觉决策。
-- 待确认（沙箱无 GUI）：真机 TalkBack 播报「播放倍速/音量/歌词字号，xx%」不重复、进度值不丢失；视觉与拖动落盘/减弱动效静帧降级未回退。云端 Run `49426158864` 最终结论待 Actions 页面确认。
+- 待确认（沙箱无 GUI）：真机 TalkBack 播报「播放倍速/音量/歌词字号，xx%」不重复、进度值不丢失；视觉与拖动落盘/减弱动效静帧降级未回退。云端 Run `49426158864` conclusion=success。
 - 全仓 4 处 Slider 语义现已闭环；下一轮候选转向其它未系统审计维度（如 SettingScreen 长文案开关读屏标题）。
 
 ---
