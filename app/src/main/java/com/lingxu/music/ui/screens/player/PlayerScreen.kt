@@ -1665,7 +1665,14 @@ private fun PlayerMoreSettings(
                 onValueChange = { localRate = it },
                 onValueChangeFinished = { viewModel.setPlaybackRate(localRate) },
                 valueRange = 0.5f..3f,
-                modifier = Modifier.fillMaxWidth(),
+                // 读屏补齐（第160轮）：同第159轮主进度 Slider，Miuix Slider 内部仅有
+                // progressBarRangeInfo（播报百分比）、setProgress(description=null)，TalkBack
+                // 只念「xx%」不知对象。补内容描述与上方「播放倍速 xx%」标题语义一致；Slider
+                // 内部普通 semantics（非 clearAndSet），与进度语义合并共存、不覆盖百分比。
+                // 纯语义标注，不改视觉/动效/布局与拖动/setPlaybackRate 逻辑。
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics { contentDescription = "播放倍速" },
             )
             // 对齐原版播放页 SettingPopup 的「重置播放速率」按钮（SettingPlaybackRate.tsx:44-52/69）：
             // 一键回到 1.0x。移植版此前只有滑块，需手动拖回。复用全站 TextActionButton 获得
@@ -1689,7 +1696,12 @@ private fun PlayerMoreSettings(
                 onValueChange = { localVolume = it },
                 onValueChangeFinished = { viewModel.setVolume(localVolume) },
                 valueRange = 0f..1f,
-                modifier = Modifier.fillMaxWidth(),
+                // 读屏补齐（第160轮）：同第159轮主进度 Slider 范式，TalkBack 只念百分比不知对象，
+                // 补内容描述与上方「音量 xx%」标题语义一致；普通 semantics 与进度语义合并共存。
+                // 纯语义标注，不改视觉/动效/布局与拖动/setVolume 逻辑。
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics { contentDescription = "音量" },
             )
             Spacer(Modifier.size(8.dp))
             // 歌词字号（原版 playDetail.vertical.style.lrcFontSize）：0.8~1.8 档，松手落盘。
@@ -1702,7 +1714,12 @@ private fun PlayerMoreSettings(
                     scope.launch { LxApp.app.settings.setLyricFontSize(v) }
                 },
                 valueRange = 0.8f..1.8f,
-                modifier = Modifier.fillMaxWidth(),
+                // 读屏补齐（第160轮）：同第159轮主进度 Slider 范式，TalkBack 只念百分比不知对象，
+                // 补内容描述与上方「歌词字号 xx%」标题语义一致；普通 semantics 与进度语义合并共存。
+                // 纯语义标注，不改视觉/动效/布局与拖动/setLyricFontSize(coerceIn) 落盘逻辑。
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics { contentDescription = "歌词字号" },
             )
             // 歌词对齐（原版 playDetail.style.align）：左 / 居中 / 右三档，与原版 ALIGN_LIST 对齐。
             // 此前移植版只有两档，缺「居右」；本轮补齐。
