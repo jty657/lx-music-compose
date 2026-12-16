@@ -38,6 +38,7 @@ import com.lingxu.music.ui.components.GlassSurface
 import com.lingxu.music.ui.components.GlassTopBar
 import com.lingxu.music.ui.components.searchListMusic
 import com.lingxu.music.ui.components.QualityBadge
+import com.lingxu.music.ui.components.ListEndHint
 import com.lingxu.music.ui.components.LoadMoreButton
 import com.lingxu.music.ui.components.LoadingHint
 import com.lingxu.music.ui.components.MoreActionIcon
@@ -271,6 +272,11 @@ fun BoardDetailScreen(
                             .padding(vertical = 8.dp),
                     )
                 }
+            } else if (!loading && error == null && musicList.isNotEmpty()) {
+                // 对齐原版 OnlineList 的 list_end（status=='end'）：加载到最后一页时给一句
+                // 「到底啦~」收尾，避免用户误以为列表中断。复用公共 ListEndHint，与搜索页/歌单详情
+                // 同一定义；有内容、无更多、非加载中且无错误才展示，搜索无匹配时空态已单独处理。
+                item(key = "__board_list_end__") { ListEndHint() }
             }
         }
         }

@@ -52,11 +52,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -72,6 +70,7 @@ import com.lingxu.music.ui.components.FilterChip
 import com.lingxu.music.ui.components.GlassSurface
 import com.lingxu.music.ui.components.GlassTopBar
 import com.lingxu.music.ui.components.QualityBadge
+import com.lingxu.music.ui.components.ListEndHint
 import com.lingxu.music.ui.components.LoadMoreButton
 import com.lingxu.music.ui.components.LoadingHint
 import com.lingxu.music.ui.components.PullRefresh
@@ -971,27 +970,6 @@ private fun Modifier.historyRowClickable(
             onLongClick = onLongClick,
         )
         .semantics { contentDescription = description }
-}
-
-/**
- * 列表加载到底的收尾提示（对齐原版 OnlineList 的 list_end「到底啦~」）。
- * 纯静态次要色文案，承担「已到最后一页」的反馈；不启动任何动画，避免在长列表底部
- * 制造无意义逐帧调度。音乐结果与歌单结果两个列表共用，保持全站一致的收尾语言。
- */
-@Composable
-private fun ListEndHint() {
-    Text(
-        "到底啦~",
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 16.dp)
-            // 分页到底的收尾提示是异步出现的反馈，补 liveRegion 让读屏主动播报，
-            // 与全站空态/状态反馈一致（纯静态文案，不引入额外动画）。
-            .semantics { liveRegion = LiveRegionMode.Polite },
-        fontSize = MiuixTheme.textStyles.footnote1.fontSize,
-        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-    )
 }
 
 /** 滚到接近底部（留 4 项余量）时自动触发加载下一页 */
