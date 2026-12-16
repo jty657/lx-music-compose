@@ -12,7 +12,7 @@
 改 1 个源码文件（+7/−0，7 行均为出处注释）：仅给顶栏 `Text("音源管理")` 加 `modifier = Modifier.semantics { heading() }`，无新增 import。纯语义标注：不改字号/颜色/间距/省略/padding/布局，不改动效（未触碰 tween/spring/reduceMotion），不触 backdrop 采样边界，不改路由/状态管理/播放内核/音源协议/QuickJS/偏好键/任何业务逻辑；零新增依赖、未升级、未改锁文件、未改 `assets/`。音源页两个分区标题「内置音源/自定义音源」的 heading 与顶栏 heading 并存、层级自然（H1 主标题 + 区块标题），不重复覆盖。
 
 ### 验证与提交
-会话开始本地 HEAD `a031129` 与 origin/master 一致（0/0），工作区干净；`python3 scripts/selfcheck.py` 退出码 0（改前/后），暂存区敏感词扫描无命中。本地 `--offline`：`compileReleaseKotlin` `BUILD SUCCESSFUL in 1m 1s`（6 tasks，1 executed，`heading()` 编译通过）、`assembleRelease` `BUILD SUCCESSFUL in 55s`（48 tasks，产物 19MB），警告均历史遗留、本轮文件无新增；编译后已删 `local.properties`。源码 commit `0df9187d4c7c3c4f5a0a2236cdfd3a197d84e11e` 已创建；推送/远端 SHA 校验/云端构建结论见 `reports/round166/06_commit_push.md`。凭证未落盘。
+会话开始本地 HEAD `a031129` 与 origin/master 一致（0/0），工作区干净；`python3 scripts/selfcheck.py` 退出码 0（改前/后），暂存区敏感词扫描无命中。本地 `--offline`：`compileReleaseKotlin` `BUILD SUCCESSFUL in 1m 1s`（6 tasks，1 executed，`heading()` 编译通过）、`assembleRelease` `BUILD SUCCESSFUL in 55s`（48 tasks，产物 19MB），警告均历史遗留、本轮文件无新增；编译后已删 `local.properties`。源码 commit `0df9187d4c7c3c4f5a0a2236cdfd3a197d84e11e` 与文档 commit `22241ffa254e91b9ac28e696903558472a166f1e` 已推送 master，本地/ls-remote/GitHub API 三方 SHA 一致；云端「Build APK」Run `49680638584`（head `22241ff`）`status=completed` / `conclusion=success`（静态自检 + release APK 构建全绿；API 曾遇代理 502，HTTP/1.1 重试得 200 确认）。凭证未落盘。详见 `reports/round166/06_commit_push.md`。
 
 ### 假设与待确认
 - 假设：音源页顶栏 `Text` 属于页面级 H1 标题，补 heading 与第162/165轮同构；对话框标题（「在线导入音源」「管理音源」「删除音源」等 Dialog 标题）不属于页面导航标题，本轮不动。
