@@ -1,3 +1,10 @@
+## 第一百七十轮：缓存大小单位对齐上游 IEC 标准（KiB/MiB/GiB/TiB）（本次）
+
+> 与上游 `lyswhut/lx-music-mobile` v1.9.4 逐条比对，定位到上游 `16b33c9`（fix: use IEC units for binary sizes #1108，v1.9.2）把字节大小单位标签由 `KB/MB/GB` 改为 IEC 的 `KiB/MiB/GiB`（含 `TiB` 五档）；移植版 `SettingScreen.kt:formatSize` 沿用 1024 进制却标 `KB/MB/GB`，标签与口径不符。本轮改 1 个源码文件（+12/−4）：仅把显示标签改为 `KiB/MiB/GiB` 并补 `TiB` 档 + 出处注释；数值口径（1024）、一位小数精度与所有调用点不变，纯文案对齐。不改字号/颜色/间距/圆角/阴影/字体/按钮反馈/动效/`LocalReduceMotion`/深色模式/响应式/组件结构/布局，不改 ViewModel/播放状态机/路由/状态管理/持久化/音源协议/QuickJS/`assets/`；零新增依赖、未升级、未改锁文件。
+> 验证：selfcheck 退出码 0（改前/后）、`git diff --check` 通过、逻辑用例 8/8、本地 `assembleRelease --offline` `BUILD SUCCESSFUL in 1m 52s`（48 tasks，10 executed，无 `error:`）、APK 19MB dex 命中 `KiB/MiB/GiB/TiB`。源码 commit `7a36104a483b3cabc2ef465fa45b3f0ec49caef8`。首次云端 Run `49929344856` 因 `org.jetbrains.kotlin.plugin.compose:2.4.21` 瞬时仓库解析失败（与改动无关）conclusion=failure，retry 后 conclusion=success（head `7a36104`，job build 全绿），如实记录。凭证未落盘。待确认：真机缓存提示单位显示与排版（沙箱无 GUI）。
+
+---
+
 ## 第一百六十九轮：换源候选补版本字符防误配（对齐上游 v1.9.0 findMusic）（本次）
 
 > 与上游 `lyswhut/lx-music-mobile` v1.9.4 逐条比对近期功能提交，定位到上游 v1.9.0（`de0e69b`）新增 `versionChars.ts`（91 条版本词）并在 `findMusic` 用 `filterStr` 归一化 + 版本词一致性校验换源，避免误配 Live/伴奏/翻唱版本；移植版换源候选此前仅严格相等、无版本概念。本轮改 1 个源码文件（+55/−2）：companion 忠实收录 91 条版本词 + 归一化/版本校验纯函数，换源筛选改为「歌手严格相等不变」且「严格曲名相等（原路径保留）或（归一化相等 + 版本词集合一致）」的纯增量分支。严格相等命中路径 100% 保留，老用户零突变；删除该分支即完整回滚。
