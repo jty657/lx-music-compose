@@ -34,6 +34,52 @@ class MusicRepository(
         val JSON = Json { ignoreUnknownKeys = true; encodeDefaults = true }
         /** 歌词有效性校验（原版 existTimeExp） */
         val LRC_TIME_RXP = Regex("\\[\\d{1,2}:.*\\d{1,4}\\]")
+
+        /**
+         * 版本 / 演绎标记词，对齐原版 `src/utils/musicSdk/versionChars.ts`（v1.9.0 / de0e69b）。
+         * 换源匹配时要求候选与原曲的「版本词有无集合」一致，
+         * 避免把「晴天」误配到「晴天 Live」「晴天 伴奏」等不同演绎版本。
+         * 覆盖中 / 英 / 日 / 韩，按原版分组顺序原样收录。
+         */
+        private val VERSION_CHARS: List<String> = listOf(
+            // 伴奏 / 无人声
+            "instrumental", "inst", "karaoke", "backing track", "minus one", "minus vocal",
+            "no vocal", "off vocal", "vocal removed", "伴奏", "伴唱", "卡拉ok", "纯音乐",
+            "无人声", "去人声", "消音", "オフボーカル", "インスト", "반주", "노래방",
+            // 现场
+            "live", "concert", "tour", "festival", "stage", "session", "现场", "演唱会",
+            "巡演", "音乐会", "ライブ", "공연", "라이브",
+            // 翻唱
+            "cover", "tribute", "rendition", "remake", "翻唱", "致敬", "改编", "カバー", "커버",
+            // 混音
+            "remix", "mix", "club", "dance", "extended", "house", "edm", "dj", "dub", "trap",
+            "混音", "重混", "电音", "リミックス", "리믹스",
+            // 原声 / 不插电
+            "acoustic", "unplugged", "stripped", "原声", "不插电", "アコースティック", "어쿠스틱",
+            // Demo
+            "demo", "小样", "试听", "デモ", "데모",
+            // 速度变化
+            "slowed", "slowed reverb", "sped up", "speed up", "nightcore", "慢速", "加速",
+            "变速", "ナイトコア",
+            // 特殊乐器版
+            "piano", "guitar", "orchestra", "symphony", "violin", "钢琴", "吉他", "管弦乐",
+            "小提琴", "ピアノ", "ギター", "피아노", "기타",
+        )
+
+        /** 原版 filterStr 的等价归一化：去空白与常见标点后转小写，用于跨源歌名宽松比较 */
+        private val NAME_FILTER_RXP = Regex("[\\s'.,，&\"、()（）`~\\-<>|/\\[\\]!！]")
+        private fun normalizeName(value: String): String =
+            NAME_FILTER_RXP.replace(value, "").lowercase()
+
+        /**
+         * 原版 isEqualsVersionMusicNameChar：对每个版本词，
+         * 候选与原曲「是否包含」必须一致；不一致即视为不同演绎版本，不予换源。
+         */
+        private fun hasSameVersionChars(candidate: String, origin: String): Boolean {
+            val a = candidate.lowercase()
+            val b = origin.lowercase()
+            return VERSION_CHARS.all { a.contains(it) == b.contains(it) }
+        }
     }
 
     private val _qualityList = MutableStateFlow<Map<String, List<String>>>(
@@ -273,8 +319,15 @@ class MusicRepository(
         return otherSources.flatMap { source ->
             runCatching { search(searchText, 1, source, 25) }.getOrElse { emptyList() }
         }.filter { candidate ->
-            // 必须曲名与歌手都对上；用 || 会把同名翻唱或该歌手的其它歌当成换源目标
-            candidate.name == musicInfo.name && candidate.singer == musicInfo.singer
+            // 歌手必须一致（原版 isIncludesSinger 的严格侧），避免把同名歌手的其它歌当成换源目标。
+            if (candidate.singer != musicInfo.singer) return@filter false
+            // 曲名：①严格相等（原行为，保留命中路径不变）；
+            // ②归一化后相等且版本词有无集合一致——对齐原版 v1.9.0 findMusic 的
+            //   filterStr + isEqualsVersionMusicNameChar，提升跨源命中率同时防止
+            //   把原曲误配到 Live / 伴奏 / 翻唱等不同演绎版本。
+            candidate.name == musicInfo.name ||
+                (normalizeName(candidate.name) == normalizeName(musicInfo.name) &&
+                    hasSameVersionChars(candidate.name, musicInfo.name))
         }.distinctBy { "${it.source}:${it.id}" }.take(20)
     }
 
