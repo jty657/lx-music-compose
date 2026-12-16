@@ -501,8 +501,14 @@ fun MyListsScreen(viewModel: MyListsViewModel = viewModel()) {
                     Spacer(Modifier.size(8.dp))
                     // 批量操作按钮统一为 TextActionButton：48dp 热区 + 按压缩放 + Role.Button
                     // + 减弱动效静帧，与设置页/播放页/搜索页弹窗语言一致（原为裸 Button）。
+                    // 全选按钮文案对齐上游 MultipleModeBar.tsx:127 的 isSelectAll 二元切换：
+                    // list_select_all「全选」/ list_select_unall「反选」。上游在「已全选」态显示
+                    // 「反选」（英文 Select none，语义即取消当前全选），点击 onSelectAll(false)
+                    // 清空选择；移植版下方 onClick 在 selected.size==shownMusics.size 时置 emptySet()
+                    // 与上游 handleSelectAll 的 !isSelectAll 分支逐字等价，仅文案此前写作「取消全选」，
+                    // 本轮对齐为上游用词「反选」。逻辑/热区/动效一律不变。
                     TextActionButton(
-                        text = if (selected.size == shownMusics.size) "取消全选" else "全选",
+                        text = if (selected.size == shownMusics.size) "反选" else "全选",
                         onClick = {
                             selected = if (selected.size == shownMusics.size) emptySet()
                             else shownMusics.map { it.id }.toSet()
