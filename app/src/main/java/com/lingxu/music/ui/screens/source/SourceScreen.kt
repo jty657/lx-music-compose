@@ -141,9 +141,16 @@ fun SourceScreen(viewModel: SourceViewModel = viewModel()) {
                     BackIconButton(onClick = { navigator.pop() })
                     Spacer(Modifier.size(8.dp))
                 }
+                // 顶栏主标题补 heading() 读屏语义（同第162轮 TopBarTitle / 第164轮音源页分区标题 /
+                // 第165轮收藏·播放队列·我的列表·评论顶栏）：音源管理页是唯一顶栏仍用手写 Text、
+                // 未走共享 TopBarTitle、也未补 heading 的页面，TalkBack 用户无法用「标题导航」
+                // 定位本页主标题。给这最后一块拼图补 heading，完成全站顶栏标题语义覆盖。
+                // 纯语义标注，字号/padding/布局/动效一律不变；heading/semantics 两个 import
+                // 本文件已因分区标题存在，零新增依赖、不触 backdrop 采样边界、不改任何业务逻辑。
                 Text(
                     "音源管理",
                     fontSize = MiuixTheme.textStyles.title1.fontSize,
+                    modifier = Modifier.semantics { heading() },
                 )
             }
         }
