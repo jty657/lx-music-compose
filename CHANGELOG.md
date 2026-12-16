@@ -6,7 +6,7 @@
 - **动效 / 可访问性 / 性能**：未触碰任何 tween/spring/时长/`LocalReduceMotion`；`TextActionButton` 的 48dp 热区、按压缩放、Role.Button 读屏语义原样保留，读屏文案随参数更新为「反选」；一次字符串替换零运行时开销。
 - **功能差异对比结论**：以 v1.9.4 为基准复核（重点音源导入/使用、搜索全链路），前 166 轮已对齐，本轮无新增低风险功能缺口。其余高风险差异（蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/下载/自动清理已播放列表、`sourceNameType` 默认值等）按默认策略跳过并记录。
 - **验证**：`python3 scripts/selfcheck.py` 退出码 0（改前/后）；敏感词扫描无命中；本地 `--offline` `assembleRelease` `BUILD SUCCESSFUL in 2m 22s`（48 tasks，29 executed，19 from cache，产物 19MB），本轮文件无新增警告、`error:` 计数 0；编译后已删 `local.properties`。
-- **提交与推送**：待推送后补记 commit SHA 与云端构建结果（见 `reports/round167/06_commit_push.md`）。
+- **提交与推送**：源码 commit `75fd15f8d9d63e924c8bb8d9917a6738835c6552` 与文档 commit `f184d7cff10563ad9023793f8b183f18a06f75ec` 已推送 master（`612a2fc..f184d7c`），三方 SHA 一致；云端「Build APK」Run `49691915365`（head `f184d7cf`）`conclusion=success`（API 轮询代理瞬时空响应，重试得结论，未伪造）；凭证未落盘。详见 `reports/round167/06_commit_push.md`。
 - **待确认**：真机「我的列表」多选态下按钮在「已全选」时显示「反选」、点击清空选择的观感与读屏播报（沙箱无 GUI）。
 
 ---

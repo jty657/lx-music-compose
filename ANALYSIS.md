@@ -12,7 +12,7 @@
 改 1 个源码文件（+7/−1）：`text = if (...) "取消全选" else "全选"` → `"反选"`，并补 7 行出处注释说明 `MultipleModeBar.tsx:127` 与两分支等价关系。纯文案+注释：不改字号/颜色/间距/圆角/阴影/字体/按钮反馈/动效参数/`LocalReduceMotion`/深色模式/响应式/组件结构/布局，不触 backdrop 采样边界，不改 onClick 分支/`rangeAnchor` 清除/过滤算法/播放数据/ViewModel/滚动位置记忆/路由/状态管理/播放内核/音源协议/QuickJS/偏好键/导入使用搜索链路/任何业务逻辑；零新增依赖、未升级、未改锁文件、未改 `assets/`。`TextActionButton` 的 48dp 热区、按压缩放、Role.Button 读屏语义原样保留，读屏文案随参数更新为「反选」。
 
 ### 验证与提交
-会话开始本地 HEAD `612a2fc` 与 origin/master 一致（0/0），工作区干净；`python3 scripts/selfcheck.py` 退出码 0（改前/后），敏感词扫描无命中。本地 `--offline`：`assembleRelease` `BUILD SUCCESSFUL in 2m 22s`（48 tasks，29 executed，19 from cache，产物 19MB），警告均历史遗留、本轮文件无新增，`error:` 计数 0；编译后已删 `local.properties`。提交与云端构建结果待推送后补记于 `reports/round167/06_commit_push.md`。
+会话开始本地 HEAD `612a2fc` 与 origin/master 一致（0/0），工作区干净；`python3 scripts/selfcheck.py` 退出码 0（改前/后），敏感词扫描无命中。本地 `--offline`：`assembleRelease` `BUILD SUCCESSFUL in 2m 22s`（48 tasks，29 executed，19 from cache，产物 19MB），警告均历史遗留、本轮文件无新增，`error:` 计数 0；编译后已删 `local.properties`。源码 commit `75fd15f8d9d63e924c8bb8d9917a6738835c6552` 与文档 commit `f184d7cff10563ad9023793f8b183f18a06f75ec` 已推送 master（`612a2fc..f184d7c`），本地/ls-remote/GitHub API 三方 SHA 一致 `f184d7cff10563ad9023793f8b183f18a06f75ec`；云端「Build APK」Run `49691915365`（head `f184d7cf`）`status=completed` / `conclusion=success`（job build success；API 轮询期间数次代理瞬时空响应，重试得明确结论，未伪造）。凭证已清理未落盘。详见 `reports/round167/06_commit_push.md`。
 
 ### 假设与待确认
 - 假设：上游 `list_select_unall` 官方中文用词「反选」为本轮对齐目标（英文 Select none，行为=取消当前全选）；移植版原「取消全选」语义等价但用词与上游不一致。
