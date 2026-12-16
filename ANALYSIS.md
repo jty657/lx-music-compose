@@ -1,3 +1,25 @@
+## 第一百六十八轮执行状态（歌单/榜单详情补 list_end 收尾提示并收口公共组件）
+
+> 目标：对比上游 v1.9.4 与移植版功能差异（重点：音源导入/使用、搜索），定位一处真实的列表收尾反馈差异，抽出公共组件三页复用，保持现有功能与移植逻辑不被破坏。
+
+### 功能差异定位
+对照上游 `lyswhut/lx-music-mobile` v1.9.4 逐项复核用户点名范围：音源导入（在线/文件/剪贴板/导出/删除/上限/失败就地重试/提交收键盘）、音源使用（内置 5 源 + 自定义切换/初始化状态标签/手动换源/更新提示）、搜索（热搜/历史/联想/类型/音源 chip/换源重搜/强算法/下拉刷新/空态/音质角标）均无新增低风险缺口。全量设置键、歌曲菜单、deeplink、播放设置弹窗、迷你条、歌词对齐、简繁转换、桌面歌词、缓存管理前 167 轮已对齐。高风险差异（蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/下载/自动清理已播放列表/`sourceNameType` 默认值等）按默认策略跳过。
+
+### 定位到的真实遗漏
+上游共用列表组件 `components/OnlineList/List.tsx:204-247` 的 `Footer` 在 `status==='end'` 时渲染 `list_end`「到底啦~」（`zh-cn.json:68`）；触发端为搜索音乐/搜索歌单/歌单详情/榜单详情四处 `MusicList.tsx` 的 `maxPage <= page ? 'end' : 'idle'`。移植版此前只有搜索页两个列表内联了同款提示（SearchScreen 私有 `ListEndHint`），而 `SongListDetailScreen.kt`、`BoardDetailScreen.kt` 在末页无收尾提示。判定为真实、低风险、可逐字对齐上游的功能/UI 遗漏。
+
+### 本轮处理
+改 4 个源码文件（+58/−23）：新增 `ui/components/ListEndHint.kt`（静态 footnote1 居中文案 + 16dp 留白 + `liveRegion` 礼貌播报 + Miuix 语义色，纯静态不启动动画）；歌单详情/榜单详情在 `hasMore=false && !loading && error==null && musicList.isNotEmpty()` 时补 `item { ListEndHint() }`，与上游 end 态一致；搜索页删私有 `ListEndHint` 内联副本改用公共组件、清理 `liveRegion`/`LiveRegionMode` 两个失效 import。纯 UI 反馈对齐：不改分页逻辑/加载状态/播放/路由/状态管理/持久化/音源协议/QuickJS/Glass 采样边界，不改字号/颜色/间距/圆角/阴影/字体/按压缩放/动效参数/`LocalReduceMotion`/深色模式/响应式/组件结构；零新增依赖、未升级、未改锁文件、未改 `assets/`。
+
+### 验证与提交
+会话开始本地 HEAD `6e9173b` 与 origin/master 一致、工作区干净；`python3 scripts/selfcheck.py` 退出码 0（改动前/后），`git diff --check` 通过，精确令牌格式扫描无命中。本地 `--offline`：`assembleRelease` `BUILD SUCCESSFUL in 1m 44s`（48 tasks，29 executed，19 from cache），警告均历史遗留、本轮 4 文件无新增；未生成 `local.properties`。源码 commit `539b60b136b8502ecfc984f9d588e8469043fd69`。凭证已清理未落盘。云端构建与推送结论见 `reports/round168/06_commit_push.md`。
+
+### 假设与待确认
+- 假设：移植版 `hasMore=false` 语义（本页结果为空即无更多）与上游 `maxPage<=page` 的 end 态等价，末页收尾提示出现时机一致。
+- 待确认（沙箱无 GUI）：真机歌单详情/榜单详情翻到末页显示「到底啦~」、读屏礼貌播报且不重复、搜索页/歌单详情/榜单详情三处观感一致、视觉与交互未回退。
+
+---
+
 ## 第一百六十七轮执行状态（我的列表批量栏全选按钮文案对齐上游「反选」）
 
 > 目标：对比上游 v1.9.4 与移植版功能差异（重点：音源导入/使用、搜索），在功能层高度对齐前提下做一处真实、可逐字对齐上游的低风险文案改动，保持现有功能与移植逻辑不被破坏。

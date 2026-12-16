@@ -1,3 +1,17 @@
+## 第一百六十八轮：歌单/榜单详情补 list_end 收尾提示并收口公共组件（本次）
+
+> 对比上游 `lyswhut/lx-music-mobile` v1.9.4 与移植版，定位到一处真实的列表收尾反馈差异：上游所有用 `OnlineList` 的分页列表（搜索音乐/歌单、歌单详情、榜单详情）在 `status==='end'`（`maxPage<=page`）时由统一 `Footer` 渲染 `list_end`「到底啦~」（`zh-cn.json:68`、`OnlineList/List.tsx:204-247`）。移植版此前仅搜索页两个列表内联了 `ListEndHint`，歌单详情 `SongListDetailScreen.kt`、榜单详情 `BoardDetailScreen.kt` 加载到末页时列表尾部空白，用户无法区分「已到末页」与「加载中断」。本轮改 4 个源码文件（+58/−23）：新增公共组件 `ui/components/ListEndHint.kt`，两个详情页在 `hasMore=false` 且有内容、非加载中、无错误时补收尾提示，搜索页删私有副本改用公共组件（视觉/读屏零变化）。
+
+- **UI / 组件**：新增 `ListEndHint.kt`（footnote1 居中静态文案 + 16dp 留白 + `liveRegion` 礼貌播报 + Miuix 语义色，纯静态不启动画），一处定义三页复用，避免内联副本文案/样式漂移；不改字号/颜色/间距/圆角/阴影/字体/布局/深色模式/响应式/组件结构。
+- **功能差异对比结论**：以 v1.9.4 为基准复核（重点音源导入/使用、搜索全链路，含「到底啦~」收尾），前 167 轮已对齐，本轮补齐歌单详情/榜单详情的 `list_end`。其余高风险差异（蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/下载/自动清理已播放列表、`sourceNameType` 默认值等）按默认策略跳过并记录。
+- **动效 / 可访问性 / 性能**：未触碰任何 tween/spring/时长/`LocalReduceMotion`（收尾提示本就是纯静态）；`liveRegion=Polite` 让读屏被动获知已到末页；`.semantics{}` 为组合期标记、无逐帧开销；不触 backdrop 采样边界。
+- **边界**：不改分页逻辑/加载状态/播放/路由/状态管理/持久化/音源协议/QuickJS/`assets/`；零新增依赖、未升级、未改锁文件。搜索页两处调用点视觉与读屏语义零变化。
+- **验证**：`python3 scripts/selfcheck.py` 退出码 0（改前/后）；`git diff --check` 通过；精确令牌格式扫描无命中（宽泛扫描命中的是注释里「语义色 token」字样，非凭证）；本地 `--offline` `assembleRelease` `BUILD SUCCESSFUL in 1m 44s`（48 tasks，29 executed，19 from cache），警告均历史遗留、本轮 4 文件无新增，`error:` 计数 0；未生成 `local.properties`。源码 commit `539b60b136b8502ecfc984f9d588e8469043fd69`。
+- **提交与推送**：待推送（源码 commit `539b60b`，随后文档 commit）；远端 SHA 校验与云端「Build APK」结论见 `reports/round168/06_commit_push.md`。凭证未落盘。
+- **待确认**：真机歌单详情/榜单详情翻到末页显示「到底啦~」、读屏礼貌播报且不重复、三处观感一致（沙箱无 GUI）。
+
+---
+
 ## 第一百六十七轮：我的列表批量栏全选按钮文案对齐上游「反选」（本次）
 
 > 对比上游 `lyswhut/lx-music-mobile` v1.9.4 与移植版，定位到一处真实、可逐字对齐上游的文案差异：上游 `MultipleModeBar.tsx:127` 多选底栏全选按钮以 `isSelectAll` 切换 `list_select_all`「全选」/ `list_select_unall`「反选」（英文 Select none，语义=取消当前全选），移植版 `MyListsScreen.kt:505` 在「已全选」态写作「取消全选」，点击行为两处逐字等价。本轮改 1 个源码文件（+7/−1，1 行文案 + 7 行出处注释）：「取消全选」→「反选」。
