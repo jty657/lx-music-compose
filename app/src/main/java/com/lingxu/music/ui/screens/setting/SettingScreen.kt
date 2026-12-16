@@ -1527,13 +1527,21 @@ fun SettingScreen(
     }
 }
 
-/** 字节数转可读大小（与设置页「清除缓存」提示同一口径，保留一位小数） */
+/**
+ * 字节数转可读大小（与设置页「清除缓存」提示同一口径，保留一位小数）。
+ *
+ * 对齐上游 `utils/common.ts` 的 `sizeFormate`（提交 16b33c9 / issue #1108，v1.9.2）：
+ * 进制本就是 1024（二进制），旧标签 KB/MB/GB 会让用户误以为是 1000 进制；
+ * 改用 IEC 标准 KiB/MiB/GiB 并补齐 TiB 档（上游共 B/KiB/MiB/GiB/TiB 五档）。
+ * 仅改显示单位标签，数值口径（1024）、精度与所有调用点均不变，纯文案对齐。
+ */
 private fun formatSize(bytes: Long): String = when {
     bytes <= 0L -> "0 B"
     bytes < 1024L -> "$bytes B"
-    bytes < 1024L * 1024L -> String.format("%.1f KB", bytes / 1024.0)
-    bytes < 1024L * 1024L * 1024L -> String.format("%.1f MB", bytes / 1024.0 / 1024.0)
-    else -> String.format("%.2f GB", bytes / 1024.0 / 1024.0 / 1024.0)
+    bytes < 1024L * 1024L -> String.format("%.1f KiB", bytes / 1024.0)
+    bytes < 1024L * 1024L * 1024L -> String.format("%.1f MiB", bytes / 1024.0 / 1024.0)
+    bytes < 1024L * 1024L * 1024L * 1024L -> String.format("%.2f GiB", bytes / 1024.0 / 1024.0 / 1024.0)
+    else -> String.format("%.2f TiB", bytes / 1024.0 / 1024.0 / 1024.0 / 1024.0)
 }
 
 @Composable
