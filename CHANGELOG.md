@@ -7,7 +7,7 @@
 - **动效 / 可访问性 / 性能**：未触碰任何 tween/spring/时长/`LocalReduceMotion`（收尾提示本就是纯静态）；`liveRegion=Polite` 让读屏被动获知已到末页；`.semantics{}` 为组合期标记、无逐帧开销；不触 backdrop 采样边界。
 - **边界**：不改分页逻辑/加载状态/播放/路由/状态管理/持久化/音源协议/QuickJS/`assets/`；零新增依赖、未升级、未改锁文件。搜索页两处调用点视觉与读屏语义零变化。
 - **验证**：`python3 scripts/selfcheck.py` 退出码 0（改前/后）；`git diff --check` 通过；精确令牌格式扫描无命中（宽泛扫描命中的是注释里「语义色 token」字样，非凭证）；本地 `--offline` `assembleRelease` `BUILD SUCCESSFUL in 1m 44s`（48 tasks，29 executed，19 from cache），警告均历史遗留、本轮 4 文件无新增，`error:` 计数 0；未生成 `local.properties`。源码 commit `539b60b136b8502ecfc984f9d588e8469043fd69`。
-- **提交与推送**：待推送（源码 commit `539b60b`，随后文档 commit）；远端 SHA 校验与云端「Build APK」结论见 `reports/round168/06_commit_push.md`。凭证未落盘。
+- **提交与推送**：源码 commit `539b60b136b8502ecfc984f9d588e8469043fd69` 与文档 commit `d0dee17c08353fa25ab1bf18f28f850188a1992c` 已推送 master（`6e9173b..d0dee17`），本地/GitHub API 远端 SHA 一致 `d0dee17c08353fa25ab1bf18f28f850188a1992c`；云端「Build APK」Run `49905517980`（head `d0dee17`）`status=completed` / `conclusion=success`（一次代理瞬时空响应重试得结论，未伪造）。凭证未落盘，详见 `reports/round168/06_commit_push.md`。
 - **待确认**：真机歌单详情/榜单详情翻到末页显示「到底啦~」、读屏礼貌播报且不重复、三处观感一致（沙箱无 GUI）。
 
 ---

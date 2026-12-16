@@ -12,7 +12,7 @@
 改 4 个源码文件（+58/−23）：新增 `ui/components/ListEndHint.kt`（静态 footnote1 居中文案 + 16dp 留白 + `liveRegion` 礼貌播报 + Miuix 语义色，纯静态不启动动画）；歌单详情/榜单详情在 `hasMore=false && !loading && error==null && musicList.isNotEmpty()` 时补 `item { ListEndHint() }`，与上游 end 态一致；搜索页删私有 `ListEndHint` 内联副本改用公共组件、清理 `liveRegion`/`LiveRegionMode` 两个失效 import。纯 UI 反馈对齐：不改分页逻辑/加载状态/播放/路由/状态管理/持久化/音源协议/QuickJS/Glass 采样边界，不改字号/颜色/间距/圆角/阴影/字体/按压缩放/动效参数/`LocalReduceMotion`/深色模式/响应式/组件结构；零新增依赖、未升级、未改锁文件、未改 `assets/`。
 
 ### 验证与提交
-会话开始本地 HEAD `6e9173b` 与 origin/master 一致、工作区干净；`python3 scripts/selfcheck.py` 退出码 0（改动前/后），`git diff --check` 通过，精确令牌格式扫描无命中。本地 `--offline`：`assembleRelease` `BUILD SUCCESSFUL in 1m 44s`（48 tasks，29 executed，19 from cache），警告均历史遗留、本轮 4 文件无新增；未生成 `local.properties`。源码 commit `539b60b136b8502ecfc984f9d588e8469043fd69`。凭证已清理未落盘。云端构建与推送结论见 `reports/round168/06_commit_push.md`。
+会话开始本地 HEAD `6e9173b` 与 origin/master 一致、工作区干净；`python3 scripts/selfcheck.py` 退出码 0（改动前/后），`git diff --check` 通过，精确令牌格式扫描无命中。本地 `--offline`：`assembleRelease` `BUILD SUCCESSFUL in 1m 44s`（48 tasks，29 executed，19 from cache），警告均历史遗留、本轮 4 文件无新增；未生成 `local.properties`。源码 commit `539b60b136b8502ecfc984f9d588e8469043fd69` 与文档 commit `d0dee17c08353fa25ab1bf18f28f850188a1992c` 已推送 master（`6e9173b..d0dee17`），本地/GitHub API 远端 SHA 一致；云端「Build APK」Run `49905517980`（head `d0dee17`）`status=completed` / `conclusion=success`（一次代理瞬时空响应重试得结论，未伪造）。凭证已清理未落盘，详见 `reports/round168/06_commit_push.md`。
 
 ### 假设与待确认
 - 假设：移植版 `hasMore=false` 语义（本页结果为空即无更多）与上游 `maxPage<=page` 的 end 态等价，末页收尾提示出现时机一致。
