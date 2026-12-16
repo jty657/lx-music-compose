@@ -1,3 +1,16 @@
+## 第一百六十七轮：我的列表批量栏全选按钮文案对齐上游「反选」（本次）
+
+> 对比上游 `lyswhut/lx-music-mobile` v1.9.4 与移植版，定位到一处真实、可逐字对齐上游的文案差异：上游 `MultipleModeBar.tsx:127` 多选底栏全选按钮以 `isSelectAll` 切换 `list_select_all`「全选」/ `list_select_unall`「反选」（英文 Select none，语义=取消当前全选），移植版 `MyListsScreen.kt:505` 在「已全选」态写作「取消全选」，点击行为两处逐字等价。本轮改 1 个源码文件（+7/−1，1 行文案 + 7 行出处注释）：「取消全选」→「反选」。
+
+- **UI / 文案**：纯文案对齐上游用词，与第 124 轮「音乐→歌曲」、第 135 轮「热搜→热门搜索」同构；不改字号/颜色/间距/圆角/阴影/字体/按钮反馈/深色模式/响应式/组件结构/布局。
+- **动效 / 可访问性 / 性能**：未触碰任何 tween/spring/时长/`LocalReduceMotion`；`TextActionButton` 的 48dp 热区、按压缩放、Role.Button 读屏语义原样保留，读屏文案随参数更新为「反选」；一次字符串替换零运行时开销。
+- **功能差异对比结论**：以 v1.9.4 为基准复核（重点音源导入/使用、搜索全链路），前 166 轮已对齐，本轮无新增低风险功能缺口。其余高风险差异（蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/下载/自动清理已播放列表、`sourceNameType` 默认值等）按默认策略跳过并记录。
+- **验证**：`python3 scripts/selfcheck.py` 退出码 0（改前/后）；敏感词扫描无命中；本地 `--offline` `assembleRelease` `BUILD SUCCESSFUL in 2m 22s`（48 tasks，29 executed，19 from cache，产物 19MB），本轮文件无新增警告、`error:` 计数 0；编译后已删 `local.properties`。
+- **提交与推送**：待推送后补记 commit SHA 与云端构建结果（见 `reports/round167/06_commit_push.md`）。
+- **待确认**：真机「我的列表」多选态下按钮在「已全选」时显示「反选」、点击清空选择的观感与读屏播报（沙箱无 GUI）。
+
+---
+
 ## 第一百六十六轮：音源页顶栏标题补齐 heading 读屏语义（本次）
 
 > 延续第161–165轮「标题语义」审计主线做最终收尾：音源管理页 `ui/screens/source/SourceScreen.kt:144` 顶栏是全站最后一个仍用手写 `Text`、未补 heading 的页面主标题。本轮改 1 个源码文件（+7/−0，7 行均为出处注释）：`heading()`/`semantics()` import 已存在，仅给该 `Text` 加 `Modifier.semantics { heading() }`。纯语义标注、零视觉/动效/布局/功能变化；零新增依赖、未升级、未改锁文件。

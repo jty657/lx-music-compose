@@ -1,3 +1,25 @@
+## 第一百六十七轮执行状态（我的列表批量栏全选按钮文案对齐上游「反选」）
+
+> 目标：对比上游 v1.9.4 与移植版功能差异（重点：音源导入/使用、搜索），在功能层高度对齐前提下做一处真实、可逐字对齐上游的低风险文案改动，保持现有功能与移植逻辑不被破坏。
+
+### 功能差异定位
+对照上游 `lyswhut/lx-music-mobile` v1.9.4 逐项复核用户点名范围：音源导入（在线/文件/剪贴板/导出/删除/9MB 与 20 源上限/失败就地重试/提交收键盘）、音源使用（内置 5 源 + 自定义切换/初始化状态标签/手动换源候选面板/更新提示弹窗）、搜索（热搜/历史/联想/类型/音源 chip/换源重搜/强算法/下拉刷新/空态/音质角标）均无新增低风险缺口。全量设置键、歌曲菜单、deeplink 8 动作、播放设置弹窗、迷你条、歌词对齐三档、简繁转换、桌面歌词全部设置项、缓存管理（歌词/链接/磁盘）前 166 轮已对齐。高风险差异（蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/下载/自动清理已播放列表/`sourceNameType` 默认值等）按默认策略跳过。
+
+### 定位到的真实遗漏
+上游 `screens/Home/Views/Mylist/MusicList/MultipleModeBar.tsx:127` 的多选底栏全选按钮以 `isSelectAll` 二元切换文案：`list_select_all`「全选」/ `list_select_unall`「反选」（`zh-cn.json:110`「反选」、`en-us.json:110`「Select none」）；点击 `handleSelectAll` 用 `!isSelectAll` 取反并 `onSelectAll(selectAll)`。移植版 `ui/screens/mylist/MyListsScreen.kt:505` 同位置按钮行为等价（`selected.size==shownMusics.size` 时置 `emptySet()`），但「已全选」态文案写作「取消全选」，与上游官方用词不一致。与第 124/135/122 轮「对齐上游文案」同构，判定为真实、可低风险逐字对齐的遗漏。
+
+### 本轮处理
+改 1 个源码文件（+7/−1）：`text = if (...) "取消全选" else "全选"` → `"反选"`，并补 7 行出处注释说明 `MultipleModeBar.tsx:127` 与两分支等价关系。纯文案+注释：不改字号/颜色/间距/圆角/阴影/字体/按钮反馈/动效参数/`LocalReduceMotion`/深色模式/响应式/组件结构/布局，不触 backdrop 采样边界，不改 onClick 分支/`rangeAnchor` 清除/过滤算法/播放数据/ViewModel/滚动位置记忆/路由/状态管理/播放内核/音源协议/QuickJS/偏好键/导入使用搜索链路/任何业务逻辑；零新增依赖、未升级、未改锁文件、未改 `assets/`。`TextActionButton` 的 48dp 热区、按压缩放、Role.Button 读屏语义原样保留，读屏文案随参数更新为「反选」。
+
+### 验证与提交
+会话开始本地 HEAD `612a2fc` 与 origin/master 一致（0/0），工作区干净；`python3 scripts/selfcheck.py` 退出码 0（改前/后），敏感词扫描无命中。本地 `--offline`：`assembleRelease` `BUILD SUCCESSFUL in 2m 22s`（48 tasks，29 executed，19 from cache，产物 19MB），警告均历史遗留、本轮文件无新增，`error:` 计数 0；编译后已删 `local.properties`。提交与云端构建结果待推送后补记于 `reports/round167/06_commit_push.md`。
+
+### 假设与待确认
+- 假设：上游 `list_select_unall` 官方中文用词「反选」为本轮对齐目标（英文 Select none，行为=取消当前全选）；移植版原「取消全选」语义等价但用词与上游不一致。
+- 待确认：真机「我的列表」多选态下按钮在「已全选」时显示「反选」、点击清空选择的观感与读屏播报未实测（沙箱无 GUI）。
+
+---
+
 ## 第一百六十六轮执行状态（音源页顶栏标题补齐 heading 读屏语义）
 
 > 目标：对比上游 v1.9.4 与移植版功能差异（重点：音源导入/使用、搜索），功能层高度对齐，延续第161–165轮「读屏标题语义」主线做最终收尾，补齐音源页顶栏主标题的 heading 语义，保持现有功能与移植逻辑不被破坏。
