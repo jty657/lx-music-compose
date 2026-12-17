@@ -63,6 +63,7 @@ import com.lingxu.music.ui.components.EmptyHint
 import com.lingxu.music.ui.components.FilterChip
 import com.lingxu.music.ui.components.GlassSurface
 import com.lingxu.music.ui.components.GlassTopBar
+import com.lingxu.music.ui.components.ListEndHint
 import com.lingxu.music.ui.components.LoadMoreButton
 import com.lingxu.music.ui.components.LoadingHint
 import com.lingxu.music.ui.components.PullRefresh
@@ -260,6 +261,15 @@ fun CommentScreen(
                                             onClick = { viewModel.loadMore() },
                                         )
                                     }
+                                }
+                                // 列表到底收尾提示（对齐上游 Comment/components/List.tsx:73 的
+                                // status=='end' → list_end「到底啦~」）：移植版此前 hasMore=false 时
+                                // 列表尾部只有 8dp 空白，用户无法区分「没有更多」与「加载卡住」。
+                                // 复用全站公共 ListEndHint（与歌单详情/榜单详情同一收尾语言），
+                                // 仅在非加载、无错误、已有评论且无更多页时显示，避免与 LoadMoreButton/
+                                // RetryHint 叠加；纯静态文案不启动动画，不改分页逻辑与状态管理。
+                                if (!viewModel.hasMore && !viewModel.loading && err == null && comments.isNotEmpty()) {
+                                    item { ListEndHint() }
                                 }
                                 if (err != null && comments.isNotEmpty()) {
                                     item {
