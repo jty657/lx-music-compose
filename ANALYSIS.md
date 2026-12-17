@@ -12,7 +12,7 @@
 `SongActionMenu.kt`（+4/−4）：label「下一首播放」→「稍后播放」、toast「已添加到下一首播放」→「已添加到稍后播放」，同步两处说明注释并补 3 行出处注释（`zh-cn.json:199` + `ListMenu.tsx:87/112`）。不改图标/回调/相邻项/动效/主题/布局；零新增依赖、未改锁文件/构建配置/`assets/`，不改 ViewModel/播放状态机/QuickJS/音源协议/路由/状态管理/偏好键/Glass 采样边界。
 
 ### 验证
-`selfcheck` 退出码 0（改前/后）、括号平衡 283=283/145=145、`git diff --check` 通过、令牌扫描无命中；本地 `assembleRelease --offline` `BUILD SUCCESSFUL in 1m 41s`（48 tasks，11 executed，0 error），dex 中新文案各 1 次、旧串 0 次。云端构建结果推送后回填。
+`selfcheck` 退出码 0（改前/后）、括号平衡 283=283/145=145、`git diff --check` 通过、令牌扫描无命中；本地 `assembleRelease --offline` `BUILD SUCCESSFUL in 1m 41s`（48 tasks，11 executed，0 error），dex 中新文案各 1 次、旧串 0 次。云端「Build APK」Run `50181621569`（head `1d6dddd`）`status=completed`/`conclusion=success`（job build 全 12 步 success）。
 
 ### 假设与待确认
 ① 假设上游 `play_later`「稍后播放」是应逐字对齐的官方术语（三语一致、非笔误），与第 124/135/167/171 轮同构；若「下一首播放」为有意本地化取舍，回退两行文案即可。② 沙箱无 GUI，真机菜单/toast 与 TalkBack 观感未实测，本地构建通过为主要保证。③ 中高风险差异按默认策略继续跳过。
