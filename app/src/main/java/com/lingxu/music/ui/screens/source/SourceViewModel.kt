@@ -120,7 +120,16 @@ class SourceViewModel : ViewModel() {
                         else -> s.message.isNotEmpty()
                     }
                 }
-                setStatus(if (result.status) null else "音源初始化失败：${result.message}", isError = !result.status)
+                // 对齐上游 user_api__init_failed_alert「自定义源「{name}」初始化失败：\n${errorMessage}」：
+                // 失败提示带上音源名称，多个自定义源时能立刻识别是哪一路失败（原版带 name 的用意）。
+                // name 从已在内存中的 userApis 取（零新增 IO/依赖）；拿不到时回退到原泛化文案，
+                // 保证「删除后又收到迟到失败事件」等边界场景零突变、不显示空的「「」」。
+                val failText = if (result.status) null else {
+                    val name = userApis.value.firstOrNull { it.id == apiId }?.name
+                    if (name.isNullOrBlank()) "音源初始化失败：${result.message}"
+                    else "自定义源「$name」初始化失败：\n${result.message}"
+                }
+                setStatus(failText, isError = !result.status)
             }
         }
     }
