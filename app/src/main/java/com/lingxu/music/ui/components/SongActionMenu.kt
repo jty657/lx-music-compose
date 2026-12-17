@@ -211,12 +211,15 @@ fun SongActionMenu(
                     onPlay()
                     onDismiss()
                 }
-                MenuRow(MiuixIcons.Playlist, "下一首播放") {
+                // 逐字对齐上游 zh-cn.json:199 play_later「稍后播放」（zh-tw「稍後播放」/ en「Play Later」）：
+                // 上游 onPlayLater（OnlineList/ListMenu.tsx:87、Mylist/ListMenu.tsx:112）把歌曲插到当前
+                // 播放之后，与本项目 playNext「插到下一首、不打断当前」行为一致，仅此前中文用词不同。
+                MenuRow(MiuixIcons.Playlist, "稍后播放") {
                     app.playerRepository.playNext(music)
-                    showTip("已添加到下一首播放")
+                    showTip("已添加到稍后播放")
                 }
-                // 图标与「下一首播放」区分：加入队列是「添加」语义，用 Add；
-                // 下一首播放仍是 Playlist（队列位置语义），避免两个相邻操作同图标难以分辨。
+                // 图标与「稍后播放」区分：加入队列是「添加」语义，用 Add；
+                // 稍后播放仍是 Playlist（队列位置语义），避免两个相邻操作同图标难以分辨。
                 MenuRow(MiuixIcons.Add, "加入播放队列") {
                     app.playerRepository.addToQueue(music)
                     showTip("已加入播放队列")
