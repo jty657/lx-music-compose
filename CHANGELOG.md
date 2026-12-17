@@ -1,3 +1,9 @@
+## 第一百七十一轮：音质角标文案逐字对齐上游官方术语 SQ/HQ（本次）
+
+> 与上游 `lyswhut/lx-music-mobile` v1.9.4 逐字比对，定位到上游 `components/OnlineList/ListItem.tsx:20-26` 的 `useQualityTag` 直接以 i18n 文案作音质角标，且 `src/lang/zh-cn.json`/`zh-tw.json`/`en-us.json` 三语完全一致为「24bit / SQ / HQ」——`SQ`（Super Quality，无损）/`HQ`（High Quality，高品质）是上游跨语言官方术语。移植版 `ui/components/QualityBadge.kt` 自第 26 轮起用中文意译「24bit / 无损 / 高品质」，语义可读但与上游中文版不逐字一致。本轮改 1 个源码文件（+15/−3）：`LOSSLESS`「无损」→`SQ`、`HIGH`「高品质」→`HQ`，`24bit` 保持，补出处/设计取向注释。纯文案对齐，档位判定 `qualityTierOf`、三档颜色、字号 9sp、淡底/圆角 `CornerXS`、换源刷新 key、读屏「音质：$label」结构一律不变。不改字号/颜色/间距/圆角/阴影/字体/按钮反馈/动效参数/`LocalReduceMotion`/深色模式/响应式/组件结构/布局，不改 ViewModel/播放状态机/路由/状态管理/持久化/音源协议/QuickJS/`assets/`；零新增依赖、未升级、未改锁文件。本地快照原为第 167 轮，执行中远端已推进至第 170 轮 `bc5e8db`，首次推送被拒后 fetch + rebase（无冲突）+ 修正轮次编号 + amend，最终源码 commit `a3de170a38c594b60d23be6fad3f8e6752769a54` 推送 master（`bc5e8db..a3de170`），三方 SHA 一致。`scripts/selfcheck.py` 退出码 0（改前/后/rebase 后），`git diff --check` 通过；本地 `assembleRelease --offline` `BUILD SUCCESSFUL in 1m 42s`（48 tasks，9 executed，19MB APK，无 `error:`）。云端「Build APK」Run `49938624864`（head `a3de170`）`status=completed`/`conclusion=success`，job `build` 全步骤 success（静态自检 + assembleRelease + artifact 上传全绿）。凭证未落盘。待确认：SQ/HQ 忠实度与中文可读性取舍、真机角标与 TalkBack 播报（沙箱无 GUI），若偏好可读性可一行回退。完整交付报告见本地 `reports/round171/`（未入库）。
+
+---
+
 ## 第一百七十轮：缓存大小单位对齐上游 IEC 标准（KiB/MiB/GiB/TiB）（本次）
 
 > 与上游 `lyswhut/lx-music-mobile` v1.9.4 逐条比对，定位到上游 `16b33c9`（fix: use IEC units for binary sizes #1108，v1.9.2）把字节大小单位标签由 `KB/MB/GB` 改为 IEC 的 `KiB/MiB/GiB`（含 `TiB` 五档）；移植版 `SettingScreen.kt:formatSize` 沿用 1024 进制却标 `KB/MB/GB`，标签与口径不符。本轮改 1 个源码文件（+12/−4）：仅把显示标签改为 `KiB/MiB/GiB` 并补 `TiB` 档 + 出处注释；数值口径（1024）、一位小数精度与所有调用点不变，纯文案对齐。不改字号/颜色/间距/圆角/阴影/字体/按钮反馈/动效/`LocalReduceMotion`/深色模式/响应式/组件结构/布局，不改 ViewModel/播放状态机/路由/状态管理/持久化/音源协议/QuickJS/`assets/`；零新增依赖、未升级、未改锁文件。

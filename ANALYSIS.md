@@ -1,3 +1,24 @@
+## 第一百七十一轮执行状态（音质角标文案逐字对齐上游官方术语 SQ/HQ）
+
+> 目标：对比上游 v1.9.4 与移植版功能差异（重点：音源导入/使用、搜索），定位客观可逐字对齐的音质角标文案差异，纯文案对齐、保持现有功能与移植逻辑不被破坏。
+
+### 功能差异定位
+对照上游 `lyswhut/lx-music-mobile` v1.9.4 逐项复核用户点名范围：音源导入（在线/文件/剪贴板/导出/删除/上限/失败就地重试/提交收键盘）、音源使用（内置 5 源 + 自定义切换/初始化状态标签/手动换源候选面板/更新提示/换源版本字符防误配）、搜索（热搜/历史/联想/类型/音源 chip/换源重搜/强算法/下拉刷新/空态/音质角标）均无新增低风险缺口。全量设置键、歌曲菜单、deeplink、播放设置弹窗、迷你条、歌词对齐、简繁转换、桌面歌词、缓存管理（含 IEC 单位对齐）前 170 轮已对齐。高风险差异（蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/下载/自动清理已播放列表/`sourceNameType` 默认值等）按默认策略跳过。
+
+### 定位到的真实差异
+上游 `components/OnlineList/ListItem.tsx:20-26` 的 `useQualityTag` 直接以 i18n 文案 `quality_lossless_24bit`/`quality_lossless`/`quality_high_quality` 作角标文本；`src/lang/zh-cn.json`/`zh-tw.json`/`en-us.json` 三语完全一致为「24bit / SQ / HQ」，即 `SQ`/`HQ` 是上游跨语言官方音质缩写术语。移植版 `ui/components/QualityBadge.kt` 自第 26 轮起用中文意译「24bit / 无损 / 高品质」，语义更易读但与上游中文版原文不逐字一致。
+
+### 改动
+仅改 `QualityBadge.kt`（+15/−3）：`LOSSLESS`「无损」→`SQ`、`HIGH`「高品质」→`HQ`，`24bit` 不变；补出处/设计取向注释。`qualityTierOf` 档位判定、三档颜色、字号 9sp/lineHeight 12sp、淡底 alpha、圆角 `CornerXS`、换源刷新 `remember` key、`contentDescription="音质：$label"` 结构一律不变。纯文案，零逻辑/动效/布局影响；零新增依赖。
+
+### 验证
+`python3 scripts/selfcheck.py` 退出码 0（改前/后/rebase 后），`git diff --check` 通过；本地 `assembleRelease --offline` BUILD SUCCESSFUL in 1m 42s（48 tasks，9 executed，19MB APK，无 `error:`），构建后删除 `local.properties`。本地快照原为第 167 轮，fetch 发现远端已到第 170 轮 `bc5e8db`，首次推送被拒后 rebase（无冲突）+ 修正轮次编号 + amend，最终 commit `a3de170` 推送 master，三方 SHA 一致。云端 Run `49938624864`（head `a3de170`）`conclusion=success`，job `build` 全步骤 success。
+
+### 待确认
+SQ/HQ（无损/高品质）为行业缩写、直观性低于中文，忠实度与可读性取舍需用户在真机确认；若偏好可读性可一行回退。AGENTS.md「本地无 Java、禁止编译」与本会话实测（Java 20 + SDK 37.0 本地构建成功）不符，是否更新待确认（本轮未改）。沙箱无 GUI，真机角标观感与 TalkBack 播报未实测。完整交付报告见本地 `reports/round171/`（未入库）。
+
+---
+
 ## 第一百六十八轮执行状态（歌单/榜单详情补 list_end 收尾提示并收口公共组件）
 
 > 目标：对比上游 v1.9.4 与移植版功能差异（重点：音源导入/使用、搜索），定位一处真实的列表收尾反馈差异，抽出公共组件三页复用，保持现有功能与移植逻辑不被破坏。
