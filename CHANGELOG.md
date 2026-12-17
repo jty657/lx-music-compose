@@ -1,3 +1,9 @@
+## 第一百七十二轮：音源初始化失败提示带音源名称（本次）
+
+> 对比上游 `lyswhut/lx-music-mobile` v1.9.4，定位到 `src/core/init/userApi/index.ts:184` 的 `user_api__init_failed_alert` 三语均为「自定义源「{name}」初始化失败：」+换行+错误信息，而移植版 `SourceViewModel.kt:123` 失败提示固定缺 name。本轮改 1 个源码文件（+10/−1）：失败时按 `apiId` 从内存 `userApis` 取名称拼两行文案缺失则回退原泛化。不改 UI 组件/动效/深色/响应式/核心逻辑；零新增依赖。`selfcheck` 退出码 0、`git diff --check` 通过、凭证扫描无命中；本地 `assembleRelease --offline` BUILD SUCCESSFUL in 2m 5s。源码 commit `d2fe960878e22bea973d00bac3f5ae72c9f58630` 已推送 master（`d90b618..d2fe960`）。待确认：真机两行排版与 TalkBack 播报。完整报告见本地 `reports/round172/`。
+
+---
+
 ## 第一百七十一轮：音质角标文案逐字对齐上游官方术语 SQ/HQ（本次）
 
 > 与上游 `lyswhut/lx-music-mobile` v1.9.4 逐字比对，定位到上游 `components/OnlineList/ListItem.tsx:20-26` 的 `useQualityTag` 直接以 i18n 文案作音质角标，且 `src/lang/zh-cn.json`/`zh-tw.json`/`en-us.json` 三语完全一致为「24bit / SQ / HQ」——`SQ`（Super Quality，无损）/`HQ`（High Quality，高品质）是上游跨语言官方术语。移植版 `ui/components/QualityBadge.kt` 自第 26 轮起用中文意译「24bit / 无损 / 高品质」，语义可读但与上游中文版不逐字一致。本轮改 1 个源码文件（+15/−3）：`LOSSLESS`「无损」→`SQ`、`HIGH`「高品质」→`HQ`，`24bit` 保持，补出处/设计取向注释。纯文案对齐，档位判定 `qualityTierOf`、三档颜色、字号 9sp、淡底/圆角 `CornerXS`、换源刷新 key、读屏「音质：$label」结构一律不变。不改字号/颜色/间距/圆角/阴影/字体/按钮反馈/动效参数/`LocalReduceMotion`/深色模式/响应式/组件结构/布局，不改 ViewModel/播放状态机/路由/状态管理/持久化/音源协议/QuickJS/`assets/`；零新增依赖、未升级、未改锁文件。本地快照原为第 167 轮，执行中远端已推进至第 170 轮 `bc5e8db`，首次推送被拒后 fetch + rebase（无冲突）+ 修正轮次编号 + amend，最终源码 commit `a3de170a38c594b60d23be6fad3f8e6752769a54` 推送 master（`bc5e8db..a3de170`），三方 SHA 一致。`scripts/selfcheck.py` 退出码 0（改前/后/rebase 后），`git diff --check` 通过；本地 `assembleRelease --offline` `BUILD SUCCESSFUL in 1m 42s`（48 tasks，9 executed，19MB APK，无 `error:`）。云端「Build APK」Run `49938624864`（head `a3de170`）`status=completed`/`conclusion=success`，job `build` 全步骤 success（静态自检 + assembleRelease + artifact 上传全绿）。凭证未落盘。待确认：SQ/HQ 忠实度与中文可读性取舍、真机角标与 TalkBack 播报（沙箱无 GUI），若偏好可读性可一行回退。完整交付报告见本地 `reports/round171/`（未入库）。

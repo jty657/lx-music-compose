@@ -1,3 +1,21 @@
+## 第一百七十二轮执行状态（音源初始化失败提示带音源名称）
+
+> 目标：对比上游 v1.9.4 与移植版功能差异（重点：音源导入/使用、搜索），定位一处真实可用性差异并以低风险方式对齐。
+
+### 功能差异定位
+逐项复核上游近期功能/修复提交与用户点名范围：清理缓存、名称格式化、IEC 单位、版本字符防误配、打开歌单提示、在线导入「导入中…」、更新弹窗开关均已对齐或核实无需改动。高风险差异（蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/下载/音源 SDK 打分排序）按默认策略跳过。
+
+### 定位到的真实差异
+上游 `src/core/init/userApi/index.ts:184` 的 `user_api__init_failed_alert`（zh-cn/zh-tw/en-us 三语一致）在自定义源初始化失败时把音源名称 `{name}` 带进提示：`自定义源「{name}」初始化失败：\n${errorMessage}`。移植版 `ui/screens/source/SourceViewModel.kt:123` 固定 `音源初始化失败：${result.message}`，缺 name——多个自定义源时无法区分哪一路失败。
+
+### 改动
+`SourceViewModel.switchSource()` 失败分支：从已在内存的 `userApis.value` 按 `apiId` 找 name，拼 `自定义源「$name」初始化失败：\n${result.message}`；name 空/缺失回退原泛化文案。成功分支仍置 `null` 不变。纯文案 + 内存查找，零新增 IO/依赖；不动 UI 组件/动效/深色/响应式/核心逻辑。
+
+### 验证
+selfcheck 退出码 0（改前/后），`git diff --check` 通过，凭证扫描无命中；本地 `assembleRelease --offline` BUILD SUCCESSFUL in 2m 5s（无 error）。源码 commit `d2fe960` 已推送 master（`d90b618..d2fe960`）。待确认：真机两行排版与 TalkBack 播报（沙箱无 GUI）。完整报告见本地 `reports/round172/`。
+
+---
+
 ## 第一百七十一轮执行状态（音质角标文案逐字对齐上游官方术语 SQ/HQ）
 
 > 目标：对比上游 v1.9.4 与移植版功能差异（重点：音源导入/使用、搜索），定位客观可逐字对齐的音质角标文案差异，纯文案对齐、保持现有功能与移植逻辑不被破坏。
