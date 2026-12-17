@@ -1,3 +1,25 @@
+## 第一百七十三轮执行状态（评论列表到底补 list_end 收尾提示）
+
+> 目标：对比上游 v1.9.4 与移植版功能差异（重点：音源导入/使用、搜索），并横向审计列表收尾/空态反馈，定位一处真实、未覆盖、可低风险对齐的遗漏。
+
+### 功能差异定位
+逐项复核上游近期功能/修复提交与用户点名范围：清理缓存、名称格式化、IEC 单位、版本字符防误配、打开歌单提示、在线导入「导入中…」、更新弹窗开关、音源初始化失败带名称、音质角标 SQ/HQ、歌单/榜单详情 list_end 均已对齐或核实无需改动。高风险差异（蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/下载/音源 SDK 打分排序/自动清空已播放列表）按默认策略跳过。
+
+### 定位到的真实差异
+上游 `src/screens/Comment/components/List.tsx:73` 的 `Footer` 在 `status==='end'`（`maxPage <= page`）时渲染 `list_end`「到底啦~」；移植版 `ui/screens/comment/CommentScreen.kt` 的评论 `LazyColumn` 在 `hasMore=false` 时尾部只有 8dp 空 Spacer，无收尾反馈，用户无法区分「没有更多」与「加载卡住」，与歌单详情/榜单详情已补的收尾语言不一致。
+
+### 改动
+`CommentScreen.kt`（+10/−0）：新增 `ListEndHint` import；评论区 `LazyColumn` 在 `!hasMore && !loading && err==null && comments.isNotEmpty()` 时补 `item { ListEndHint() }`，与 LoadMoreButton/RetryHint 互斥。复用第 168 轮抽取的公共组件（footnote1 次要色、居中、`liveRegion=Polite`、Miuix 语义色深浅自适应），纯静态不启动动画。零新增依赖、未升级、未改锁文件/构建配置/`assets/`，不改分页逻辑/加载状态/播放内核/QuickJS/音源协议/路由/状态管理/偏好键/Glass 采样边界。
+
+### 验证
+`python3 scripts/selfcheck.py` 退出码 0（改前/后），`git diff --check` 通过，暂存区令牌扫描无命中；本地 `assembleRelease --offline` `BUILD SUCCESSFUL in 1m 40s`（48 tasks，29 executed，0 error，警告均历史遗留、本轮文件无新增）。源码 commit `7042817e4c16ff072a0ce258b143c60c256fcf5c` 已推送 master（`3390439..7042817`），本地/ls-remote/GitHub API 三方 SHA 一致。云端「Build APK」Run `50169711648`（head `7042817e4c`）`status=completed`/`conclusion=success`，job `build` 全 12 步 success（静态自检 + assembleRelease + artifact 上传全绿）。凭证通过一次性 URL 传递、未落盘，remote 配置无令牌。
+
+### 假设与待确认
+- 假设：移植版 `hasMore=false`（currentPage>=maxPage）与上游 `status==='end'` 语义等价，收尾提示出现时机一致；附加 `!loading && err==null && comments.isNotEmpty()` 为防御性条件，避免与加载更多/错误重试叠加。
+- 待确认（沙箱无 GUI）：真机评论列表末页显示「到底啦~」、读屏礼貌播报且不重复、与歌单详情/榜单详情页收尾观感一致、加载失败时显示重试而非收尾。
+
+---
+
 ## 第一百七十二轮执行状态（音源初始化失败提示带音源名称）
 
 > 目标：对比上游 v1.9.4 与移植版功能差异（重点：音源导入/使用、搜索），定位一处真实可用性差异并以低风险方式对齐。

@@ -1,3 +1,9 @@
+## 第一百七十三轮：评论列表到底补 list_end 收尾提示（本次）
+
+> 对比上游 `lyswhut/lx-music-mobile` v1.9.4，定位到 `src/screens/Comment/components/List.tsx:73` 在 `status==='end'` 时渲染 `list_end`「到底啦~」，而移植版 `ui/screens/comment/CommentScreen.kt` 评论区末页只有空白、无收尾反馈。本轮改 1 个源码文件（+10/−0）：新增 `ListEndHint` import，在 `!hasMore && !loading && err==null && comments.isNotEmpty()` 时补 `item { ListEndHint() }`，与 LoadMoreButton/RetryHint 互斥。复用第 168 轮公共组件（footnote1 次要色、居中、`liveRegion=Polite`、Miuix 语义色），纯静态不启动动画。不改分页/状态管理/播放内核/QuickJS/音源协议/路由/偏好键/Glass 采样边界；零新增依赖、未改锁文件。`selfcheck` 退出码 0（改前/后）、`git diff --check` 通过、令牌扫描无命中；本地 `assembleRelease --offline` `BUILD SUCCESSFUL in 1m 40s`（48 tasks，29 executed，0 error）。源码 commit `7042817e4c16ff072a0ce258b143c60c256fcf5c` 已推送 master（`3390439..7042817`），三方 SHA 一致。云端「Build APK」Run `50169711648`（head `7042817e4c`）`conclusion=success`（全 12 步 success）。凭证一次性 URL 传递、未落盘。待确认：真机末页收尾观感与 TalkBack 播报（沙箱无 GUI）。完整报告见本地 `reports/round173/`。
+
+---
+
 ## 第一百七十二轮：音源初始化失败提示带音源名称（本次）
 
 > 对比上游 `lyswhut/lx-music-mobile` v1.9.4，定位到 `src/core/init/userApi/index.ts:184` 的 `user_api__init_failed_alert` 三语均为「自定义源「{name}」初始化失败：」+换行+错误信息，而移植版 `SourceViewModel.kt:123` 失败提示固定缺 name。本轮改 1 个源码文件（+10/−1）：失败时按 `apiId` 从内存 `userApis` 取名称拼两行文案缺失则回退原泛化。不改 UI 组件/动效/深色/响应式/核心逻辑；零新增依赖。`selfcheck` 退出码 0、`git diff --check` 通过、凭证扫描无命中；本地 `assembleRelease --offline` BUILD SUCCESSFUL in 2m 5s。源码 commit `d2fe960878e22bea973d00bac3f5ae72c9f58630` 已推送 master（`d90b618..d2fe960`）。待确认：真机两行排版与 TalkBack 播报。完整报告见本地 `reports/round172/`。
