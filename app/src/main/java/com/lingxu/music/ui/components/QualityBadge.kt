@@ -30,9 +30,20 @@ private enum class QualityTier { LOSSLESS_24BIT, LOSSLESS, HIGH }
  *
  * ### 设计约束
  * - 只读 [MusicInfo._qualitys]（顶层字段，不在 meta 里），不发起任何请求；
- * - 用主色系三档（24bit / 无损 / 高品质），与 Miuix 语义色一致，深浅色自动适配；
+ * - 用主色系三档，与 Miuix 语义色一致，深浅色自动适配；
  * - 字号 9sp、无边框无底色，视觉重量低于歌名与副标题，不抢主信息；
  * - 无可用音质（本地文件、部分用户音源）时**不渲染**，避免列表出现空洞。
+ *
+ * ### 角标文案逐字对齐上游（第 171 轮）
+ * 上游 `components/OnlineList/ListItem.tsx:20-26` 的 `useQualityTag` 直接用 i18n 文案
+ * `quality_lossless_24bit` / `quality_lossless` / `quality_high_quality` 作角标文本，而
+ * `src/lang/zh-cn.json`（以及 zh-tw / en-us 三语完全一致）分别是「24bit / SQ / HQ」——
+ * 即原版中文版角标实际显示 `SQ`（Super Quality，无损）与 `HQ`（High Quality，高品质）
+ * 两个官方音质术语。第 26 轮引入本组件时采用了中文意译「无损 / 高品质」，语义更易读，
+ * 但与上游中文版原文并不逐字一致。本轮按项目「忠实移植、逐字对齐上游」的原则把档位文案
+ * 对齐为上游官方术语（24bit 保持、无损→SQ、高品质→HQ）；读屏 contentDescription 继续
+ * 用「音质：$label」承载语境，与视觉文案同步。纯文案，档位判定/颜色/字号/背景/圆角一律不变。
+ * 注：SQ/HQ 为音频行业通用缩写且上游中文版本就如此显示，忠实度与可读性取舍见第 171 轮报告待确认项。
  */
 @Composable
 fun QualityBadge(music: MusicInfo, modifier: Modifier = Modifier) {
@@ -49,8 +60,9 @@ fun QualityBadge(music: MusicInfo, modifier: Modifier = Modifier) {
         } else {
             androidx.compose.ui.graphics.Color(0xFFB26A00)
         }
-        QualityTier.LOSSLESS -> "无损" to MiuixTheme.colorScheme.primary
-        QualityTier.HIGH -> "高品质" to MiuixTheme.colorScheme.onSurfaceVariantSummary
+        // 对齐上游 zh-cn.json quality_lossless=SQ / quality_high_quality=HQ（三语一致）
+        QualityTier.LOSSLESS -> "SQ" to MiuixTheme.colorScheme.primary
+        QualityTier.HIGH -> "HQ" to MiuixTheme.colorScheme.onSurfaceVariantSummary
     }
     Text(
         label,
