@@ -1,3 +1,9 @@
+## 第一百七十八轮：歌词设置文案逐字对齐上游官方术语（本次）
+
+> 对比上游 `lyswhut/lx-music-mobile` v1.9.4，定位到播放歌词设置文案未逐字对齐官方 i18n（`src/lang/zh-cn.json` 等三语一致）：`play_detail_setting_lrc_font_size`=「歌词字体大小」、`play_detail_setting_lrc_align`=「歌词对齐方式」及 `_left/_center/_right`=「居左/居中/居右」、`play_detail_setting_show_lyric_progress_setting`=「允许通过拖拽歌词调整播放进度」。移植版播放弹窗（`PlayerScreen.kt` 的 `PlayerMoreSettings`）与设置页（`SettingScreen.kt`）此前用自译短名，第 177 轮已列为待处理项。本轮改 2 个源码文件（+26/−17，含出处注释；用户可见字符串 9 处）同步逐字对齐，并更新 Slider 读屏 contentDescription。纯文案+注释，不改任何偏好键/取值域/落盘逻辑/ViewModel/播放状态机/路由/状态管理/持久化/音源协议/QuickJS/`assets/`；不改字号/颜色/间距/圆角/阴影/字体/按钮反馈/动效参数/`LocalReduceMotion`/深色模式/响应式/组件结构/布局；零新增依赖、未升级、未改锁文件。会话开始 HEAD `fd8d4cc` 与远端一致、工作区干净；`selfcheck` 退出码 0（改前/后/清理后）、`git diff --check` 与凭证扫描通过；本地 `assembleRelease --offline` `BUILD SUCCESSFUL in 1m 41s`（48 tasks，29 executed，0 error），dex 新文案各命中 1 次、旧文案 0 次。源码 commit `b33e32112024353355e4cccb6df37bba3b93d2f9` 已推送 master（`fd8d4cc..b33e321`），本地/远端 SHA 一致；云端「Build APK」Run `50398677904`（head `b33e321`）`status=completed` / `conclusion=success`。凭证未落盘。待确认：真机两处入口文案显示与 TalkBack 播报（沙箱无 GUI）。完整报告见本地 `reports/round178/`。
+
+---
+
 ## 第一百七十七轮：首页榜单长按收藏（本次）
 
 > 对比上游 `lyswhut/lx-music-mobile` v1.9.4，定位到 `screens/Home/Views/Leaderboard/BoardsList/ListMenu.tsx` 对排行榜长按提供「播放/收藏」菜单，而移植版首页 `ui/screens/home/HomeScreen.kt` 的榜单行此前只有单击进详情。本轮按「小步、低风险、可回滚」原则，仅给现有 `GlassSurface` 增加 `onLongClick`/`onLongClickLabel`/`role`：调用既有 `MyListsRepository.collectBoard`，按 `board__${source}__${bangId}` UI 幂等提示，复用榜单详情页同款 `GlassDialog` 反馈。只补「收藏」不补「播放」——播放保留详情内「播放全部」，避免把上游 `getListDetailAll` 全量拉链逻辑搬入首页（核心逻辑不动）。不改主题 token、字号/间距/圆角/阴影、行高与列表布局、动效参数、深色模式、响应式、路由、状态管理、播放内核、QuickJS/音源协议/`assets/`；零新增依赖、未升级、未改锁文件。
