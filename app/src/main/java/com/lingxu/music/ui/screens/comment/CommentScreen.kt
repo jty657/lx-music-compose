@@ -75,6 +75,7 @@ import com.lingxu.music.ui.navigation.LocalNavigator
 import com.lingxu.music.ui.theme.Dimens
 import com.lingxu.music.ui.theme.LocalReduceMotion
 import com.lingxu.music.ui.theme.Motion
+import com.lingxu.music.ui.theme.MotionBaseMs
 import com.lingxu.music.ui.theme.MotionIconFadeMs
 import com.lingxu.music.ui.theme.animateListItem
 import com.lingxu.music.ui.theme.isInDarkTheme
@@ -142,6 +143,8 @@ fun CommentScreen(
 ) {
     val navigator = com.lingxu.music.ui.navigation.LocalNavigator.current
     val scrollState = rememberLazyListState()
+    // 评论 Tab 切换淡入需要读取系统「减弱动效」开关（同全站范式）。
+    val reduceMotion = LocalReduceMotion.current
 
     // 首次进入时加载评论
     LaunchedEffect(music.id) { viewModel.load(music) }
@@ -201,11 +204,24 @@ fun CommentScreen(
                 CommentRefreshButton(onClick = { viewModel.refresh() })
             }
 
-            // 内容区
-            Box(Modifier.fillMaxSize()) {
-                val comments = viewModel.currentComments
-                // 委托属性的 errorMessage 无法智能转换，用局部变量承接后再判空
-                val err = viewModel.errorMessage
+            // 热门/最新 Tab 切换的内容淡入（对齐上游 PagerView 左右切页的转场观感）：
+            // 上游 Comment/index.tsx 用 PagerView 切 Tab 时有明显左右位移/淡变，移植版此前
+            // 用 FilterChip 切换时内容瞬间硬切、无过渡。这里以 currentTab 为 key：
+            // 每次切 Tab 先把 appeared 置 false（减弱动效时直接 true 静帧），下一帧置 true
+            // 触发 alpha 0→1 淡入。只动 alpha 合成层、不触发布局，不改任何评论数据、
+            // 分页状态、scrollState 或 ViewModel；同一 Tab 内刷新/加载不重放（key 不变）。
+            val comments = viewModel.currentComments
+            var tabAppeared by remember(viewModel.currentTab) { mutableStateOf(reduceMotion) }
+            LaunchedEffect(viewModel.currentTab) { tabAppeared = true }
+            val tabAlpha by animateFloatAsState(
+                targetValue = if (tabAppeared) 1f else 0f,
+                animationSpec = tween(if (reduceMotion) 0 else MotionBaseMs),
+                label = "commentTabFade",
+            )
+            // 委托属性的 errorMessage 无法智能转换，用局部变量承接后再判空
+            val err = viewModel.errorMessage
+            // 内容区（alpha 淡入只作用于整个内容子树，不触发布局）
+            Box(Modifier.fillMaxSize().graphicsLayer(alpha = tabAlpha)) {
                 when {
                     viewModel.loading && comments.isEmpty() -> {
                         LoadingHint(text = "正在加载评论…")
