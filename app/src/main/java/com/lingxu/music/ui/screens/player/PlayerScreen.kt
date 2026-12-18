@@ -1704,8 +1704,9 @@ private fun PlayerMoreSettings(
                     .semantics { contentDescription = "音量" },
             )
             Spacer(Modifier.size(8.dp))
-            // 歌词字号（原版 playDetail.vertical.style.lrcFontSize）：0.8~1.8 档，松手落盘。
-            Text("歌词字号 ${(localLyricFontSize * 100).toInt()}%", fontSize = MiuixTheme.textStyles.body2.fontSize)
+            // 歌词字体大小（对齐上游 play_detail_setting_lrc_font_size「歌词字体大小」，三语一致；
+            // 对应 playDetail.vertical.style.lrcFontSize）：0.8~1.8 档，松手落盘。
+            Text("歌词字体大小 ${(localLyricFontSize * 100).toInt()}%", fontSize = MiuixTheme.textStyles.body2.fontSize)
             Slider(
                 value = localLyricFontSize,
                 onValueChange = { localLyricFontSize = it },
@@ -1715,20 +1716,21 @@ private fun PlayerMoreSettings(
                 },
                 valueRange = 0.8f..1.8f,
                 // 读屏补齐（第160轮）：同第159轮主进度 Slider 范式，TalkBack 只念百分比不知对象，
-                // 补内容描述与上方「歌词字号 xx%」标题语义一致；普通 semantics 与进度语义合并共存。
+                // 补内容描述与上方「歌词字体大小 xx%」标题语义一致；普通 semantics 与进度语义合并共存。
                 // 纯语义标注，不改视觉/动效/布局与拖动/setLyricFontSize(coerceIn) 落盘逻辑。
                 modifier = Modifier
                     .fillMaxWidth()
-                    .semantics { contentDescription = "歌词字号" },
+                    .semantics { contentDescription = "歌词字体大小" },
             )
-            // 歌词对齐（原版 playDetail.style.align）：左 / 居中 / 右三档，与原版 ALIGN_LIST 对齐。
-            // 此前移植版只有两档，缺「居右」；本轮补齐。
-            // 改用全站公共 FilterChip：自带按压缩放、选中态渐变、48dp 热区与读屏「已选中」语义，
-            // 与搜索页 / 设置页同一交互语言；此前这里是裸 Text 胶囊，按下无反馈、无减弱动效门控。
+            // 歌词对齐方式（对齐上游 play_detail_setting_lrc_align「歌词对齐方式」及
+            // play_detail_setting_lrc_align_left/center/right「居左/居中/居右」，三语一致）。
+            // 对应原版 playDetail.style.align 的 left/center/right 三档，与 ALIGN_LIST 对齐。
+            // 此前移植版只有两档、用「左对齐/右对齐」自译；本轮补齐居右并逐字对齐官方术语。
+            // 沿用全站公共 FilterChip：自带按压缩放、选中态渐变、48dp 热区与读屏「已选中」语义。
             Spacer(Modifier.size(6.dp))
-            Text("歌词对齐", fontSize = MiuixTheme.textStyles.body2.fontSize)
+            Text("歌词对齐方式", fontSize = MiuixTheme.textStyles.body2.fontSize)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("left" to "左对齐", "center" to "居中", "right" to "右对齐").forEach { (id, label) ->
+                listOf("left" to "居左", "center" to "居中", "right" to "居右").forEach { (id, label) ->
                     FilterChip(
                         label = label,
                         selected = lyricAlign == id,
@@ -1738,11 +1740,13 @@ private fun PlayerMoreSettings(
             }
             // 歌词进度定位线（原版播放页 SettingPopup 首项 SettingLyricProgress，
             // 对应偏好 playDetail.isShowLyricProgressSetting，渲染层 LyricView 早已支持）：
+            // 标题逐字对齐上游 play_detail_setting_show_lyric_progress_setting
+            //「允许通过拖拽歌词调整播放进度」（三语一致）；此前移植版用自译短名。
             // 移植版此前把开关只放在设置页，播放中无法就近切换。这里补开/关两档，
             // 复用全站 FilterChip：48dp 热区、按压缩放、选中态渐变与读屏「已选中」语义，
             // 系统减弱动效时静帧到位；零新增偏好、零新增依赖、不改播放内核。
             Spacer(Modifier.size(6.dp))
-            Text("歌词进度定位线", fontSize = MiuixTheme.textStyles.body2.fontSize)
+            Text("允许通过拖拽歌词调整播放进度", fontSize = MiuixTheme.textStyles.body2.fontSize)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(false to "关闭", true to "开启").forEach { (on, label) ->
                     FilterChip(

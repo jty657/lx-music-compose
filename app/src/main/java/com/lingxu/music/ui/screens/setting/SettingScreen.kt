@@ -567,17 +567,20 @@ fun SettingScreen(
             onCheckedChange = { viewModel.setShowLyricRoma(it) },
         )
         ArrowPreference(
-            title = "歌词对齐",
+            // 逐字对齐上游 play_detail_setting_lrc_align「歌词对齐方式」及
+            // _left/center/right「居左/居中/居右」（三语一致，非笔误）。
+            title = "歌词对齐方式",
             // 对齐原版 playDetail.style.align 的 left/center/right 三档（此前摘要只覆盖两档）
             summary = when (lyricAlign) {
                 "center" -> "居中"
-                "right" -> "右对齐"
-                else -> "左对齐"
+                "right" -> "居右"
+                else -> "居左"
             },
             onClick = { viewModel.cycleLyricAlign() },
         )
         SliderPreference(
-            title = "歌词字号",
+            // 逐字对齐上游 play_detail_setting_lrc_font_size「歌词字体大小」（三语一致）。
+            title = "歌词字体大小",
             summary = "${(lyricFontSize * 100).toInt()}%",
             value = lyricFontSize,
             onValueChange = { viewModel.setLyricFontSize(it) },
@@ -595,7 +598,9 @@ fun SettingScreen(
             onCheckedChange = { viewModel.setLyricFontShadow(it) },
         )
         SwitchPreference(
-            title = "歌词逐句定位线",
+            // 逐字对齐上游 play_detail_setting_show_lyric_progress_setting
+            //「允许通过拖拽歌词调整播放进度」（三语一致）；summary 保留移植版解释。
+            title = "允许通过拖拽歌词调整播放进度",
             summary = "手动滑动歌词时显示时间刻度线，点播放键跳到该句（对齐原版）",
             checked = showLyricProgress,
             onCheckedChange = { viewModel.setShowLyricProgress(it) },
@@ -709,7 +714,7 @@ fun SettingScreen(
                 },
             )
             // 此处是「桌面歌词」的水平位置（left/center/right），与上方主歌词页的
-            // ArrowPreference「歌词对齐」是两个不同设置。原标题同名易让用户误以为是同一项。
+            // ArrowPreference「歌词对齐方式」是两个不同设置。原标题同名易让用户误以为是同一项。
             SectionTitle("桌面歌词对齐")
             Spacer(Modifier.size(4.dp))
             Row(
