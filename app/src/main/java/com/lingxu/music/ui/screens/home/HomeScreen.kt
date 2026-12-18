@@ -1,5 +1,6 @@
 package com.lingxu.music.ui.screens.home
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,7 +25,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,10 +41,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.launch
 import com.lingxu.music.LxApp
 import com.lingxu.music.core.model.Board
 import com.lingxu.music.ui.components.ContentWidthLimit
 import com.lingxu.music.ui.components.EmptyHint
+import com.lingxu.music.ui.components.GlassDialog
 import com.lingxu.music.ui.components.GlassSurface
 import com.lingxu.music.ui.components.RetryHint
 import com.lingxu.music.ui.navigation.LocalNavigator
@@ -49,6 +55,7 @@ import com.lingxu.music.ui.theme.Dimens
 import com.lingxu.music.ui.theme.LocalReduceMotion
 import com.lingxu.music.ui.theme.Motion
 import com.lingxu.music.ui.theme.animateListItem
+import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -62,6 +69,9 @@ import top.yukonga.miuix.kmp.utils.PressFeedbackType
 @Composable
 fun HomeScreen(viewModel: HomeViewModel = viewModel()) {
     val navigator = LocalNavigator.current
+    // 榜单长按收藏的轻量反馈：沿用榜单详情页同款 GlassDialog，不引入 Snackbar/Toast 新体系。
+    val scope = rememberCoroutineScope()
+    var boardToast by remember { mutableStateOf<String?>(null) }
     val boards = viewModel.boards
     val hotSearch = viewModel.hotSearch
     val selectedSource = viewModel.selectedSource
@@ -269,6 +279,33 @@ fun HomeScreen(viewModel: HomeViewModel = viewModel()) {
                             val (source, bangId, name) = viewModel.boardTarget(board)
                             navigator.push(Screen.BoardList(source, bangId, name))
                         },
+                        // 对齐上游 lx-music-mobile v1.9.4「排行榜 → 榜单长按 → 收藏」：
+                        // 上游 BoardsList/ListMenu.tsx 长按弹出「播放/收藏」，移植版此前首页榜单
+                        // 只能点进详情再收藏。这里复用 GlassSurface 既有 onLongClick 通道补收藏，
+                        // 不新增图标、不改行高与列表布局；播放入口保留单击进详情后的「播放全部」，
+                        // 避免把上游 getListDetailAll 全量拉链逻辑搬进首页（核心逻辑不动）。
+                        onLongClick = {
+                            val (source, bangId, name) = viewModel.boardTarget(board)
+                            scope.launch {
+                                runCatching {
+                                    // collectBoard 既幂等又负责落盘；先在 UI 层挡掉重复收藏，
+                                    // 与上游 duplicate_list_tip 的语义一致但不引入新对话框。
+                                    val sourceListId = "board__${source}__$bangId"
+                                    val exists = LxApp.app.myListsRepository.lists.value
+                                        .any { it.sourceListId == sourceListId }
+                                    if (exists) {
+                                        boardToast = "该榜单已在我的列表"
+                                    } else {
+                                        LxApp.app.myListsRepository.collectBoard(source, bangId, name)
+                                        boardToast = "已收藏到我的列表"
+                                    }
+                                }.onFailure { boardToast = "收藏失败：${it.message}" }
+                            }
+                        },
+                        // 读屏用户此前不知道榜单行可长按；显式动作名可被 TalkBack 播报为「长按，收藏榜单」。
+                        onLongClickLabel = "收藏榜单",
+                        // 与同页热搜行、全站列表项一致：让辅助技术把整行识别为按钮。
+                        role = Role.Button,
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(8.dp)) {
                             IconWrap(MiuixIcons.Music)
@@ -286,6 +323,19 @@ fun HomeScreen(viewModel: HomeViewModel = viewModel()) {
                 }
             }
     }
+        // 长按收藏的轻量反馈：与榜单详情页 collectBoard 的提示完全同款，复用 GlassDialog
+        // 与 Miuix Button，不改全局提示体系；不阻塞滚动，点「好」或点遮罩关闭。
+        boardToast?.let { msg ->
+            GlassDialog(onDismissRequest = { boardToast = null }) {
+                Column(Modifier.padding(horizontal = 4.dp)) {
+                    Text(msg, fontSize = MiuixTheme.textStyles.body1.fontSize)
+                    Spacer(Modifier.size(12.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        Button(onClick = { boardToast = null }) { Text("好") }
+                    }
+                }
+            }
+        }
     }
 }
 
