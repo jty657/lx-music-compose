@@ -219,8 +219,13 @@ fun CommentScreen(
                     comments.isEmpty() && viewModel.hasLoaded -> {
                         EmptyHint(
                             icon = MiuixIcons.Messages,
+                            // 逐字对齐上游 zh-cn.json:21 `comment_not support`=「该歌曲不支持获取评论」
+                            //（zh-tw「該歌曲不支援獲取評論」/ en「Unable to get comments for this song.」三语一致）。
+                            // 上游 Comment/index.tsx:168 对 source=='local' 的歌曲即渲染该文案，
+                            // 本项目此前写作「本地歌曲暂不支持评论」，语义相近但非官方术语；纯文案对齐，
+                            // 图标/EmptyHint 组件/空态动效/读播语义/判断条件（source==LOCAL）均不变。
                             text = if (music.source == SourceConst.LOCAL)
-                                "本地歌曲暂不支持评论"
+                                "该歌曲不支持获取评论"
                             else "暂无评论",
                         )
                     }
