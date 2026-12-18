@@ -1,3 +1,21 @@
+## 第一百七十九轮执行状态（评论热门/最新 Tab 切换 alpha 淡入）
+
+> 目标：对比上游 v1.9.4 与移植版功能差异，在「小步、低风险、可回滚」约束下补一处 UI/动效缺口。
+
+### 功能差异定位
+逐项复核上游近期功能/修复提交与用户点名范围（音源导入/使用、搜索、播放、列表、评论、全量设置键）：前 178 轮已对齐，本轮未发现这些范围的新低风险缺口。上游 `screens/Comment/index.tsx:143` 用 `PagerView` 切热门/最新 Tab（左右位移 + 淡变转场），移植版 `ui/screens/comment/CommentScreen.kt` 用 `FilterChip` 硬切、内容瞬间切换无过渡。
+
+### 改动
+`ui/screens/comment/CommentScreen.kt`（+21/−5）：以 `viewModel.currentTab` 为 key，`remember(currentTab)` 初始化 `tabAppeared`、`LaunchedEffect(currentTab)` 下一帧置 true，`animateFloatAsState` 驱动内容区 `Box` 的 `graphicsLayer(alpha=)` 做 alpha 0→1 淡入（240ms）。减弱动效开启时初值 true + tween(0) → 静帧。只动合成层、不触发布局；不改评论数据/分页/scrollState/ViewModel/路由/状态管理/音源协议/QuickJS/`assets/`；零新增依赖、未改锁文件。
+
+### 验证
+会话开始 HEAD `4d3ed13`，远端已到第178轮 `96892ac`，stash+rebase+pop 无冲突。`selfcheck.py` 退出码 0；`git diff --check` 与令牌扫描通过；本地 `assembleRelease --offline` BUILD SUCCESSFUL in 2m 3s（48 tasks，29 executed，19 from cache，0 error），dex `commentTabFade` ×1。源码 commit `ae37c89fad052a54cb02f49627a990199eb5fa5e` 推送 master，本地/API/ls-remote 三方 SHA 一致。云端「Build APK」Run `50407913349`（head `ae37c89`）`conclusion=success`（job build 全 12 步 success）。
+
+### 假设与待确认
+① 上游为左右位移，本轮仅做 alpha 淡入——位移需对整棵列表子树做 translationX，可能叠加下拉刷新/滚动手势，按默认策略跳过；② `graphicsLayer` 提升合成层在低端机可用、不触发重组/布局；③ 沙箱无 GUI，真机 Tab 切换观感、减弱动效静帧与 TalkBack 待确认；④ 高风险差异（蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/下载/音源 SDK 打分排序/自动清空已播放列表）继续跳过。完整报告见本地 `reports/round179/`。
+
+---
+
 ## 第一百七十七轮执行状态（首页榜单长按收藏）
 
 > 目标：对比上游 v1.9.4 与移植版功能差异，在「小步、低风险、可回滚」约束下补一处真实功能缺口。
