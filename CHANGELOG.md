@@ -1,3 +1,9 @@
+## 第一百七十五轮：歌曲菜单「歌曲详情」逐字对齐上游「歌曲详情页」（本次）
+
+> 对比上游 `lyswhut/lx-music-mobile` v1.9.4，定位到 `src/lang/zh-cn.json:162` `music_source_detail` 三语为「歌曲详情页」/「歌曲詳情頁」/「Song Detail」，`OnlineList/ListMenu.tsx:64` 与 `Mylist/ListMenu.tsx` 的 `musicSourceDetail` 项即用该术语打开平台歌曲详情页；移植版 `ui/components/SongActionMenu.kt:239` 同一功能（`getMusicDetailPageUrl`，行为一致）的菜单 label/toast 写「歌曲详情」/「已打开歌曲详情」，少一「页」字。本轮按「忠实移植、逐字对齐上游」原则（同第 124/135/167/171/174 轮）改 1 个源码文件（+5/−2）：label「歌曲详情」→「歌曲详情页」、toast「已打开歌曲详情」→「已打开歌曲详情页」，补 3 行出处注释。不改图标/回调/相邻项/动效/主题/布局/ViewModel/播放状态机/路由/状态管理/偏好键/Glass 采样边界；零新增依赖、未改锁文件。`selfcheck` 退出码 0（改前/后），`git diff --check` 通过，精确令牌格式扫描无命中；本地 `assembleRelease --offline` `BUILD SUCCESSFUL in 1m 43s`（48 tasks，29 executed，0 error），dex 中新文案各命中、无独立旧串残留。源码 commit 25c2b08ba7eb8d4d54864123ea07b52ed50ad9f1 已推送 master（`9f64938..25c2b08`），本地/GitHub API 远端 SHA 一致。凭证未落盘。待确认：真机菜单/toast 与 TalkBack 播报（沙箱无 GUI）。完整报告见本地 `reports/round175/`。
+
+---
+
 ## 第一百七十四轮：歌曲菜单「下一首播放」逐字对齐上游「稍后播放」（本次）
 
 > 对比上游 `lyswhut/lx-music-mobile` v1.9.4，定位到 `src/lang/zh-cn.json:199` `play_later` 三语为「稍后播放」/「稍後播放」/「Play Later」、`onPlayLater` 把歌曲插到当前播放之后，而移植版 `ui/components/SongActionMenu.kt:214` 同一功能（`playNext`，行为一致）的菜单/toast 写「下一首播放」。本轮按「忠实移植、逐字对齐上游」原则（同第 124/135/167/171 轮）改 1 个源码文件（+4/−4）：label「下一首播放」→「稍后播放」、toast「已添加到下一首播放」→「已添加到稍后播放」，同步两处注释 + 补 3 行出处注释。不改图标/回调/相邻项/动效/主题/布局、不改 ViewModel/播放状态机/QuickJS/音源协议/路由/状态管理/偏好键/Glass 采样边界；零新增依赖、未改锁文件。`selfcheck` 退出码 0（改前/后）、`git diff --check` 通过、令牌扫描无命中；本地 `assembleRelease --offline` `BUILD SUCCESSFUL in 1m 41s`（48 tasks，11 executed，0 error），dex 中新文案各 1 次、旧串 0 次。源码 commit `716040b7d051168833e20f1305827e67d7e92634`、文档 commit `1d6dddd6ce6b80692ee2bad41355b94dc9c6e92f` 已推送 master（`4c811bb..1d6dddd`），三方 SHA 一致 `1d6dddd6ce6b80692ee2bad41355b94dc9c6e92f`；云端「Build APK」Run `50181621569`（head `1d6dddd`）`conclusion=success`（job build 全 12 步 success）。凭证未落盘。待确认：真机菜单/toast 与 TalkBack（沙箱无 GUI）。完整报告见本地 `reports/round174/`。

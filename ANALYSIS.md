@@ -1,3 +1,24 @@
+## 第一百七十五轮执行状态（歌曲菜单「歌曲详情」逐字对齐上游「歌曲详情页」）
+
+> 目标：对比上游 v1.9.4 与移植版功能差异（重点：音源导入/使用、搜索），复核歌曲菜单文案与上游 i18n 的逐字一致性，定位一处真实、低风险对齐点。
+
+### 功能差异定位
+对照上游 `src/config/defaultSetting.ts` 全量键复核：音源导入/使用、搜索全链路、全量设置键在前 174 轮已对齐；缺失键均为历史明确评估并跳过的高风险项（自动主题/首页横滑/系统文件选择器/状态栏高度/自动清空已播放列表/蓝牙歌词/云同步/明暗分设皮肤），无新增低风险功能缺口。歌曲菜单逐项对比 `OnlineList/ListMenu.tsx`，发现 `music_source_detail` 文案差一处。
+
+### 定位到的真实差异
+上游 `src/lang/zh-cn.json:162` `music_source_detail`「歌曲详情页」（zh-tw「歌曲詳情頁」/ en「Song Detail」三语一致）；移植版 `ui/components/SongActionMenu.kt:239/240` 同功能（调用 `getMusicDetailPageUrl`，行为一致）的 label/toast 写「歌曲详情」，少一「页」字。
+
+### 改动
+`SongActionMenu.kt`（+5/−2）：label「歌曲详情」→「歌曲详情页」、toast「已打开歌曲详情」→「已打开歌曲详情页」+3 行出处注释。纯文案，图标/回调/动效/布局/核心逻辑零改动；零依赖、未改锁文件/`assets/`。
+
+### 验证
+selfcheck 退出码 0（改前/后）、`git diff --check` 通过、令牌扫描无命中；本地 `assembleRelease --offline` BUILD SUCCESSFUL in 1m 43s（48 tasks，0 error），dex 新文案命中、无旧串残留。源码 commit 25c2b08ba7eb8d4d54864123ea07b52ed50ad9f1 已推送 master，远端 SHA 一致。云端构建由推送触发，结论见 reports/round175/06。
+
+### 待确认
+真机菜单/toast 显示与 TalkBack 播报（沙箱无 GUI）。
+
+---
+
 ## 第一百七十四轮执行状态（歌曲菜单「下一首播放」逐字对齐上游「稍后播放」）
 
 > 目标：对比上游 v1.9.4 与移植版功能差异（重点：音源导入/使用、搜索），并复核歌曲菜单文案与上游 i18n 的逐字一致性，定位一处真实、低风险对齐点。
