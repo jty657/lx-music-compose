@@ -1,3 +1,21 @@
+## 第一百七十七轮执行状态（首页榜单长按收藏）
+
+> 目标：对比上游 v1.9.4 与移植版功能差异，在「小步、低风险、可回滚」约束下补一处真实功能缺口。
+
+### 功能差异定位
+逐项复核上游近期功能/修复提交与用户点名范围（音源导入/使用、搜索、播放、列表、评论）：前 176 轮已对齐，本轮未发现这些范围的新低风险缺口。上游 `screens/Home/Views/Leaderboard/BoardsList/ListMenu.tsx` 排行榜长按菜单含「播放/收藏」，移植版首页榜单只能点进详情后收藏——存在路径长、不可发现的问题。
+
+### 改动
+`ui/screens/home/HomeScreen.kt`（+50/−0）：给榜单 `GlassSurface` 增加 `onLongClick`（调用既有 `collectBoard`，UI 层按 `board__${source}__${bangId}` 幂等提示）、`onLongClickLabel="收藏榜单"`、`role=Role.Button`；新增局部 `GlassDialog` 反馈，复用榜单详情页同款提示样式。不新增图标、不改行高/布局/动效参数/深色模式/响应式/路由/状态管理/播放内核/QuickJS/音源协议/`assets/`；零新增依赖、未改锁文件。
+
+### 验证
+selfcheck 退出码 0（改前/后）；`git diff --check` 通过；精确令牌扫描无命中；本地 `assembleRelease --offline` BUILD SUCCESSFUL in 1m 54s（48 tasks，29 executed，0 error），APK dex 命中新增文案。源码 commit `a4299876e30a3254cc5ce0c48e49f7f60850f2ae` 推送 master，本地/远端 SHA 一致。云端「Build APK」Run `50388628296`（head `a429987`）`conclusion=success`（job build success）。
+
+### 假设与待确认
+① 假设上游「播放」无需移植——详情内已有「播放全部」，且上游全量拉链属核心逻辑，按默认策略跳过；② `board__${source}__${bangId}` 与 `collectBoard` 内部 `sourceListId` 一致；③ 沙箱无 GUI，真机长按手势、弹窗观感与 TalkBack 播报待确认；④ 高风险差异（蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/下载/音源 SDK 打分排序/自动清空已播放列表）继续跳过。完整报告见本地 `reports/round177/`。
+
+---
+
 ## 第一百七十五轮执行状态（歌曲菜单「歌曲详情」逐字对齐上游「歌曲详情页」）
 
 > 目标：对比上游 v1.9.4 与移植版功能差异（重点：音源导入/使用、搜索），复核歌曲菜单文案与上游 i18n 的逐字一致性，定位一处真实、低风险对齐点。

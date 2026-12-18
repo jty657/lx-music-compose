@@ -1,3 +1,10 @@
+## 第一百七十七轮：首页榜单长按收藏（本次）
+
+> 对比上游 `lyswhut/lx-music-mobile` v1.9.4，定位到 `screens/Home/Views/Leaderboard/BoardsList/ListMenu.tsx` 对排行榜长按提供「播放/收藏」菜单，而移植版首页 `ui/screens/home/HomeScreen.kt` 的榜单行此前只有单击进详情。本轮按「小步、低风险、可回滚」原则，仅给现有 `GlassSurface` 增加 `onLongClick`/`onLongClickLabel`/`role`：调用既有 `MyListsRepository.collectBoard`，按 `board__${source}__${bangId}` UI 幂等提示，复用榜单详情页同款 `GlassDialog` 反馈。只补「收藏」不补「播放」——播放保留详情内「播放全部」，避免把上游 `getListDetailAll` 全量拉链逻辑搬入首页（核心逻辑不动）。不改主题 token、字号/间距/圆角/阴影、行高与列表布局、动效参数、深色模式、响应式、路由、状态管理、播放内核、QuickJS/音源协议/`assets/`；零新增依赖、未升级、未改锁文件。
+> 验证：selfcheck 退出码 0（改前/后）、`git diff --check` 与凭证扫描通过；本地 `assembleRelease --offline` `BUILD SUCCESSFUL in 1m 54s`（48 tasks，29 executed，19 from cache，0 error），APK dex 命中新增文案。源码 commit `a4299876e30a3254cc5ce0c48e49f7f60850f2ae` 已推送 master；本地/远端 SHA 一致 `a4299876e30a3254cc5ce0c48e49f7f60850f2ae`。云端「Build APK」Run `50388628296`（head `a429987`）`status=completed` / `conclusion=success`（job build success）。凭证未落盘。待确认：真机长按收藏、重复提示、TalkBack「长按，收藏榜单」播报（沙箱无 GUI）。完整报告见本地 `reports/round177/`。
+
+---
+
 ## 第一百七十六轮：本地歌曲评论空态文案对齐上游 comment_not support（本次）
 
 > 对比上游 `lyswhut/lx-music-mobile` v1.9.4，定位到 `src/lang/zh-cn.json:21` `comment_not support` 三语为「该歌曲不支持获取评论」/「該歌曲不支援獲取評論」/「Unable to get comments for this song.」，`screens/Comment/index.tsx:168` 对 `source=='local'` 的歌曲即渲染该文案；移植版 `ui/screens/comment/CommentScreen.kt:222` 本地歌曲空态此前写「本地歌曲暂不支持评论」，语义相近但非官方术语。本轮按「忠实移植、逐字对齐上游」原则（同第 124/135/167/171/174/175 轮）改 1 个源码文件（+6/−1）：文案→「该歌曲不支持获取评论」+5 行出处注释。纯文案，不改图标/`EmptyHint`/空态动效/`liveRegion`/判断条件（source==LOCAL）/ViewModel/播放状态机/路由/状态管理/偏好键/Glass 采样边界；零新增依赖、未改锁文件。`selfcheck` 退出码 0（改前/后），`git diff --check` 通过，精确令牌格式扫描无命中；本地 `assembleRelease --offline` `BUILD SUCCESSFUL in 1m 28s`（48 tasks，29 executed，0 error），dex 中新文案 ×1、旧串 ×0。源码 commit `089adc1bb06a58846b8f2fd4fb5903d03c36e552`、文档 commit `e73a5a564cc8ae80badef11571bfb33a4b1719c2` 已推送 master，三方 SHA 一致 `e73a5a564cc8ae80badef11571bfb33a4b1719c2`。云端「Build APK」源码 Run `50199960680`（head `089adc1`）、文档 Run `50200007195`（head `e73a5a5`）均 `conclusion=success`（job build 全步骤 success）。凭证未落盘。待确认：真机本地歌曲评论页空态文案与 TalkBack 播报（沙箱无 GUI）。完整报告见本地 `reports/round176/`。
