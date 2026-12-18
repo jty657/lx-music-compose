@@ -236,8 +236,11 @@ fun SongActionMenu(
                     )
                     showTip("已复制歌名")
                 }
-                MenuRow(MiuixIcons.Link, "歌曲详情") {
-                    finishAsync("已打开歌曲详情") {
+                // 逐字对齐上游 zh-cn.json:162 music_source_detail「歌曲详情页」（zh-tw「歌曲詳情頁」/ en「Song Detail」）：
+                // 上游 OnlineList/Mylist 两个 ListMenu 的 musicSourceDetail 项即用该三语官方术语打开平台歌曲详情页，
+                // 本项目 getMusicDetailPageUrl 行为一致，仅此前中文 label/toast 少了「页」字。纯文案，图标/回调/行为不变。
+                MenuRow(MiuixIcons.Link, "歌曲详情页") {
+                    finishAsync("已打开歌曲详情页") {
                         // 优先用内置 SDK 的平台详情页地址（与原版 getMusicDetailPageUrl 一致）；
                         // 拿不到时退回本地的链接拼装，保证离线/用户音源场景也有入口
                         val url = app.musicRepository.getMusicDetailPageUrl(music)
