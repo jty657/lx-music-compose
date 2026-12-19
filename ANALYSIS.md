@@ -1,3 +1,21 @@
+## 第一百八十二轮执行状态（音源导入按钮逐字对齐上游「本地导入」）
+
+> 目标：对比上游 v1.9.4 与移植版功能差异，在用户点名的「音源导入」范围内做一处低风险官方 i18n 逐字对齐。
+
+### 功能差异定位
+逐项复核上游近期功能/修复提交与用户点名范围（音源导入/使用、搜索、播放、列表、评论、全量设置键）：前 181 轮已对齐，本轮未发现这些范围的新低风险功能缺口。上游 `src/lang/zh-cn.json` `user_api_btn_import_local`=「本地导入」（zh-tw「從本機匯入」/ en-us「From Local」三语一致），`src/screens/Home/Views/Setting/settings/Basic/UserApiEditModal/ImportBtn.tsx` 的 `action='local'` → `scriptImportExport.import()` 即文件选择器导入；移植版 `ui/screens/source/SourceScreen.kt:184` 同行为按钮（`filePicker.launch`）此前用自译「文件导入」。历史文档对"本地导入"零命中，确认从未评估。第 114 轮已将相邻「网络导入」对齐为「在线导入」，本轮补齐对称的一处。
+
+### 改动
+`ui/screens/source/SourceScreen.kt`（+5/−1）：「文件导入」→「本地导入」+ 4 行出处注释（上游 key / 三语 / 行为映射 / 与在线导入同构）。按钮结构、`filePicker` 行为、导入链路、主题 token、字号/颜色/间距/圆角/阴影/字体、按钮反馈、动效参数、`LocalReduceMotion`、深色模式、响应式、组件结构、布局、ViewModel/播放状态机/路由/状态管理/持久化/音源协议/QuickJS/`assets/` 全不变；TalkBack 播报的按钮文字即官方术语。零新增依赖、未改锁文件。
+
+### 假设与待确认
+① 上游三语一致的官方术语是应逐字对齐的规范用词，与第 114/171/174/175/176/177/178/180/181 轮同构，若要回滚 `git revert 00831e4`；② 假设「本地导入」（=文件选择器，对齐上游）与移植版特有的「剪贴板导入」并列不构成语义混淆；③ 沙箱无 GUI，真机按钮显示与 TalkBack 播报、三按钮窄屏/大字号横滑待确认；④ 音源导入区其余有设计意图的自译文案（示例 URL 占位、弹窗标题、编写说明前缀）与高风险差异（蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/下载/音源 SDK 打分排序/自动清空已播放列表/定时退出/本地标签编辑）继续跳过。
+
+### 验证
+会话开始 HEAD `06b8e6c` 与 `origin/master` 一致、工作区干净。`selfcheck.py` 退出码 0（改前/后）；`git diff --check` 与凭证扫描通过；本地 `assembleRelease --offline` BUILD SUCCESSFUL in 1m 43s（48 tasks，9 executed，39 up-to-date，0 error），dex「本地导入」命中 classes3.dex ×1、旧串「文件导入」全 dex ×0。源码 commit `00831e414866f0671baa6ef38833520c1e098896` 推送 master，本地/API/ls-remote 三方 SHA 一致。云端「Build APK」Run `50430809703`（head `00831e4`）`conclusion=success`（job build 全 12 步 success）。完整报告见本地 `reports/round182/`（未入库）。
+
+---
+
 ## 第一百八十一轮执行状态（桌面歌词设置组标题逐字对齐上游官方 i18n）
 
 > 目标：对比上游 v1.9.4 与移植版功能差异，在「小步、低风险、可回滚」约束下逐字对齐一处官方 i18n 文案组。
