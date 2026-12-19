@@ -181,7 +181,11 @@ fun SourceScreen(viewModel: SourceViewModel = viewModel()) {
             }
             item {
                 Button(onClick = { filePicker.launch(arrayOf("text/*", "application/javascript")) }) {
-                    Text("文件导入")
+                    // 对齐原版 zh-cn.json:481 user_api_btn_import_local「本地导入」
+                    // （zh-tw「從本機匯入」/ en-us「From Local」三语一致；对应 ImportBtn.tsx
+                    // 的 action='local' → scriptImportExport.import() 即文件选择器导入）。
+                    // 与上方「在线导入」同构，仅文案逐字对齐，filePicker 行为不变。
+                    Text("本地导入")
                 }
             }
             // 剪贴板导入：对齐手机版「复制音源链接或脚本文本后一键导入」的习惯
