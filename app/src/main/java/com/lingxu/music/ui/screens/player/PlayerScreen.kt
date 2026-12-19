@@ -1657,7 +1657,12 @@ private fun PlayerMoreSettings(
     var localLyricFontSize by remember(lyricFontSize) { mutableStateOf(lyricFontSize) }
     GlassDialog(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 4.dp)) {
-            Text("播放设置", fontSize = MiuixTheme.textStyles.title1.fontSize)
+            // 逐字对齐上游官方 i18n：src/lang/zh-cn.json play_detail_setting_title
+            // 「播放器设置」（zh-tw「播放器設定」/ en-us「Player Options」），对应上游
+            // PlayDetail/components/SettingPopup/index.tsx 的 Popup title（本弹窗即其移植）。
+            // 注意与设置页分区标题「播放设置」(setting_player) 区分：上游二者是不同文案，
+            // 此前误用同一简称，本处只改播放页弹窗标题，设置页分区标题保持不变。
+            Text("播放器设置", fontSize = MiuixTheme.textStyles.title1.fontSize)
             Spacer(Modifier.size(12.dp))
             Text("播放倍速 ${(localRate * 100).toInt()}%", fontSize = MiuixTheme.textStyles.body2.fontSize)
             Slider(
