@@ -1,3 +1,21 @@
+## 第一百八十四轮执行状态（歌词翻译/罗马音开关标题逐字对齐上游官方 i18n）
+
+> 目标：对比上游 v1.9.4 与移植版功能差异，在「小步、低风险、可回滚」约束下逐字对齐两处官方 i18n 文案。
+
+### 功能差异定位
+逐项复核上游近期功能/修复提交与用户点名范围（音源导入/使用、搜索、播放、列表、评论、全量设置键）：前 183 轮已对齐，本轮未发现这些范围的新低风险功能缺口。上游 `src/lang/zh-cn.json` `setting_play_show_translation`=「显示歌词翻译（如果可用）」（zh-tw「顯示歌詞翻譯（如果可用）」/ en-us「Show translated lyrics if available」三语一致）、`setting_play_show_roma`=「显示歌词罗马音（如果可用）」（zh-tw「顯示歌詞羅馬音（如果可用）」/ en-us「Show romanized lyrics if available」三语一致），分别对应 `settings/Player/IsShowLyricTranslation.tsx` / `IsShowLyricRoma.tsx` 的 CheckBoxItem label（state `isShowLyricTranslation` / `isShowLyricRoma`）。移植版 `ui/screens/setting/SettingScreen.kt:564/570` 同 state 语义的开关此前用「显示翻译歌词」/「显示罗马音」自译短名：前者词序颠倒且缺「（如果可用）」限定，后者丢「歌词」主体与限定。核实近义 key `setting_play_lyric_transition`=「显示歌词翻译」对应播放页过渡动画开关、非本开关（`grep` 上游 `src/` 确认），排除误用。历史文档对这两处官方文案零命中，确认从未评估。与第 171/174/176/178/180/181/182/183 轮同构。
+
+### 改动
+`ui/screens/setting/SettingScreen.kt`（+16/−2）：两处标题逐字对齐 + 各 6 行出处注释（key / 三语 / 上游组件与 state / 改动理由 / 同构说明）。设置项结构、`setShowLyricTranslation`/`setShowLyricRoma` 回调、偏好键 id、summary、主题 token、字号/颜色/间距/圆角/阴影/字体、按钮反馈、动效参数、`LocalReduceMotion`、深色模式、响应式、组件结构、布局、ViewModel/播放状态机/路由/状态管理/持久化/音源协议/QuickJS/`assets/` 全不变；TalkBack 播报的开关标题即官方术语。零新增依赖、未改锁文件。
+
+### 假设与待确认
+① 上游三语一致的官方术语是应逐字对齐的规范用词，若要回滚 `git revert 59d02b7`；② 假设「显示歌词翻译/罗马音（如果可用）」的限定不会与相邻「歌词简繁转换」等项混淆；③ 沙箱无 GUI，真机标题显示、TalkBack 播报、长标题窄屏/大字号换行待确认；④ 音源导入区其余有设计意图的自译文案与高风险差异（蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/下载/音源 SDK 打分排序/自动清空已播放列表/定时退出/本地标签编辑）继续跳过。
+
+### 验证
+会话开始 HEAD `27c7bcb` 与 `origin/master` 一致（`rev-list` 0/0）、工作区干净。`selfcheck.py` 退出码 0（改前/后）；`git diff --check` 与凭证扫描通过；括号平衡 333=333/794=794。源码 commit `59d02b74b1f2c147ac8a43b1016e341072ccbd4e`（`style(setting)`）推送 master（`27c7bcb..59d02b7`），本地/API 远端 SHA 一致 `59d02b74b1f2c147ac8a43b1016e341072ccbd4e`。云端「Build APK」Run `50545596030`（head `59d02b7`）`status=completed` / `conclusion=success`（job build 全 12 步 success：静态自检 + release APK 构建 + artifact 上传全绿）。完整报告见本地 `reports/round184/`（未入库）。
+
+---
+
 ## 第一百八十二轮执行状态（音源导入按钮逐字对齐上游「本地导入」）
 
 > 目标：对比上游 v1.9.4 与移植版功能差异，在用户点名的「音源导入」范围内做一处低风险官方 i18n 逐字对齐。
