@@ -661,8 +661,13 @@ fun SettingScreen(
                 onCheckedChange = { viewModel.setDesktopLyricLocked(it) },
             )
             // 原版桌面歌词样式项（对齐 lx-music-mobile 的 LyricDesktop 设置组）。
+            // 本组标题逐字对齐上游 src/lang/zh-cn.json 三语一致的官方 i18n（第181轮）：
+            // single_line「使用单行歌词」/ maxlineNum「最大行数」/ view_width「窗口百分比宽度」/
+            // toggle_anima「显示歌词切换动画」/ text_opacity「歌词字体透明度」。
+            // 「桌面歌词字号」保留不改名：主歌词设置已用官方「歌词字体大小」，同名会混淆；
+            // 「锁定歌词位置」保留：播放页同名词，两处保持一致。纯文案，id/回调/落盘/动效全不变。
             SwitchPreference(
-                title = "单行显示",
+                title = "使用单行歌词",
                 summary = if (desktopLyricSingleLine) "只显示当前歌词，不显示翻译副行" else "显示歌词与翻译副行",
                 checked = desktopLyricSingleLine,
                 onCheckedChange = { viewModel.setDesktopLyricSingleLine(it) },
@@ -670,7 +675,7 @@ fun SettingScreen(
             // 悬浮歌词显示行数（原版 desktopLyric.maxLineNum，1~8，默认 5）：
             // 「单行显示」开启时此值不生效（强制只显示当前行），关闭时按此值显示当前行起的连续歌词。
             SliderPreference(
-                title = "显示行数",
+                title = "最大行数",
                 summary = "${localLyricMaxLineNum} 行${if (desktopLyricSingleLine) "（单行显示已开启，暂不生效）" else ""}",
                 value = localLyricMaxLineNum.toFloat(),
                 valueRange = 1f..8f,
@@ -684,7 +689,7 @@ fun SettingScreen(
             // 悬浮窗宽度（原版 desktopLyric.width，10~100，默认 100）：
             // 100% 保留屏幕宽减内边距的历史观感，调小可让歌词不遮挡屏幕两侧内容。
             SliderPreference(
-                title = "歌词宽度",
+                title = "窗口百分比宽度",
                 summary = "$localLyricWidth%",
                 value = localLyricWidth.toFloat(),
                 valueRange = 10f..100f,
@@ -696,13 +701,13 @@ fun SettingScreen(
                 },
             )
             SwitchPreference(
-                title = "切换动画",
+                title = "显示歌词切换动画",
                 summary = if (desktopLyricToggleAnima) "暂停 / 继续时淡入淡出" else "关闭：状态切换即时生效（省电、减弱动效）",
                 checked = desktopLyricToggleAnima,
                 onCheckedChange = { viewModel.setDesktopLyricToggleAnima(it) },
             )
             SliderPreference(
-                title = "文字不透明度",
+                title = "歌词字体透明度",
                 summary = "$localLyricOpacity%",
                 value = localLyricOpacity.toFloat(),
                 valueRange = 10f..100f,
