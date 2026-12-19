@@ -448,7 +448,13 @@ fun SettingScreen(
         // ============ 播放设置 ============
         SectionTitle("播放设置")
         ArrowPreference(
-            title = "播放音质",
+            // 逐字对齐上游官方 i18n：src/lang/zh-cn.json setting_play_play_quality
+            // 「优先播放的音质（如果可用）」（zh-tw「優先播放的音質（如果可用）」/ en-us
+            // 「Prioritize Sound Quality for Playback If Available」三语一致），对应
+            // settings/Player/PlayHighQuality.tsx 的 SubTitle 标题。原「播放音质」是简写，
+            // 丢了「优先…（如果可用）」这一限定——音源未必支持所选音质，该限定对用户有
+            // 实际意义。与第171/174/176/178/180/181/182 轮 i18n 对齐同构，仅文案、行为不变。
+            title = "优先播放的音质（如果可用）",
             summary = quality,
             onClick = { viewModel.cycleQuality() },
         )
