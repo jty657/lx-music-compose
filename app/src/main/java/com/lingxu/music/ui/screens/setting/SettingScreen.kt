@@ -561,13 +561,27 @@ fun SettingScreen(
         // ============ 歌词设置 ============
         SectionTitle("歌词设置")
         SwitchPreference(
-            title = "显示翻译歌词",
+            // 逐字对齐上游官方 i18n：src/lang/zh-cn.json setting_play_show_translation
+            //「显示歌词翻译（如果可用）」（zh-tw「顯示歌詞翻譯（如果可用）」/ en-us
+            //「Show translated lyrics if available」三语一致），对应
+            // settings/Player/IsShowLyricTranslation.tsx 的 CheckBoxItem label（state
+            // isShowLyricTranslation）。原「显示翻译歌词」词序颠倒且丢了「（如果可用）」限定——
+            // 并非所有音源都提供翻译歌词，该限定对用户有实际意义。与第171/174/176/178/180/
+            // 181/182/183 轮 i18n 对齐同构，仅文案、行为与 id 不变。
+            title = "显示歌词翻译（如果可用）",
             summary = "优先展示 tlyric 翻译",
             checked = showLyricTranslation,
             onCheckedChange = { viewModel.setShowLyricTranslation(it) },
         )
         SwitchPreference(
-            title = "显示罗马音",
+            // 逐字对齐上游官方 i18n：src/lang/zh-cn.json setting_play_show_roma
+            //「显示歌词罗马音（如果可用）」（zh-tw「顯示歌詞羅馬音（如果可用）」/ en-us
+            //「Show romanized lyrics if available」三语一致），对应
+            // settings/Player/IsShowLyricRoma.tsx 的 CheckBoxItem label（state isShowLyricRoma）。
+            // 原「显示罗马音」为简写，丢了「歌词」主体与「（如果可用）」限定——罗马音同样
+            // 依赖音源提供 rlyric，该限定对用户有实际意义。与上方翻译开关同构，仅文案、行为与
+            // id 不变。
+            title = "显示歌词罗马音（如果可用）",
             summary = "展示 rlyric 罗马音译",
             checked = showLyricRoma,
             onCheckedChange = { viewModel.setShowLyricRoma(it) },
