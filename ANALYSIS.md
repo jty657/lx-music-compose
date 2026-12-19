@@ -1,3 +1,21 @@
+## 第一百八十轮执行状态（桌面歌词对齐档位文案逐字对齐上游官方术语）
+
+> 目标：对比上游 v1.9.4 与移植版功能差异，在「小步、低风险、可回滚」约束下逐字对齐一处官方 i18n 文案。
+
+### 功能差异定位
+逐项复核上游近期功能/修复提交与用户点名范围（音源导入/使用、搜索、播放、列表、评论、全量设置键）：前 179 轮已对齐，本轮未发现这些范围的新低风险缺口。上游 `src/lang/zh-cn.json` 三语一致 `setting_lyric_desktop_text_x_left/center/right`=「居左/居中/居右」、`setting_lyric_desktop_text_y_top/center/bottom`=「居顶/居中/居底」；移植版 `ui/screens/setting/SettingScreen.kt` 桌面歌词档位此前用「左/居中/右」「顶部/居中/底部」自译（第 177/178 轮已列为待处理/建议项）。
+
+### 改动
+`ui/screens/setting/SettingScreen.kt`（+7/−2，含 5 行出处注释）：水平档位 label「左/右」→「居左/居右」，垂直档位 label「顶部/底部」→「居顶/居底」。id、选中判断、回调、落盘值、主题 token、字号/颜色/间距/圆角/阴影、动效参数、深色模式、响应式、组件结构、布局、ViewModel/播放状态机/路由/状态管理/持久化/音源协议/QuickJS/`assets/` 全不变；FilterChip 自带读屏「已选中」语义，label 即播报内容，同步改善术语一致性。零新增依赖、未改锁文件。
+
+### 假设与待确认
+① 上游三语一致的官方术语是应逐字对齐的规范用词，与第 124/135/167/171/174/175/177/178 轮同构，若要回滚 `git revert 5a4df7e`；② 分区标题「桌面歌词对齐/垂直位置」较短、上下文清晰，按小步原则保留，不对齐上游更长表述；③ 沙箱无 GUI，真机档位显示与 TalkBack 播报待确认；④ 高风险差异（蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/下载/音源 SDK 打分排序/自动清空已播放列表）继续跳过。
+
+### 验证
+会话开始 HEAD `ad07a1d` 与 `origin/master` 一致、工作区干净。`selfcheck.py` 退出码 0（改前/后）；`git diff --check` 与凭证扫描通过；本地 `assembleRelease --offline` BUILD SUCCESSFUL in 1m 34s（48 tasks，9 executed，39 up-to-date，0 error），dex 新文案全部命中。源码 commit `5a4df7eba20e0f5b1a8beb310790d2bda3091349` 推送 master，本地/API/ls-remote 三方 SHA 一致（首次推送遇代理瞬时 502，重试一次成功）。云端「Build APK」Run `50415662108`（head `5a4df7e`，job `155552889837`）`conclusion=success`（job build 全 12 步 success）。完整报告见本地 `reports/round180/`。
+
+---
+
 ## 第一百七十九轮执行状态（评论热门/最新 Tab 切换 alpha 淡入）
 
 > 目标：对比上游 v1.9.4 与移植版功能差异，在「小步、低风险、可回滚」约束下补一处 UI/动效缺口。
