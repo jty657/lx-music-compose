@@ -781,9 +781,15 @@ fun SettingScreen(
                     )
                 }
             }
+            // 逐字对齐上游官方 i18n：src/lang/zh-cn.json setting_lyric_desktop_theme
+            //「歌词主题色」（zh-tw「歌詞主題色」/ en-us「Lyric Theme Color」三语一致），
+            // 对应 LyricDesktop/Theme.tsx:46 的 SubTitle title={t('setting_lyric_desktop_theme')}。
+            // 原自译短名「歌词颜色」非官方术语；与第 189 轮「歌词水平/垂直对齐方式」同构。
+            // 注：移植版把上游单组色板拆为「歌词主题色/未播放歌词颜色/阴影颜色」三组，
+            // 此处仅对齐分区标题，色板选项、偏好键 id、回调、动效与布局全不变。
             // 原版 LyricDesktop/Theme.tsx 的 9 色色板；额外「跟随主题」为移植版默认，
             // 保证老用户升级零突变。分成两行避免窄屏/大字号把胶囊挤成多行。
-            SectionTitle("歌词颜色")
+            SectionTitle("歌词主题色")
             Spacer(Modifier.size(4.dp))
             listOf(
                 listOf<Pair<String?, String>>(null to "跟随主题", "#08E664" to "绿", "#FFFA12" to "黄", "#019CE4" to "蓝", "#FF1222" to "红"),
