@@ -1687,12 +1687,19 @@ private fun PlayerMoreSettings(
             // 对齐原版播放页 SettingPopup 的「重置播放速率」按钮（SettingPlaybackRate.tsx:44-52/69）：
             // 一键回到 1.0x。移植版此前只有滑块，需手动拖回。复用全站 TextActionButton 获得
             // 48dp 热区、按压缩放、Role.Button 读屏语义与减弱动效静帧降级，零新增偏好/依赖。
+            // 逐字对齐上游官方 i18n：src/lang/zh-cn.json play_detail_setting_playback_rate_reset
+            // 「重置」（zh-tw「重設」/ en-us「Reset」三语一致），对应
+            // SettingPlaybackRate.tsx:69 的 <ButtonPrimary>{t('...')}</ButtonPrimary>。
+            // 移植版此前写「重置为 1.0x」——语义正确但非官方术语；本处只改按钮显示文案，
+            // 「回到 1.0x」的含义由紧邻上方的「播放速率 100%」标题与滑块位置承载，不丢信息。
+            // 按钮形态（TextActionButton 右对齐紧凑设计，上游为 ButtonPrimary 撑满宽）属移植版
+            // 一贯紧凑取舍，历轮保留；onClick 回到 1.0x 的逻辑、滑块/动效/主题/布局全不变。
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End,
             ) {
                 TextActionButton(
-                    text = "重置为 1.0x",
+                    text = "重置",
                     onClick = {
                         localRate = 1f
                         viewModel.setPlaybackRate(1f)
