@@ -1,3 +1,21 @@
+## 第一百九十轮执行状态（桌面歌词颜色分区标题逐字对齐上游官方「歌词主题色」）
+
+> 目标：落实 round189「后续优化建议 2」，在「小步、低风险、可回滚」约束下把桌面歌词颜色分区标题对齐上游官方 i18n。
+
+### 功能差异定位
+复核上游近期功能/修复提交与用户点名范围（音源导入/使用、搜索、播放、列表、评论、全量设置键）：前 189 轮已对齐，本轮未发现这些范围的新低风险功能缺口，功能层剩余均为高风险差异（蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/下载/自动清空已播放列表/音源 SDK 打分排序/定时退出/本地歌曲标签编辑）。上游 `src/lang/zh-cn.json:330` `setting_lyric_desktop_theme`=「歌词主题色」（zh-tw「歌詞主題色」/ en-us「Lyric Theme Color」三语一致），由 `LyricDesktop/Theme.tsx:46` 的 `SubTitle title={t('setting_lyric_desktop_theme')}` 真实使用。移植版 `ui/screens/setting/SettingScreen.kt:786` 同组色板标题此前用自译短名「歌词颜色」。历史文档对 `setting_lyric_desktop_theme` /「歌词主题色」零命中（仅早期轮次记录该功能的技术实现），确认从未作为文案对齐项评估。与第 178/180/189 轮同构。
+
+### 改动
+`ui/screens/setting/SettingScreen.kt`（+7/−1）：标题「歌词颜色」→「歌词主题色」+ 6 行出处注释（key / 三语 / 上游组件 / 同构说明 / 拆分边界说明）。审慎保留移植版扩展设计——上游单组色板被拆为三组（歌词主题色/未播放歌词颜色/阴影颜色），本轮仅对齐首组标题，不合并/重命名其余两组。`SectionTitle` 结构、色板选项、偏好键 id、回调、取值域、持久化、动效参数、`LocalReduceMotion`、主题 token、字号/颜色/间距/圆角/阴影/字体、按压缩放、深色模式、响应式、布局、ViewModel/播放状态机、路由/状态管理、音源协议、QuickJS、`assets/` 全不变；读屏标题播报内容随之与官方术语一致。零新增依赖、未改锁文件。
+
+### 假设与待确认
+① 上游三语一致的官方术语是应逐字对齐的规范用词，与第 124/135/171/174/178/180/181/182/183/184/189 轮同构，若要回滚 `git revert 6a697db`；② 移植版三组色板拆分属扩展设计，本轮只对齐首组标题以避免语义混淆与功能变更；③ 沙箱无 GUI，真机标题显示、三组并列语义、TalkBack 播报、窄屏/大字号换行待确认；④ 高风险差异（同功能差异定位所列）继续跳过；⑤ `AGENTS.md`「本地无 Java」约束与本轮本地构建成功的差异待确认，按默认策略未改。
+
+### 验证
+会话开始 HEAD `46d7545` 与 `origin/master` 一致、工作区干净。`selfcheck.py` 退出码 0（改前/后）；`git diff --check` 与凭证扫描通过；括号平衡 797=797/336=336。本地 `assembleRelease --offline` `BUILD SUCCESSFUL in 1m 42s`（48 tasks，29 executed，19 from cache，0 error），dex「歌词主题色」命中 ×1。源码 commit `6a697db30d984d995d4f1ebdd2adf7c8bcfea519`（`style(setting)`）推送 master（`46d7545..6a697db`），本地/API/ls-remote 三方 SHA 一致。云端「Build APK」Run `50693110036`（head `6a697db`）`status=completed` / `conclusion=success`（job build 全 12 步 success），基线 run `50686887245` 亦 success。推送时环境预置 `credential.helper store` 曾把令牌明文写入 `/root/.git-credentials`（唯一条目、修改时刻与推送一致），交付前 `rm -f` 清理并复查 git config/仓库/报告无明文残留。完整报告见本地 `reports/round190/`（未入库）。
+
+---
+
 ## 第一百八十四轮执行状态（歌词翻译/罗马音开关标题逐字对齐上游官方 i18n）
 
 > 目标：对比上游 v1.9.4 与移植版功能差异，在「小步、低风险、可回滚」约束下逐字对齐两处官方 i18n 文案。
