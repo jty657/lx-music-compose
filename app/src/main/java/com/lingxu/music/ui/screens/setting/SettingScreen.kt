@@ -740,10 +740,13 @@ fun SettingScreen(
             )
             // 此处是「桌面歌词」的水平位置（left/center/right），与上方主歌词页的
             // ArrowPreference「歌词对齐方式」是两个不同设置。原标题同名易让用户误以为是同一项。
-            // 档位文案逐字对齐上游 setting_lyric_desktop_text_x_left/center/right
-            //「居左/居中/居右」（zh-cn/zh-tw/en-us 三语一致，第 178 轮已对齐主歌词同名词）；
-            // 此前移植版用「左/居中/右」自译，读屏与官方术语不一致。只改 label/id 与回调不变。
-            SectionTitle("桌面歌词对齐")
+            // 分区标题逐字对齐上游 setting_lyric_desktop_text_x「歌词水平对齐方式」
+            //（zh-cn「歌词水平对齐方式」/ zh-tw「歌詞水平對齊方式」/ en「Lyric Horizontal Alignment」三语一致），
+            // 上游 TextPositionX.tsx:50 的 SubTitle title={t('setting_lyric_desktop_text_x')} 真实使用；
+            // 加「水平」二字与主歌词「歌词对齐方式」明确区分。档位文案对齐上游
+            // setting_lyric_desktop_text_x_left/center/right「居左/居中/居右」（三语一致，第 178 轮已对齐
+            // 主歌词同名词）；此前移植版用「左/居中/右」自译。纯文案：id/回调/结构/动效全不变。
+            SectionTitle("歌词水平对齐方式")
             Spacer(Modifier.size(4.dp))
             Row(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -758,10 +761,13 @@ fun SettingScreen(
                 }
             }
             // 垂直对齐（原版 desktopLyric.textPosition.y，top/center/bottom）：与水平对齐组合。
-            // 默认 top 与原版一致；悬浮 TextView 高度贴合内容，单行下与 center 观感无差。
+            // 分区标题逐字对齐上游 setting_lyric_desktop_text_y「歌词垂直对齐方式」
+            //（zh-cn「歌词垂直对齐方式」/ zh-tw「歌詞垂直對齊方式」/ en「Lyric Vertical Alignment」三语一致），
+            // 上游 TextPositionY.tsx:48 的 SubTitle title={t('setting_lyric_desktop_text_y')} 真实使用；
+            // 与上一处「歌词水平对齐方式」成对。默认 top 与原版一致；悬浮 TextView 高度贴合内容，单行下与 center 观感无差。
             // 档位文案逐字对齐上游 setting_lyric_desktop_text_y_top/center/bottom
-            //「居顶/居中/居底」（三语一致）；此前移植版用「顶部/居中/底部」自译。
-            SectionTitle("垂直位置")
+            //「居顶/居中/居底」（三语一致）；此前移植版用「顶部/居中/底部」自译。纯文案：id/回调/结构/动效全不变。
+            SectionTitle("歌词垂直对齐方式")
             Spacer(Modifier.size(4.dp))
             Row(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
