@@ -1664,7 +1664,12 @@ private fun PlayerMoreSettings(
             // 此前误用同一简称，本处只改播放页弹窗标题，设置页分区标题保持不变。
             Text("播放器设置", fontSize = MiuixTheme.textStyles.title1.fontSize)
             Spacer(Modifier.size(12.dp))
-            Text("播放倍速 ${(localRate * 100).toInt()}%", fontSize = MiuixTheme.textStyles.body2.fontSize)
+            // 逐字对齐上游官方 i18n：src/lang/zh-cn.json play_detail_setting_playback_rate
+            // 「播放速率」（zh-tw「播放速率」/ en-us「Playback Rate」），对应上游播放页
+            // SettingPopup/settings/SettingPlaybackRate.tsx 的标题 t('play_detail_setting_playback_rate')。
+            // 移植版此前写「播放倍速」，与官方术语不一致；本处只改标题用词，数值 xx% 保留
+            // （移植版把上游独立的数值行合并进标题，属紧凑设计，不动）。
+            Text("播放速率 ${(localRate * 100).toInt()}%", fontSize = MiuixTheme.textStyles.body2.fontSize)
             Slider(
                 value = localRate,
                 onValueChange = { localRate = it },
@@ -1672,12 +1677,12 @@ private fun PlayerMoreSettings(
                 valueRange = 0.5f..3f,
                 // 读屏补齐（第160轮）：同第159轮主进度 Slider，Miuix Slider 内部仅有
                 // progressBarRangeInfo（播报百分比）、setProgress(description=null)，TalkBack
-                // 只念「xx%」不知对象。补内容描述与上方「播放倍速 xx%」标题语义一致；Slider
+                // 只念「xx%」不知对象。补内容描述与上方「播放速率 xx%」标题语义一致；Slider
                 // 内部普通 semantics（非 clearAndSet），与进度语义合并共存、不覆盖百分比。
                 // 纯语义标注，不改视觉/动效/布局与拖动/setPlaybackRate 逻辑。
                 modifier = Modifier
                     .fillMaxWidth()
-                    .semantics { contentDescription = "播放倍速" },
+                    .semantics { contentDescription = "播放速率" },
             )
             // 对齐原版播放页 SettingPopup 的「重置播放速率」按钮（SettingPlaybackRate.tsx:44-52/69）：
             // 一键回到 1.0x。移植版此前只有滑块，需手动拖回。复用全站 TextActionButton 获得
@@ -1695,18 +1700,23 @@ private fun PlayerMoreSettings(
                 )
             }
             Spacer(Modifier.size(8.dp))
-            Text("音量 ${(localVolume * 100).toInt()}%", fontSize = MiuixTheme.textStyles.body2.fontSize)
+            // 逐字对齐上游官方 i18n：src/lang/zh-cn.json play_detail_setting_volume
+            // 「音量大小」（zh-tw「音量大小」/ en-us「Volume」），对应上游播放页
+            // SettingPopup/settings/SettingVolume.tsx 的标题 t('play_detail_setting_volume')。
+            // 移植版此前写「音量」，与官方术语不一致；本处只改标题用词，数值 xx% 保留
+            // （移植版把上游独立的数值行合并进标题，属紧凑设计，不动）。
+            Text("音量大小 ${(localVolume * 100).toInt()}%", fontSize = MiuixTheme.textStyles.body2.fontSize)
             Slider(
                 value = localVolume,
                 onValueChange = { localVolume = it },
                 onValueChangeFinished = { viewModel.setVolume(localVolume) },
                 valueRange = 0f..1f,
                 // 读屏补齐（第160轮）：同第159轮主进度 Slider 范式，TalkBack 只念百分比不知对象，
-                // 补内容描述与上方「音量 xx%」标题语义一致；普通 semantics 与进度语义合并共存。
+                // 补内容描述与上方「音量大小 xx%」标题语义一致；普通 semantics 与进度语义合并共存。
                 // 纯语义标注，不改视觉/动效/布局与拖动/setVolume 逻辑。
                 modifier = Modifier
                     .fillMaxWidth()
-                    .semantics { contentDescription = "音量" },
+                    .semantics { contentDescription = "音量大小" },
             )
             Spacer(Modifier.size(8.dp))
             // 歌词字体大小（对齐上游 play_detail_setting_lrc_font_size「歌词字体大小」，三语一致；
