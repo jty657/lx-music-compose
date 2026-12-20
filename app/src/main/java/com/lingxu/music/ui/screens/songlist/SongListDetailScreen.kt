@@ -43,6 +43,7 @@ import com.lingxu.music.core.model.SourceConst
 import com.lingxu.music.ui.components.BackIconButton
 import com.lingxu.music.ui.components.ContentMaxWidth
 import com.lingxu.music.ui.components.EmptyHint
+import com.lingxu.music.ui.components.GlassDialog
 import com.lingxu.music.ui.components.GlassSurface
 import com.lingxu.music.ui.components.GlassTopBar
 import com.lingxu.music.ui.components.searchListMusic
@@ -106,6 +107,12 @@ fun SongListDetailScreen(
     }
     var collecting by remember { mutableStateOf(false) }
     var collectTip by remember { mutableStateOf<String?>(null) }
+    // 重复收藏确认框（对齐上游 listAction.ts handleCollect 的 duplicate_list_tip）：
+    // 上游对已收藏歌单再点收藏会弹「你之前已收藏过列表「{name}」，是否需要更新里面的歌曲？」，
+    // 确认后 syncSourceList 更新全部歌曲。移植版此前把「已收藏」做成禁用按钮，用户无法更新
+    // 已收藏列表的歌曲（底层 collect() 其实已支持：查 existing 复用 + syncOnlineList）。
+    // 这里把已收藏态改为可点 → 弹确认 → 确认走同一个 collect()，取消则无操作。
+    var showCollectConfirm by remember { mutableStateOf(false) }
     // 长按歌曲弹出的操作菜单目标（null = 未打开）
     var actionTarget by remember { mutableStateOf<MusicInfo?>(null) }
     val searchState = remember { androidx.compose.foundation.text.input.TextFieldState() }
@@ -167,19 +174,25 @@ fun SongListDetailScreen(
                 Text("播放全部")
             }
             Spacer(Modifier.size(8.dp))
-            // 已收藏时按钮变为不可点的「已收藏」（对齐原版：重复收藏会弹「歌单已存在」确认框，
-            // 本实现选择更轻的禁用态，避免用户误以为点击无效）
+            // 收藏按钮：未收藏时直接收藏；已收藏时弹确认框询问是否更新里面的歌曲
+            //（对齐上游 listAction.ts handleCollect 的 duplicate_list_tip 三语官方文案）。
+            // 两种路径最终都走同一个 viewModel.collect()——底层已支持「查 existing 复用 +
+            // syncOnlineList 同步全部歌曲」，因此确认更新无需改动任何 ViewModel/仓库核心逻辑。
             Button(
                 onClick = {
-                    if (collected || collecting) return@Button
-                    collecting = true
-                    collectTip = null
-                    viewModel.collect(source, id, name, musicList.size) { ok ->
-                        collecting = false
-                        collectTip = if (ok) "已收藏到「我的列表」" else "收藏失败，请检查网络后重试"
+                    if (collecting) return@Button
+                    if (collected) {
+                        showCollectConfirm = true
+                    } else {
+                        collecting = true
+                        collectTip = null
+                        viewModel.collect(source, id, name, musicList.size) { ok ->
+                            collecting = false
+                            collectTip = if (ok) "已收藏到「我的列表」" else "收藏失败，请检查网络后重试"
+                        }
                     }
                 },
-                enabled = !collected && !collecting,
+                enabled = !collecting,
             ) {
                 Text(if (collected) "已收藏" else "收藏歌单")
             }
@@ -203,6 +216,37 @@ fun SongListDetailScreen(
                 // 收藏结果是异步轻提示，补 liveRegion 让读屏主动播报（与全站空态/状态反馈一致）。
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
+        }
+
+        // 重复收藏确认框：对齐上游 src/lang/zh-cn.json:48 duplicate_list_tip
+        //「你之前已收藏过列表「{name}」，是否需要更新里面的歌曲？」（zh-tw「你之前已收藏過清單…」/
+        // en「You have collected this list ... do you need to update the songs in it?」三语一致），
+        // 对应上游 SonglistDetail/listAction.ts:34-46 handleCollect 的 confirmDialog。确认后走与首次
+        // 收藏同一条 viewModel.collect()（底层 existing 复用 + syncOnlineList 更新全部歌曲），
+        // 取消则保持原状。复用 GlassDialog 既有入场/退出动效与减弱动效静帧降级，零新增依赖。
+        if (showCollectConfirm) {
+            GlassDialog(onDismissRequest = { showCollectConfirm = false }) {
+                Column(Modifier.padding(horizontal = 4.dp)) {
+                    Text("更新收藏", fontSize = MiuixTheme.textStyles.title1.fontSize)
+                    Spacer(Modifier.size(12.dp))
+                    Text("你之前已收藏过列表「$name」，是否需要更新里面的歌曲？")
+                    Spacer(Modifier.size(16.dp))
+                    Row(Modifier.fillMaxWidth()) {
+                        Spacer(Modifier.weight(1f))
+                        Button(onClick = { showCollectConfirm = false }) { Text("取消") }
+                        Spacer(Modifier.size(8.dp))
+                        Button(onClick = {
+                            showCollectConfirm = false
+                            collecting = true
+                            collectTip = null
+                            viewModel.collect(source, id, name, musicList.size) { ok ->
+                                collecting = false
+                                collectTip = if (ok) "已更新「我的列表」中的歌曲" else "更新失败，请检查网络后重试"
+                            }
+                        }) { Text("更新") }
+                    }
+                }
+            }
         }
 
         Spacer(Modifier.size(8.dp))
