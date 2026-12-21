@@ -520,7 +520,13 @@ fun SettingScreen(
             onCheckedChange = { viewModel.setEnableAudioOffload(it) },
         )
         SwitchPreference(
-            title = "通知栏显示封面",
+            // 逐字对齐上游官方 i18n：src/lang/zh-cn.json:363 setting_play_show_notification_image
+            // 「在通知栏显示歌曲专辑封面图片」（zh-tw「在通知欄顯示歌曲專輯封面圖片」/
+            // en-us「Show album cover in notification bar」三语一致），由
+            // settings/Player/IsShowNotificationImage.tsx:20 的 CheckBoxItem label={t(...)} 真实使用。
+            // 此前移植版用口语简写「通知栏显示封面」，同功能与官方术语不一致；仅改 title 字面量，
+            // summary 解释性文案、checked/onCheckedChange 回调与播放器下发逻辑一律不变。
+            title = "在通知栏显示歌曲专辑封面图片",
             summary = "媒体通知与锁屏界面显示专辑封面（对齐原版）",
             checked = isShowNotificationImage,
             onCheckedChange = { viewModel.setIsShowNotificationImage(it) },
