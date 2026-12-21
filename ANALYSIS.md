@@ -1,3 +1,21 @@
+## 第一百九十四轮执行状态（设置页三处文案逐字对齐上游官方 i18n）
+
+> 目标：延续 i18n 逐字对齐低风险主线，在「小步、低风险、可回滚」约束下把设置页三处文案对齐上游官方 i18n。
+
+### 功能差异定位
+复核上游近期功能/修复提交与用户点名范围（音源导入/使用、搜索、播放、列表、评论、全量设置键）：前 193 轮已对齐，本轮未发现这些范围的新低风险功能缺口，功能层剩余均为高风险差异（蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/下载/自动清空已播放列表/音源 SDK 打分排序/定时退出/本地歌曲标签编辑/`sourceNameType` 默认值 real vs alias），按默认策略跳过并记录。对用户点名范围重点复核：音源导入（在线/文件/剪贴板/导出/删除/上限/失败就地重试/提交收键盘）、音源使用（内置 5 源 + 自定义切换/状态标签/手动换源/更新提示）、搜索（热搜/历史/联想/类型/音源 chip/换源重搜/强算法/下拉刷新/空态/音质角标）、播放/列表/设置全量键均无新增低风险缺口。对本轮三处文案做模糊比对（difflib 全量 zh-cn.json 值 vs .kt 字符串字面量）+ 历史报告检索，确认从未作为文案对齐项评估：① `play_detail_setting_playback_rate`=「播放速率」（三语一致），`PlayerScreen.kt:1672` 已对齐但 `SettingScreen.kt:518` 仍「播放倍速」；② `setting_other_cache_clear_btn`=「清理缓存」，`SettingScreen.kt:1009` 仍「清除缓存」；③ `setting_basic_share_type_system`=「使用系统分享」，`SettingScreen.kt:394` 仍「系统分享」。与第 171/174/176/178/180/181/182/183/190/192/193 轮同构。
+
+### 改动
+`ui/screens/setting/SettingScreen.kt`（+17/−3）：三处文案逐字对齐 + 各 4-6 行出处注释（key / 三语 / 上游组件 / 同构说明）。审慎保留所有移植版交互与状态文案（summary 的 xx%、toast、取值域等）。纯字符串字面量：`checked`/`summary`/`onCheckedChange`/`onValueChange` 回调、数值、`valueRange`、缓存调用、toast、`cycleShareType`、主题 token、字号、颜色、间距、圆角、阴影、字体、按钮反馈、动效参数、`LocalReduceMotion`、深色模式、响应式、组件结构、布局、ViewModel/播放状态机、路由/状态管理、持久化、音源协议、QuickJS、`assets/` 全不变；读屏播报的设置标题随之与官方术语一致。零新增依赖、未改锁文件。
+
+### 假设与待确认
+① 上游三语一致的官方术语是应逐字对齐的规范用词，与第 171/174/176/178/180/181/182/183/190/192/193 轮同构，若要回滚 `git revert f5d6cbd`；② 「清理缓存」与「清除缓存」语义等价，本轮以对齐上游用词为准，产品侧若偏好旧词可单独回滚该项；③ 沙箱无 GUI，真机标题/摘要显示、TalkBack 播报、窄屏/大字号换行待确认；④ 高风险差异（同功能差异定位所列）继续跳过；⑤ `AGENTS.md`「本地无 Java」约束与本轮本地构建成功（Java 20 + SDK 齐全）的差异待确认，按默认策略未改。
+
+### 验证
+会话开始 HEAD `dbad60a` 与远端一致、工作区干净。`selfcheck.py` 退出码 0（改前/后）；`git diff --check` 与凭证扫描通过、无敏感词命中。本地 `assembleRelease --offline` 基线 `BUILD SUCCESSFUL in 1m 45s`（48 tasks，29 executed，19 from cache）、改动后 `BUILD SUCCESSFUL in 41s`（48 tasks，4 executed，44 up-to-date，`> Task :app:compileReleaseKotlin` 实跑证明改动被编译，0 error），APK 19MB。源码 commit `f5d6cbd30d984d995d4f1ebdd2adf7c8bcfea519`（`style(setting)`）待推送 master。完整报告见本地 `reports/`（未入库）。
+
+---
+
 ## 第一百九十轮执行状态（桌面歌词颜色分区标题逐字对齐上游官方「歌词主题色」）
 
 > 目标：落实 round189「后续优化建议 2」，在「小步、低风险、可回滚」约束下把桌面歌词颜色分区标题对齐上游官方 i18n。
