@@ -390,9 +390,14 @@ fun SettingScreen(
         )
         ArrowPreference(
             title = "分享方式",
+            // 逐字对齐上游官方 i18n：src/lang/zh-cn.json setting_basic_share_type_system
+            // 「使用系统分享」（zh-tw「使用系統分享」/ en-us「Use system sharing」），对应
+            // settings/Basic/ShareType.tsx 的 system 项 label；clipboard 项「复制到剪贴板」
+            // 已与 setting_basic_share_type_clipboard 一致。仅补「使用」二字，cycleShareType()
+            // 切换逻辑与选中态不变。
             summary = when (shareType) {
                 "clipboard" -> "复制到剪贴板"
-                else -> "系统分享"
+                else -> "使用系统分享"
             },
             onClick = { viewModel.cycleShareType() },
         )
@@ -515,7 +520,12 @@ fun SettingScreen(
             onCheckedChange = { viewModel.setIsShowNotificationImage(it) },
         )
         SliderPreference(
-            title = "播放倍速",
+            // 逐字对齐上游官方 i18n：src/lang/zh-cn.json play_detail_setting_playback_rate
+            // 「播放速率」（zh-tw「播放速率」/ en-us「Playback Rate」三语一致），与播放页
+            // SettingPopup 同名词条（PlayerScreen.kt「播放速率 ${...}%」）统一术语。
+            // 此前设置页写「播放倍速」为移植版口语词，官方术语是「播放速率」；仅改标题用词，
+            // 数值 xx%、valueRange、onValueChange 下发逻辑与重启提示一律不变。
+            title = "播放速率",
             summary = "${(localRate * 100).toInt()}%",
             value = localRate,
             valueRange = 0.5f..3f,
@@ -1006,7 +1016,11 @@ fun SettingScreen(
             onClick = { showDislike = true },
         )
         ArrowPreference(
-            title = "清除缓存",
+            // 逐字对齐上游官方 i18n：src/lang/zh-cn.json setting_other_cache_clear_btn
+            // 「清理缓存」（zh-tw「清理快取」/ en-us「Clear Cache」），对应 Other/ResourceCache.tsx
+            // 的清理按钮 label。此前写「清除缓存」，「清理/清除」一字之差，同构对齐；
+            // 摘要、diskCacheSizeBytes/clearDiskCache 逻辑与 toast 文案一律不变。
+            title = "清理缓存",
             summary = "清理已缓存的封面图片等网络数据",
             onClick = {
                 val size = com.lingxu.music.core.request.HttpClient.instance.diskCacheSizeBytes()
