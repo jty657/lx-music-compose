@@ -1,3 +1,21 @@
+## 第一百九十八轮执行状态（动态背景开关标题逐字对齐上游官方 i18n）
+
+> 目标：延续 i18n 逐字对齐低风险主线，在「小步、低风险、可回滚」约束下把主题设置页动态背景开关标题对齐上游官方 i18n。
+
+### 功能差异定位
+复核上游近期功能/修复提交与用户点名范围（音源导入/使用、搜索、播放、列表、评论、全量设置键）：前 197 轮已对齐，本轮未发现这些范围的新低风险功能缺口，功能层剩余均为高风险差异（蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/下载/自动清空已播放列表/音源 SDK 打分排序/定时退出/本地歌曲标签编辑/`sourceNameType` 默认值 real vs alias），按默认策略跳过并记录。用全量 `zh-cn.json`（520 key）与移植版 `.kt` 字符串字面量做精确 + 模糊（difflib）比对，对候选逐条检索历史报告做 key 与文案双重命中过滤，并核对上游组件真实引用（仅上游 UI 真实引用的文案构成未对齐）。定位到一处真实差异：上游 `src/lang/zh-cn.json` `setting_basic_theme_dynamic_bg`=「使用动态背景」（zh-tw「使用動態背景」/ en-us「Use dynamic backgrounds」三语一致），由 `src/screens/Home/Views/Setting/settings/Theme/IsDynamicBg.tsx:20` 的 CheckBoxItem label 真实引用（state=`theme.dynamicBg` / setter=`setIsDynamicBg`）；移植版 `ui/screens/setting/SettingScreen.kt:331` 的 `SwitchPreference title` 用自译短名「播放页动态背景」，state 同为 `dynamicBg` / `viewModel.setDynamicBg(it)`，语义完全匹配。对该 key 与文案历史命中 0 次，确认从未作为文案对齐项评估。同时筛出并主动跳过三个语义陷阱候选：`setting_basic_show_back_btn`（移植版实为"二级页返回上一页"，上游为"返回桌面"）、`setting_basic_auto_hide_play_bar`（移植版"滚动列表时隐藏"，上游"弹出键盘时隐藏"）、`setting_basic_theme`（上游 SubTitle 分区标题 vs 移植版主色选择 ArrowPreference，非同一 UI 元素）——避免机械对齐造成读屏误导。与第 171/174/176/178/180/181/182/183/190/192/193/194/195/196/197 轮同构。
+
+### 改动
+`ui/screens/setting/SettingScreen.kt`（+7/−1）：title「播放页动态背景」→「使用动态背景」+ 6 行出处注释（key / 三语 / 上游组件与 state / 同构说明 / 改动边界）。审慎保留 summary 解释性文案「播放页背景跟随当前封面主色，柔和渐变（对齐原版 theme.dynamicBg）」（非官方 i18n 字面量）。纯字符串字面量：`summary`/`checked`/`onCheckedChange`/`viewModel.setDynamicBg(it)` 下发/持久化/主题 token/字号/颜色/间距/圆角/阴影/字体/按钮反馈/动效参数/`LocalReduceMotion`/深色模式/响应式/组件结构/布局/ViewModel/播放状态机/路由/状态管理/音源协议/QuickJS/`assets/` 全不变；读屏播报的设置标题与官方术语一致。零新增依赖、未改锁文件。
+
+### 验证
+`python3 scripts/selfcheck.py` 退出码 0（改前/后），`git diff --check` 与 `git diff --staged --check` 退出码 0、凭证扫描无命中。本地 `ANDROID_HOME=/opt/android-sdk ./gradlew assembleRelease --offline --no-daemon` `BUILD SUCCESSFUL in 1m 54s`（48 tasks，29 executed，19 from cache，`compileReleaseKotlin` 实跑，0 error，仅既有 deprecation 警告），APK 19 MB，dex「使用动态背景」命中 classes3.dex ×1、旧 title 字面量残留 0。源码 commit `8ebb816eb2ac471e75c9fc70d59ffd39c62e9598` 已推送 master（`122037d..8ebb816`，第 1 次即成功），本地/API/ls-remote 三方 SHA 一致。云端「Build APK」Run `50922240643`（head `8ebb816`）`completed`/`success`（job build 全 steps success），基线 Run `50741298926` 亦 success。
+
+### 假设与待确认
+① 上游三语一致的官方术语是应逐字对齐的规范用词，与历史同构轮次同策，若要回滚 `git revert 8ebb816`；② 本轮只改 title 字面量，summary 解释性文案保留，不改开关读写/下发逻辑；③ 沙箱无 GUI，真机标题显示、TalkBack 播报、长标题窄屏/大字号换行待确认；④ 高风险差异（同功能差异定位所列）继续跳过；⑤ `AGENTS.md`「本地无 Java」约束与本轮本地构建成功（Java 20 + SDK 37 齐全）的差异待确认，按默认策略未改。
+
+---
+
 ## 第一百九十七轮执行状态（通知栏封面开关标题逐字对齐上游官方 i18n）
 
 > 目标：延续 i18n 逐字对齐低风险主线，在「小步、低风险、可回滚」约束下把设置页通知栏封面开关标题对齐上游官方 i18n。
