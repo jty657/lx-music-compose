@@ -1,3 +1,21 @@
+## 第一百九十五轮执行状态（打开歌单输入框引导文案逐字对齐上游官方 i18n）
+
+> 目标：延续 i18n 逐字对齐低风险主线，在「小步、低风险、可回滚」约束下把打开歌单弹窗输入框引导文案对齐上游官方 i18n。
+
+### 功能差异定位
+复核上游近期功能/修复提交与用户点名范围（音源导入/使用、搜索、播放、列表、评论、全量设置键）：前 194 轮已对齐，本轮未发现这些范围的新低风险功能缺口，功能层剩余均为高风险差异（蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/下载/自动清空已播放列表/音源 SDK 打分排序/定时退出/本地歌曲标签编辑/`sourceNameType` 默认值 real vs alias），按默认策略跳过并记录。用全量 `zh-cn.json`（459 项文案）与移植版 `.kt` 字符串字面量（600 项）做精确 + 模糊（difflib）比对，对候选逐条检索历史报告（ANALYSIS/CHANGELOG/README）确认是否从未评估，并核对上游组件真实引用（仅上游 UI 真实引用的文案构成未对齐）。定位到一处真实差异：上游 `src/lang/zh-cn.json:398` `songlist_open_input_placeholder`=「输入歌单链接或歌单 ID」（zh-tw「輸入歌單連結或歌單 ID」/ en-us「Enter a playlist link/ID」三语一致），由 `src/screens/Home/Views/SongList/HeaderBar/OpenList/Modal.tsx:38` 的 `Input placeholder={t('songlist_open_input_placeholder')}` 真实使用；移植版 `ui/screens/songlist/SongListScreen.kt:292` 在第 92 轮引入「打开歌单」入口时以 `OutlinedTextField label` 承载同一引导文案，但漏「输入」二字。历史报告对上游原文与该 key 命中 0 次，确认从未作为文案对齐项评估。与第 171/174/176/178/180/181/182/183/190/192/193/194 轮同构。
+
+### 改动
+`ui/screens/songlist/SongListScreen.kt`（+9/−1）：label「歌单链接或歌单 ID」→「输入歌单链接或歌单 ID」+ 8 行出处注释（key / 三语 / 上游组件 / 同构说明 / 改动边界）。审慎保留移植版映射方式（上游 `placeholder` → 移植版 `label`，第 92 轮既定，不改组件槽位）。纯字符串字面量：`value`/`onValueChange`（含 500 字截断）/`singleLine`/`Modifier`、弹窗结构、按钮、导航、`Screen.SongListDetail` 链路、主题 token、字号/颜色/间距/圆角/阴影、字体、按钮反馈、动效参数、`LocalReduceMotion`、深色模式、响应式、组件结构、布局、ViewModel、播放内核、路由、状态管理、持久化、音源协议、QuickJS、`assets/` 全不变；读屏播报的输入框提示随之与官方术语一致。零新增依赖、未改锁文件。
+
+### 假设与待确认
+① 上游三语一致的官方术语是应逐字对齐的规范用词，与第 171/174/176/178/180/181/182/183/190/192/193/194 轮同构，若要回滚 `git revert 9ce2bd4`；② 假设上游 `placeholder` 与移植版 `label` 承载同一引导文案语义等价（第 92 轮既定映射），本轮只改文字不改槽位；③ 沙箱无 GUI，真机输入框提示显示、TalkBack 播报、500 字截断与空值不响应行为待确认；④ 高风险差异（同功能差异定位所列）继续跳过；⑤ `AGENTS.md`「本地无 Java」约束与本轮本地构建成功（Java 20 + SDK 齐全）的差异待确认，按默认策略未改。
+
+### 验证
+会话开始 HEAD `4f21e1d` 与 `origin/master` 一致（`rev-list` 0/0）、工作区干净。`selfcheck.py` 退出码 0（改前/后）；`git diff --check` 与精确令牌扫描通过、无敏感词命中；括号平衡 160=160/83=83。本地 `assembleRelease --offline` 基线 `BUILD SUCCESSFUL in 1m 4s`（48 tasks，24 executed，24 from cache）、改动后 `BUILD SUCCESSFUL in 1m`（48 tasks，8 executed，40 up-to-date，`compileReleaseKotlin` 实跑，0 error），APK 19,748,135 B，dex 新文案命中 classes3.dex ×1、旧串独立 0 命中。源码 commit `9ce2bd4c3e1bda22fdf5f0d16984e43552458fc4`（`style(songlist)`）推送 master（`4f21e1d..9ce2bd4`，第 1 次即成功），本地/API/ls-remote 三方 SHA 一致。云端「Build APK」Run `50726276656`（head `9ce2bd4`）`status=completed` / `conclusion=success`（job build success），基线 Run `50720094400` 亦 success。凭证仅一次性 helper 传递、推送后即删，无全局凭证残留。完整报告见本地 `reports/`（未入库）。
+
+---
+
 ## 第一百九十四轮执行状态（设置页三处文案逐字对齐上游官方 i18n）
 
 > 目标：延续 i18n 逐字对齐低风险主线，在「小步、低风险、可回滚」约束下把设置页三处文案对齐上游官方 i18n。
