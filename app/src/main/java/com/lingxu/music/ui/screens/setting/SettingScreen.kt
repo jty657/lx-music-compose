@@ -913,8 +913,14 @@ fun SettingScreen(
             checked = isClickPlayList,
             onCheckedChange = { viewModel.setIsClickPlayList(it) },
         )
+        // 逐字对齐上游官方 i18n：src/lang/zh-cn.json setting_list_add_music_location_type
+        //「添加歌曲到列表时的位置」（zh-tw「添加歌曲到清單時的位置」/ en-us「Position When
+        // Adding a Song to the List」三语一致），对应 List/AddMusicLocationType.tsx:30 的
+        // SubTitle title={t('setting_list_add_music_location_type')}。原自译短名「添加歌曲位置」
+        // 非官方术语。档位 summary「添加到顶部/底部」为移植版 ArrowPreference 循环交互的状态
+        // 描述（上游为顶部/底部单选复选框），保留动作语义；此处仅对齐标题，id/回调/动效全不变。
         ArrowPreference(
-            title = "添加歌曲位置",
+            title = "添加歌曲到列表时的位置",
             summary = if (addMusicLocation == "top") "添加到顶部" else "添加到底部",
             onClick = { viewModel.cycleAddMusicLocation() },
         )
