@@ -889,13 +889,21 @@ fun SettingScreen(
             checked = isShowSource,
             onCheckedChange = { viewModel.setIsShowSource(it) },
         )
+        // 逐字对齐上游官方 i18n：src/lang/zh-cn.json setting_list_show_album_name
+        // =「显示歌曲专辑名」（zh-tw「顯示歌曲專輯」/ en-us「Show song album name」三语一致），
+        // 对应 settings/List/IsShowAlbumName.tsx:22 的 CheckBoxItem label={t(...)}。原自译短名
+        //「显示专辑名」丢了「歌曲」主体，与官方术语不一致；此处仅对齐标题，id/回调/取值域/落盘全不变。
         SwitchPreference(
-            title = "显示专辑名",
+            title = "显示歌曲专辑名",
             checked = isShowAlbumName,
             onCheckedChange = { viewModel.setIsShowAlbumName(it) },
         )
+        // 逐字对齐上游官方 i18n：src/lang/zh-cn.json setting_list_show interval（key 含空格，非笔误）
+        // =「显示歌曲时长」（zh-tw「顯示歌曲時長」/ en-us「Show song length」三语一致），
+        // 对应 settings/List/IsShowInterval.tsx:22 的 CheckBoxItem label={t(...)}。原自译短名
+        //「显示时长」丢了「歌曲」主体，与官方术语不一致；此处仅对齐标题，id/回调/取值域/落盘全不变。
         SwitchPreference(
-            title = "显示时长",
+            title = "显示歌曲时长",
             checked = isShowInterval,
             onCheckedChange = { viewModel.setIsShowInterval(it) },
         )
