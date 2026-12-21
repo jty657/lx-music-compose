@@ -491,7 +491,13 @@ fun SettingScreen(
             onCheckedChange = { viewModel.setStartupPushPlayDetail(it) },
         )
         SwitchPreference(
-            title = "保存播放进度",
+            // 逐字对齐上游官方 i18n：src/lang/zh-cn.json setting_play_save_play_time
+            //「记住播放进度」（zh-tw「記住播放進度」/ en-us「Remember playback progress」三语一致），
+            // 同 setting_player_save_play_time 亦为「记住播放进度」。原「保存播放进度」为移植版
+            // 近义简写，官方术语是「记住播放进度」；summary 已用「记住每首歌的播放位置」，标题对齐后
+            // 措辞更统一。与第171/174/176/178/180/181/182/183/184/194/195 轮 i18n 对齐同构，
+            // 仅改标题字面量，checked/summary/回调与落盘行为一律不变。
+            title = "记住播放进度",
             summary = "记住每首歌的播放位置",
             checked = isSavePlayTime,
             onCheckedChange = { viewModel.setIsSavePlayTime(it) },
@@ -535,7 +541,12 @@ fun SettingScreen(
             },
         )
         SliderPreference(
-            title = "音量",
+            // 逐字对齐上游官方 i18n：src/lang/zh-cn.json play_detail_setting_volume
+            // 「音量大小」（zh-tw「音量大小」/ en-us「Volume」三语一致），与播放页 SettingPopup
+            // 同名词条（PlayerScreen.kt「音量大小 ${...}%」）统一术语。此前设置页写「音量」为
+            // 移植版口语简写，官方术语是「音量大小」；仅改标题用词，数值 xx%、valueRange、
+            // onValueChange 下发逻辑与重启提示一律不变。
+            title = "音量大小",
             summary = "${(localVolume * 100).toInt()}%",
             value = localVolume,
             valueRange = 0f..1f,
