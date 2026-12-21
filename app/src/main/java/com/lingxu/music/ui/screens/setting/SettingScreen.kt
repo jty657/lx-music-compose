@@ -327,8 +327,14 @@ fun SettingScreen(
                 if (themeMode == "monet") "（取色模式下不生效）" else "",
             onClick = { viewModel.cycleThemeColor() },
         )
+        // 逐字对齐上游官方 i18n（第 198 轮）：`theme.dynamicBg` 开关标题
+        // 「使用动态背景」（zh-tw「使用動態背景」/ en-us「Use dynamic backgrounds」三语一致），
+        // 由 src/screens/Home/Views/Setting/settings/Theme/IsDynamicBg.tsx:20 的
+        // CheckBoxItem label 真实引用（state=theme.dynamicBg / setIsDynamicBg）。
+        // 此前用自译短名「播放页动态背景」，本轮仅对齐 title 字面量；summary 解释性文案保留。
+        // 与第 171/174/176/178/180/181/182/183/190/192/193/194/195/196/197 轮同构。
         SwitchPreference(
-            title = "播放页动态背景",
+            title = "使用动态背景",
             summary = "播放页背景跟随当前封面主色，柔和渐变（对齐原版 theme.dynamicBg）",
             checked = dynamicBg,
             onCheckedChange = { viewModel.setDynamicBg(it) },
