@@ -1,3 +1,21 @@
+## 第一百九十七轮执行状态（通知栏封面开关标题逐字对齐上游官方 i18n）
+
+> 目标：延续 i18n 逐字对齐低风险主线，在「小步、低风险、可回滚」约束下把设置页通知栏封面开关标题对齐上游官方 i18n。
+
+### 功能差异定位
+复核上游近期功能/修复提交与用户点名范围（音源导入/使用、搜索、播放、列表、评论、全量设置键）：前 196 轮已对齐，本轮未发现这些范围的新低风险功能缺口，功能层剩余均为高风险差异（蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/下载/自动清空已播放列表/音源 SDK 打分排序/定时退出/本地歌曲标签编辑/`sourceNameType` 默认值 real vs alias），按默认策略跳过并记录。用全量 `zh-cn.json`（520 key，去注释后真实 UI 引用 369 key）与移植版 `.kt` 字符串字面量（633 项）做精确 + 模糊（difflib）比对，对候选逐条检索历史报告做 key 与文案双重命中过滤，并核对上游组件真实引用（仅上游 UI 真实引用的文案构成未对齐）。定位到一处真实差异：上游 `src/lang/zh-cn.json:363` `setting_play_show_notification_image`=「在通知栏显示歌曲专辑封面图片」（zh-tw「在通知欄顯示歌曲專輯封面圖片」/ en-us「Show album cover in notification bar」三语一致），由 `src/screens/Home/Views/Setting/settings/Player/IsShowNotificationImage.tsx:20` 的 CheckBoxItem label 真实使用；移植版 `ui/screens/setting/SettingScreen.kt:523` 的 `SwitchPreference title` 用口语简写「通知栏显示封面」。该 key 与文案历史命中 0 次，确认从未作为文案对齐项评估。与第 171/174/176/178/180/181/182/183/186/190/192/193/194/195/196 轮同构。
+
+### 改动
+`ui/screens/setting/SettingScreen.kt`（+7/−1）：title「通知栏显示封面」→「在通知栏显示歌曲专辑封面图片」+ 6 行出处注释（key / 三语 / 上游组件 / 改动边界）。审慎保留 summary 解释性文案「媒体通知与锁屏界面显示专辑封面（对齐原版）」（非官方 i18n 字面量）。纯字符串字面量：`summary`/`checked`/`onCheckedChange`/`viewModel.setIsShowNotificationImage(it)` 下发/持久化/主题 token/字号/颜色/间距/圆角/阴影/字体/按钮反馈/动效参数/`LocalReduceMotion`/深色模式/响应式/组件结构/布局/ViewModel/播放状态机/路由/状态管理/音源协议/QuickJS/`assets/` 全不变；读屏播报的设置标题与官方术语一致。零新增依赖、未改锁文件。
+
+### 验证
+`python3 scripts/selfcheck.py` 退出码 0（改前/后），`git diff --cached --check` 与凭证扫描通过。本地 `./gradlew assembleRelease --offline --no-daemon` `BUILD SUCCESSFUL in 1m 45s`（48 tasks，9 executed，39 up-to-date，`compileReleaseKotlin` 实跑，0 error），APK 19,748,135 B，dex 新文案命中 classes3.dex ×1。源码 commit 3e247013610280935c36204e8a641a87244a2765 已推送 master（`a10fdbb..3e24701`），三方 SHA 一致。云端「Build APK」Run 50740602721（head `3e24701`）`completed`/`success`（job build 全 12 步 success），基线 Run `50733053041` 亦 success。
+
+### 假设与待确认
+① 上游三语一致的官方术语是应逐字对齐的规范用词，与历史同构轮次同策，若要回滚 `git revert 3e24701`；② 本轮只改 title 字面量，summary 解释性文案保留，不改开关读写/下发逻辑；③ 沙箱无 GUI，真机标题显示、TalkBack 播报、长标题窄屏/大字号换行待确认；④ 高风险差异（同功能差异定位所列）继续跳过；⑤ `AGENTS.md`「本地无 Java」约束与本轮本地构建成功（Java 20 + SDK 37 齐全）的差异待确认，按默认策略未改。
+
+---
+
 ## 第一百九十五轮执行状态（打开歌单输入框引导文案逐字对齐上游官方 i18n）
 
 > 目标：延续 i18n 逐字对齐低风险主线，在「小步、低风险、可回滚」约束下把打开歌单弹窗输入框引导文案对齐上游官方 i18n。
