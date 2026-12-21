@@ -464,13 +464,23 @@ fun SettingScreen(
             onClick = { viewModel.cyclePlayMode() },
         )
         SwitchPreference(
-            title = "启动时自动播放",
+            // 逐字对齐上游官方 i18n：src/lang/zh-cn.json setting_basic_startup_auto_play
+            // 「启动后自动播放音乐」（zh-tw「啟動後自動播放音樂」/ en-us「Automatically play music
+            // on startup」三语一致），对应 settings/Basic/IsStartupAutoPlay.tsx 的 CheckBoxItem
+            // label。原「启动时自动播放」漏「后」「音乐」二词，与第 171/174/176/178/180/181/
+            // 182/183 轮 i18n 对齐同构，仅文案、checked/summary/回调行为不变。
+            title = "启动后自动播放音乐",
             summary = "打开 App 后自动开始播放上次的歌曲",
             checked = startupAutoPlay,
             onCheckedChange = { viewModel.setStartupAutoPlay(it) },
         )
         SwitchPreference(
-            title = "启动时打开播放详情页",
+            // 逐字对齐上游官方 i18n：src/lang/zh-cn.json setting_basic_startup_push_play_detail_screen
+            // 「启动后打开播放详情页」（zh-tw「啟動後自動開啟播放詳情頁」/ en-us「Open the
+            // playback detail page on startup」三语一致），对应 settings/Basic/
+            // IsStartupPushPlayDetailScreen.tsx 的 CheckBoxItem label。原「启动时打开播放详情页」
+            // 仅「时/后」一字之差，同构对齐，仅文案、checked/summary/回调行为不变。
+            title = "启动后打开播放详情页",
             summary = "有上次播放记录时，打开 App 直接进入播放页",
             checked = startupPushPlayDetail,
             onCheckedChange = { viewModel.setStartupPushPlayDetail(it) },
