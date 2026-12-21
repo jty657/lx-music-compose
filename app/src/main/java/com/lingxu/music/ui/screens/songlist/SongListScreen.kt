@@ -289,7 +289,15 @@ fun SongListScreen(
                 androidx.compose.material3.OutlinedTextField(
                     value = openListText,
                     onValueChange = { if (it.length <= 500) openListText = it },
-                    label = { Text("歌单链接或歌单 ID") },
+                    // 对齐上游 zh-cn.json:398 songlist_open_input_placeholder「输入歌单链接或歌单 ID」
+                    // （zh-tw「輸入歌單連結或歌單 ID」/ en-us「Enter a playlist link/ID」三语一致），
+                    // 由 OpenList/Modal.tsx:38 的 Input placeholder 真实使用。移植版此前漏「输入」二字，
+                    // 与第 171/174/176/178/180/181/182/183/190/192/193/194 轮同构的官方术语逐字对齐。
+                    // 纯字符串字面量：value/onValueChange（含 500 字截断）、singleLine、Modifier、
+                    // 弹窗结构、按钮、导航、主题 token、字号/颜色/间距/圆角/阴影、动效参数、
+                    // LocalReduceMotion、深色模式、响应式、ViewModel、播放内核、路由、音源协议、
+                    // QuickJS、assets/ 全不变；读屏播报的输入框提示随之与官方术语一致。
+                    label = { Text("输入歌单链接或歌单 ID") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
