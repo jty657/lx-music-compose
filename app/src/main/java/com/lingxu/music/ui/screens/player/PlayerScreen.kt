@@ -830,9 +830,17 @@ private fun TimeoutShortcutDialog(
         Column(Modifier.padding(horizontal = 4.dp)) {
             Text("定时退出", fontSize = MiuixTheme.textStyles.title1.fontSize)
             Spacer(Modifier.size(6.dp))
-            // 状态行：开启时显示剩余时间，礼貌读屏播报（对齐原版 Status 组件）。
+            // 状态行：逐字对齐上游官方 i18n：src/lang/zh-cn.json timeout_exit_tip_on
+            // 「{time} 后停止播放」（zh-tw「{time} 後停止播放」/ en-us「Stop playing after {time}」
+            // 三语一致）与 timeout_exit_tip_off「设置定时停止播放」（zh-tw「設定定時停止播放」/
+            // en-us「Set timer to stop playing」三语一致），由 src/components/TimeoutExitEditModal.tsx
+            // 第 37/40 行 Status 组件在 exitTimeInfo.time < 0 / >= 0 时真实引用。本弹窗的
+            // active = remainingSeconds >= 0 与上游 exitTimeInfo.time >= 0 等价，timeText 格式
+            // 与上游 formatTime 同为 h:mm:ss / mm:ss，语义完全对应。此前自译「定时中，剩余 …」/
+            // 「当前未设置定时」语义正确但非官方措辞；仅改状态行字面量，Polite liveRegion 读屏、
+            // 主色高亮、字号、timeText 计算与倒计时下发逻辑一律不变。
             Text(
-                if (active) "定时中，剩余 $timeText" else "当前未设置定时",
+                if (active) "$timeText 后停止播放" else "设置定时停止播放",
                 fontSize = MiuixTheme.textStyles.body2.fontSize,
                 color = if (active) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 modifier = Modifier.semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
