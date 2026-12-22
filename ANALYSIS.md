@@ -1,3 +1,21 @@
+## 第二百零四轮执行状态（更新检查结果标题对齐上游官方 i18n）
+
+> 目标：延续 i18n 逐字对齐低风险主线，在「小步、低风险、可回滚」约束下把设置页检查更新结果标题对齐上游官方 i18n，同时保持移植版弹窗标题无 emoji 的一致视觉语言。
+
+### 功能差异定位
+对比上游 `lyswhut/lx-music-mobile` v1.9.4（复核音源导入/使用、搜索、播放、列表、评论、设置全量 520 key 与 UI/动效）：前 203 轮已对齐，功能层面无新增低风险可增加项；高风险差异（蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/下载/自动清空已播放列表/音源 SDK 打分排序/定时退出等待播完额外状态行与「取消退出」按钮/本地歌曲标签编辑/系统文件选择器/总是保留状态栏高度/`sourceNameType` 默认值 real vs alias）按默认策略继续跳过并记录。本轮用全量 `zh-cn.json`（520 key）、上游被 `t()` 真实引用 key（395 个）、三语一致性过滤与移植版 `.kt` 字符串字面量比对，定位到一处真实差异：设置页 `checkUpdate` 结果标题自译「已是最新版本」（`SettingViewModel.kt:187`，经 `onResult` 首参直达 `SettingScreen.kt:1279` 弹窗标题），对应上游 `version_title_latest`=「🎉 当前版本已是最新 🎊」（三语核心措辞一致，`VersionModal.tsx:93` 真实引用）。移植版 `compareVersion(...) <= 0` 与上游 `versionInfo.isLatest` 等价。主动跳过多个语义陷阱：`play_next`/`play_prev`（僵尸 key、切歌按钮纯图标无读屏标签）、`user_api_btn_import_online_input_tip`（移植版示例 URL placeholder 更好）、`list_sort`（上游菜单项 vs 移植版按钮+混合弹窗）、`timeout_exit_min`/`tip_max`（label 已含单位/内联校验语义更全）、`date_format_*`（仅空格）等。
+
+### 改动
+改 1 个源码文件（+9/−1）：`onResult("已是最新版本", ...)` → `onResult("当前版本已是最新", ...)`，附 8 行官方出处注释。按默认策略仅采用官方核心措辞、不引入上游 emoji，保持移植版更新弹窗标题（检查更新中/发现新版本/检查失败）统一无 emoji 风格。纯 UI 文案：`onResult` 的 body 与 downloadUrl 判断、`checkUpdate` 连点取消/异常处理/版本比较、路由、状态管理、主题 token、动效参数、深色模式、响应式、音源协议全不变；零新增依赖、未升级、未改锁文件。
+
+### 验证
+会话开始 HEAD `136b13b` 与远端一致、工作区干净；`python3 scripts/selfcheck.py` 退出码 0（改前/后），`git diff --check` 与 `git diff --staged --check` 退出码 0，凭证扫描无命中。本地 `ANDROID_HOME=/opt/android-sdk ./gradlew assembleRelease --offline --no-daemon` 基线 `BUILD SUCCESSFUL in 1m 5s`、最终 `BUILD SUCCESSFUL in 1m 15s`（48 tasks，8 executed，40 up-to-date，`compileReleaseKotlin` 实跑，0 error），APK 19,748,135 B，dex 新文案「当前版本已是最新」×1、旧「已是最新版本」×0；无 `local.properties` 残留。源码 commit `53b792972d9d06209309220a2dbd3e7ff9b13218`（`style(setting)`）已推送 master（`136b13b..53b7929` 快进，第 1 次遇 502、第 2 次成功），本地 / `git ls-remote` 三方 SHA 一致；凭证仅以一次性 basic-auth / Bearer 头传递，`git remote -v` 为纯 HTTPS URL，无明文残留。云端「Build APK」Run `50978178889`（head `53b7929`）已由推送自动触发，结果见 Overview。待确认：真机更新弹窗新标题在窄屏 / 150% 字体档下的显示与 TalkBack 播报、检查更新/下载行为不变（沙箱无 GUI）；若需回退 `git revert 53b7929`。完整交付报告见本地 `reports/round204/`（未入库）。
+
+### 假设与待确认
+① 上游三语一致的官方措辞是应采用的规范用词，与第 171–203 轮同构主线同策；② `compareVersion(...) <= 0` 与上游 `versionInfo.isLatest` 语义等价，标题对齐不改变行为；③ 按「沿用现有设计语言、保守低风险」默认策略，仅取官方核心措辞「当前版本已是最新」，不引入 emoji（移植版更新弹窗标题系列统一无 emoji）；④ 上游 `play_next`/`play_prev` 为僵尸 key、切歌按钮纯图标无读屏标签，机械对齐价值低，跳过；⑤ `user_api_btn_import_online_input_tip` 移植版示例 URL placeholder 体验更好、`list_sort` 非同一 UI 元素、`timeout_exit_min`/`tip_max` 语义陷阱，均跳过；⑥ 高风险大功能差异继续跳过；⑦ `AGENTS.md`「本地无 Java」与本地离线构建成功的差异按默认策略未改。
+
+---
+
 ## 第二百零三轮执行状态（播放页定时弹窗状态行对齐上游官方 i18n）
 
 > 目标：延续 i18n 逐字对齐低风险主线，在「小步、低风险、可回滚」约束下把播放页定时退出弹窗状态行对齐上游官方 i18n。
