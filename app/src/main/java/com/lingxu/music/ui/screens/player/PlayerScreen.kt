@@ -853,7 +853,11 @@ private fun TimeoutShortcutDialog(
             androidx.compose.material3.OutlinedTextField(
                 value = customMinutes,
                 onValueChange = { customMinutes = it },
-                label = { Text("自定义分钟（1-1440）") },
+                // 与设置页定时弹窗同步逐字对齐上游官方 i18n：src/lang/zh-cn.json
+                // timeout_exit_input_tip「输入倒计时分钟数」（zh-tw「輸入倒數計時分鐘數」/
+                // en-us「Enter countdown minutes」三语一致），由 TimeoutExitEditModal.tsx:75
+                // 的 Input.placeholder 真实引用。仅改 label 字面量，1..1440 校验与下发不变。
+                label = { Text("输入倒计时分钟数") },
                 singleLine = true,
                 isError = customInvalid,
                 supportingText = { if (customInvalid) Text("请输入 1-1440 之间的分钟数") },
@@ -865,7 +869,11 @@ private fun TimeoutShortcutDialog(
             Spacer(Modifier.size(4.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 TextActionButton(
-                    text = "开始定时",
+                    // 对齐上游 TimeoutExitEditModal.tsx:124 useTimeInfo：active=true 时
+                    // confirmText = t('timeout_exit_btn_update')「更新定时」（三语一致）；
+                    // 本弹窗的 active = remainingSeconds >= 0 与上游 active 等价，未开启时
+                    // 保持「开始定时」。onClick 校验与 onTimeout 下发逻辑不变。
+                    text = if (active) "更新定时" else "开始定时",
                     onClick = {
                         val min = customMinutes.trim().toIntOrNull()
                         if (min != null && min in 1..1440) {

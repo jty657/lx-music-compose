@@ -1447,7 +1447,13 @@ fun SettingScreen(
                 androidx.compose.material3.OutlinedTextField(
                     value = customTimeoutMinutes,
                     onValueChange = { customTimeoutMinutes = it },
-                    label = { Text("自定义分钟（1-1440）") },
+                    // 逐字对齐上游官方 i18n：src/lang/zh-cn.json timeout_exit_input_tip
+                    // 「输入倒计时分钟数」（zh-tw「輸入倒數計時分鐘數」/ en-us「Enter countdown
+                    // minutes」三语一致），由 src/components/TimeoutExitEditModal.tsx:75 的
+                    // Input.placeholder 真实引用，与移植版自定义分钟输入框对应同一 UI 元素。
+                    // 此前自译「自定义分钟（1-1440）」语义正确但非官方术语；仅改 label 字面量，
+                    // 1..1440 范围校验、supportingText 内联错误提示、数字键盘与下发逻辑一律不变。
+                    label = { Text("输入倒计时分钟数") },
                     singleLine = true,
                     isError = customMinInvalid,
                     supportingText = {
@@ -1461,7 +1467,13 @@ fun SettingScreen(
                 Spacer(Modifier.size(4.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     TextActionButton(
-                        text = "开始定时",
+                        // 对齐上游 TimeoutExitEditModal.tsx:124（useTimeInfo active=true 时
+                        // confirmText = t('timeout_exit_btn_update')）：src/lang/zh-cn.json
+                        // 「更新定时」（zh-tw「更新定時」/ en-us「Update timing」三语一致）。
+                        // 移植版 timeoutRemaining > 0 与上游 active 等价：已有定时时提示「更新定时」，
+                        // 未开启时保持「开始定时」。仅补这一处状态区分文案，onClick 校验与
+                        // viewModel.setTimeoutExit(min) 下发逻辑不变。
+                        text = if (timeoutRemaining > 0) "更新定时" else "开始定时",
                         // 非法输入时按钮不响应，错误已由输入框内联提示；合法则落盘并关闭弹窗。
                         onClick = {
                             val min = customTimeoutMinutes.trim().toIntOrNull()
