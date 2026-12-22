@@ -184,7 +184,15 @@ class SettingViewModel : ViewModel() {
                     latest.versionName, currentVersion
                 ) <= 0
             ) {
-                onResult("已是最新版本", "当前版本 $currentVersion", "")
+                // 逐字对齐上游官方 i18n：src/lang/zh-cn.json version_title_latest
+                //「🎉 当前版本已是最新 🎊」（zh-tw「🎉 目前版本已是最新 🎊」/ en-us
+                //「🎉 The current version is already the latest 🎊」三语核心措辞一致），由
+                // src/navigation/components/VersionModal.tsx:93 在 versionInfo.isLatest 时作为
+                // 更新弹窗标题真实引用。此前自译「已是最新版本」语义正确但非官方措辞；仅采用
+                // 官方核心措辞「当前版本已是最新」，保留移植版弹窗标题（检查更新中/发现新版本/
+                // 检查失败）统一的无 emoji 风格，不引入上游 emoji 装饰。body 的「当前版本 X」
+                // 与 downloadUrl 判断一律不变。
+                onResult("当前版本已是最新", "当前版本 $currentVersion", "")
                 return@launch
             }
             val log = latest.changelog.ifBlank { "发现新版本 ${latest.versionName}" }
