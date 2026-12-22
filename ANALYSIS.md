@@ -1,3 +1,21 @@
+## 第二百零二轮执行状态（定时弹窗输入框提示与已有定时确认按钮对齐上游官方 i18n）
+
+> 目标：延续 i18n 逐字对齐低风险主线，在「小步、低风险、可回滚」约束下把设置页与播放页两处定时弹窗的输入框提示与已有定时确认按钮对齐上游官方 i18n。
+
+### 功能差异定位
+对比上游 `lyswhut/lx-music-mobile` v1.9.4（复核音源导入/使用、搜索、播放、列表、评论、设置全量 520 key 与 UI/动效）：前 201 轮已对齐，功能层面无新增低风险可增加项；高风险差异（蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/下载/自动清空已播放列表/音源 SDK 打分排序/定时退出整体功能/本地歌曲标签编辑/系统文件选择器/总是保留状态栏高度/`sourceNameType` 默认值 real vs alias）按默认策略继续跳过并记录。用全量 `zh-cn.json`（520 key，395 个被上游组件真实引用）与移植版 `.kt` 中文字符串字面量（531 项）做精确 + 模糊（difflib）双向比对，并对历史 2.15M 字符报告做 key 与文案双重命中过滤，定位到两处真实差异且历史命中均为 0：① 定时弹窗自定义分钟输入框 label「自定义分钟（1-1440）」，上游 `src/lang/zh-cn.json` `timeout_exit_input_tip`=「输入倒计时分钟数」（zh-tw「輸入倒數計時分鐘數」/ en-us「Enter countdown minutes」三语一致），由 `src/components/TimeoutExitEditModal.tsx:75` 的 `Input.placeholder` 真实引用；② 已有定时时确认按钮仍写「开始定时」，上游 `TimeoutExitEditModal.tsx:124` `useTimeInfo` 在 `active=true` 时确认按钮为 `timeout_exit_btn_update`「更新定时」（三语一致）。移植版这两处同构弹窗分别在 `ui/screens/setting/SettingScreen.kt:1450/1464` 与 `ui/screens/player/PlayerScreen.kt:856/868` 的 `TimeoutShortcutDialog`，与上游 `active` 等价的条件分别为 `timeoutRemaining > 0` 与 `remainingSeconds >= 0`。同时主动跳过 9 个语义陷阱候选：`setting_basic_font_size`「重启后生效」与移植版实时字号生效冲突、`list_remove_tip` 是移除列表而非删除音源、`setting_version_show_ver_modal` 含 emoji 且上游为应用内弹窗而移植版打开外链、`setting_backup_part_*` 上游按钮已注释且移植版全站统一用「配置」、`date_format_*` 仅空格差异、`list_error`/`no_item`/`setting_play_cache_size_no_cache`/`setting__other_other_source_clear_btn` 非同一 UI 元素。与第 171/174/176/178/180–183/190–201 轮同构。
+
+### 改动
+改 2 个源码文件（+24/−4）：4 处展示文案 + 每处 5–6 行出处注释。纯 UI 文案与既有布尔状态分支：`1..1440` 校验、`supportingText` 内联错误提示、数字键盘、`onClick` 下发、播放状态机、路由、状态管理、主题 token/字号/颜色/间距/圆角/阴影/字体/按钮反馈/动效参数/`LocalReduceMotion`/深色模式/响应式/音源协议/QuickJS/`assets/` 全不变；TalkBack 播报与官方术语一致且「已有定时」按钮语义更准确，正向可访问性改善。零新增依赖、未升级、未改锁文件。
+
+### 验证
+会话开始 HEAD `6ee69d5` 与远端一致、工作区干净；`python3 scripts/selfcheck.py` 退出码 0（改前/后），`git diff --check` 与 `git diff --staged --check` 退出码 0，凭证扫描无命中。本地 `ANDROID_HOME=/opt/android-sdk ./gradlew assembleRelease --offline --no-daemon` 基线 `BUILD SUCCESSFUL in 56s`、最终 `BUILD SUCCESSFUL in 46s`（48 tasks，8 executed，40 up-to-date，`compileReleaseKotlin` 实跑，0 error，仅既有 deprecation 警告），APK 19,748,135 B，dex 新文案「输入倒计时分钟数」×1、「更新定时」×1、旧 label「自定义分钟（1-1440）」×0；无 `local.properties` 残留。源码 commit `8d915286e0940f0570bae0f0a0ac2e4269d04799`（`style(setting)`）已推送 master（`6ee69d5..8d91528` 快进，第 1 次成功），本地 / `git ls-remote` 三方 SHA 一致；凭证仅以一次性 basic-auth header 传递，无明文残留。云端「Build APK」Run `50960445113`（head `8d91528`）`completed`/`success`，基线 Run `50955251074` 亦 success，未引入回归。待确认：真机两个定时弹窗在窄屏 / 150% 字体档下的显示与 TalkBack 播报、开关与下发行为不变（沙箱无 GUI）；若需回退 `git revert 8d91528`。完整交付报告见本地 `reports/round202/`（未入库）。
+
+### 假设与待确认
+① 上游三语一致的官方术语是应逐字对齐的规范用词，与历史同构轮次同策；② 设置页与播放页两处定时弹窗同源于上游 `TimeoutExitEditModal`，需同步对齐以免全站术语分裂；③ 本轮仅改展示文案与已有状态分支，不改校验/下发/持久化；④ 高风险差异继续跳过；⑤ `AGENTS.md`「本地无 Java」约束与本地离线构建成功的差异按默认策略未改；⑥ 9 个语义陷阱候选主动跳过。
+
+---
+
 ## 第二百零一轮执行状态（定时退出开关标题逐字对齐上游官方 i18n）
 
 > 目标：延续 i18n 逐字对齐低风险主线，在「小步、低风险、可回滚」约束下把设置页定时退出开关标题对齐上游官方 i18n。
