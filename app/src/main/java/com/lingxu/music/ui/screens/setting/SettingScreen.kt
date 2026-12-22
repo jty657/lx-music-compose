@@ -604,8 +604,15 @@ fun SettingScreen(
             },
             onClick = { showPlayCache = true },
         )
+        // 逐字对齐上游官方 i18n：src/lang/zh-cn.json timeout_exit_label_isPlayed
+        // 「等待歌曲播放完毕再停止播放」（zh-tw「等待歌曲播放完畢再停止播放」/ en-us
+        // 「Wait for the song to finish playing and then stop playing」三语一致），由
+        // src/components/TimeoutExitEditModal.tsx:93 的 CheckBox label 真实引用，绑定同一偏好键
+        // player.timeoutExitPlayed。此前自译短名「播完当前歌曲再停」，语义正确但非官方术语；
+        // 与第 171/174/176/178/180/181/182/183/190/192/193/194/195/196/197/198/199/200 轮同构。
+        // 仅改 title 字面量，summary 解释性文案、checked 读值、下发与持久化逻辑一律不变。
         SwitchPreference(
-            title = "播完当前歌曲再停",
+            title = "等待歌曲播放完毕再停止播放",
             summary = "定时到点后等当前歌曲播完再停止",
             checked = timeoutExitPlayed,
             onCheckedChange = { viewModel.setTimeoutExitPlayed(it) },
