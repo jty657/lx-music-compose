@@ -496,9 +496,18 @@ fun SourceScreen(viewModel: SourceViewModel = viewModel()) {
                     Spacer(Modifier.size(8.dp))
                     OutlinedTextField(
                         value = importUrl,
-                        onValueChange = { importUrl = it },
+                        // 用户重新编辑 URL 时立即清除上一次的失败提示：否则改了链接后旧错误仍挂在
+                        // 输入框下方，用户误以为新链接也失败。只清 UI 提示态，不碰 URL 与导入逻辑。
+                        onValueChange = {
+                            importUrl = it
+                            if (urlImportError != null) urlImportError = null
+                        },
                         placeholder = { Text("https://example.com/source.js") },
                         singleLine = true,
+                        // 失败时输入框进入 Material 错误态（边框/标签着 error 色），与下方错误文案
+                        // 形成同一反馈链，读屏聚焦输入框时也能感知「此处有误」。纯视觉状态，不改
+                        // 校验/下载/导入逻辑；错误文案由下方 AnimatedVisibility 承载，此处不重复文本。
+                        isError = urlImportError != null,
                         // 手机上弹出网址键盘（含斜杠与 .com），复制粘贴链接更顺手；
                         // 纯视觉/输入体验调整，导入校验与请求链路完全不变（URL trim 在 ViewModel 完成）。
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
@@ -506,11 +515,14 @@ fun SourceScreen(viewModel: SourceViewModel = viewModel()) {
                     )
                     // 对齐原版 ScriptImportOnline：失败仅 toast 提示、不关窗、保留 URL 可改后重试。
                     // 移植版此前失败信息只在被弹窗遮挡的页尾闪现，用户无从得知失败原因。这里在
-                    // 输入框下方就地回显原因；纯 alpha 淡入（复用全站 reduceMotion 静帧降级），
+                    // 输入框下方就地回显原因；纯 alpha 淡入/淡出（复用全站 reduceMotion 静帧降级），
                     // 只动合成层、不触发布局，不改任何校验/下载/导入逻辑。
                     AnimatedVisibility(
                         visible = urlImportError != null,
                         enter = fadeIn(tween(if (reduceMotion) 0 else MotionFastMs)),
+                        // 补对称的淡出：重新输入清除错误时，提示平滑退场而非硬切消失，
+                        // 与同文件其它 AnimatedVisibility（进出成对）及 GlassDialog 的约定一致。
+                        exit = fadeOut(tween(if (reduceMotion) 0 else MotionFastMs)),
                     ) {
                         val message = urlImportError
                         if (message != null) {
