@@ -343,7 +343,12 @@ fun SettingScreen(
         // 与动态背景开关配套——仅在开启动态背景后才有意义，故同样用条件渲染。
         if (dynamicBg) {
             SwitchPreference(
-                title = "深色模式隐藏背景",
+                // 逐字对齐上游官方 i18n：src/lang/zh-cn.json setting_basic_theme_hide_bg_dark
+                // 「隐藏黑色主题背景」（zh-tw「隱藏黑色主題背景」/ en-us「Hide the background of the black theme」三语一致），
+                // 由 settings/Theme/IsHideBgDark.tsx:27 的 CheckBoxItem label 真实引用，
+                // state=theme.hideBgDark / setter=updateSetting，与移植版 hideBgDark / viewModel.setHideBgDark(it) 语义完全匹配。
+                // 仅标题字面量对齐，summary / checked / 回调 / 持久化 / 主题 token 全不变。
+                title = "隐藏黑色主题背景",
                 summary = "深色模式下不显示播放页渐变背景（对齐原版 theme.hideBgDark）",
                 checked = hideBgDark,
                 onCheckedChange = { viewModel.setHideBgDark(it) },
@@ -509,7 +514,14 @@ fun SettingScreen(
             onCheckedChange = { viewModel.setIsSavePlayTime(it) },
         )
         SwitchPreference(
-            title = "音频焦点处理",
+            // 逐字对齐上游官方 i18n：src/lang/zh-cn.json setting_play_handle_audio_focus
+            // 「其他应用播放声音时，自动暂停播放」（zh-tw「其他應用播放聲音時，自動暫停播放」/
+            // en-us「Automatically pause playback when other apps playing sound」三语一致），
+            // 由 settings/Player/IsHandleAudioFocus.tsx:21 的 CheckBoxItem label 真实引用，
+            // state=player.isHandleAudioFocus / setter=setHandleAudioFocus，与移植版
+            // isHandleAudioFocus / viewModel.setIsHandleAudioFocus(it) 语义完全匹配。
+            // 仅标题字面量对齐，summary / checked / 回调 / 持久化全不变。
+            title = "其他应用播放声音时，自动暂停播放",
             summary = "来电或其它 App 播放时自动暂停",
             checked = isHandleAudioFocus,
             onCheckedChange = { viewModel.setIsHandleAudioFocus(it) },
@@ -675,7 +687,13 @@ fun SettingScreen(
             onCheckedChange = { viewModel.setShowLyricProgress(it) },
         )
         SwitchPreference(
-            title = "歌词简繁转换",
+            // 逐字对齐上游官方 i18n：src/lang/zh-cn.json setting_play_s2t
+            // 「将播放的中文歌词转换为繁体」（zh-tw「將播放的中文歌詞轉換為繁體」/
+            // en-us「Convert Chinese lyrics that are playing to traditional」三语一致），
+            // 由 settings/Player/IsS2T.tsx:20 的 CheckBoxItem label 真实引用，
+            // state=player.isS2t / setter=setS2T，与移植版 isS2t / viewModel.setIsS2t(it) 语义完全匹配。
+            // 仅标题字面量对齐，summary / checked / 回调 / 持久化全不变。
+            title = "将播放的中文歌词转换为繁体",
             summary = "把歌词转换为繁体显示，使用系统内置字典，关闭即还原（对齐原版 player.isS2t）",
             checked = isS2t,
             onCheckedChange = { viewModel.setIsS2t(it) },
