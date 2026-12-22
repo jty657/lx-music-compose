@@ -159,18 +159,23 @@ fun CommentScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     BackIconButton(onClick = { navigator.pop() })
                     Column(Modifier.padding(start = 4.dp)) {
+                        // 逐字对齐上游官方 i18n：src/lang/zh-cn.json comment_title
+                        // 「「{name}」的评论」（zh-tw「「{name}」的評論」/ en-us「Comments for "{name}"」三语一致），
+                        // 由 screens/Comment/components/Header.tsx:35 的标题 Text 真实引用（传入 musicInfo.name）。
+                        // 副标题相应收为歌手名，避免歌名在主/副标题重复，同时保留移植版原有的歌手信息展示。
+                        // 仅两行 Text 的字面量变化，字号/颜色/省略/间距/布局/动效/heading() 读屏语义全不变。
                         Text(
-                            "评论",
+                            "「${music.name}」的评论",
                             fontSize = MiuixTheme.textStyles.title1.fontSize,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             // 顶栏主标题补 heading() 读屏语义（同第162轮 TopBarTitle / 第164轮音源页分区标题）：
                             // 评论页顶栏为手写 Text、未走共享 TopBarTitle，读屏无法标题导航定位本页主标题。
-                            // 纯语义标注；下方歌名-歌手副标题仍按普通文本朗读，字号/省略/布局/动效一律不变。
+                            // 纯语义标注；下方歌手副标题仍按普通文本朗读，字号/省略/布局/动效一律不变。
                             modifier = Modifier.semantics { heading() },
                         )
                         Text(
-                            "${music.name} - ${music.singer}",
+                            music.singer,
                             fontSize = MiuixTheme.textStyles.footnote1.fontSize,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             maxLines = 1,
