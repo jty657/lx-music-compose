@@ -655,7 +655,13 @@ fun SettingScreen(
             onCheckedChange = { viewModel.setIsZoomActiveLrc(it) },
         )
         SwitchPreference(
-            title = "歌词字体阴影",
+            // 逐字对齐上游 setting_basic_theme_font_shadow「启用字体阴影」（zh-cn/zh-tw/en 三语一致），
+            // 由 settings/Theme/IsFontShadow.tsx:19 的 CheckBoxItem label 真实引用；
+            // state=theme.fontShadow / setter=updateSetting，与移植版 lyricFontShadow / setLyricFontShadow 语义一致。
+            // 仅改标题字面量；summary 解释文案 / checked / onCheckedChange / 持久化 / 主题 token /
+            // 字号 / 颜色 / 间距 / 圆角 / 阴影 / 字体 / 按钮反馈 / 动效参数 / LocalReduceMotion /
+            // 深色模式 / 响应式 / 组件结构 / 布局 / ViewModel / 路由 / 状态管理 / 音源协议 / QuickJS / assets/ 全不变。
+            title = "启用字体阴影",
             summary = "给歌词文字加一层投影，浅色封面/壁纸下更清晰（对齐原版）",
             checked = lyricFontShadow,
             onCheckedChange = { viewModel.setLyricFontShadow(it) },
