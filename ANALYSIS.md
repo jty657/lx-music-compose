@@ -1,3 +1,21 @@
+## 第二百零一轮执行状态（定时退出开关标题逐字对齐上游官方 i18n）
+
+> 目标：延续 i18n 逐字对齐低风险主线，在「小步、低风险、可回滚」约束下把设置页定时退出开关标题对齐上游官方 i18n。
+
+### 功能差异定位
+对比上游 `lyswhut/lx-music-mobile` v1.9.4（复核音源导入/使用、搜索、播放、列表、评论、设置全量 520 key 与 UI/动效）：前 200 轮已对齐，功能层面无新增低风险可增加项；高风险差异（蓝牙歌词/云同步/自动主题/逐字歌词/元数据写文件/明暗分设皮肤/首页横滑/下载/自动清空已播放列表/音源 SDK 打分排序/定时退出整体功能/本地歌曲标签编辑/系统文件选择器/总是保留状态栏高度/`sourceNameType` 默认值 real vs alias）按默认策略继续跳过并记录。本轮用全量 `zh-cn.json`（520 key）与移植版 `.kt` 字符串字面量（2109 项）做精确 + 模糊（difflib）比对，对候选逐条检索历史报告做 key 与文案双重命中过滤，并核对上游组件真实引用（仅上游 UI 真实引用的文案构成未对齐）。定位到一处真实差异：设置页定时退出的「播完当前歌曲再停」开关标题，上游 `src/lang/zh-cn.json` `timeout_exit_label_isPlayed`=「等待歌曲播放完毕再停止播放」（zh-tw「等待歌曲播放完畢再停止播放」/ en-us「Wait for the song to finish playing and then stop playing」三语一致），由 `src/components/TimeoutExitEditModal.tsx:93` 的 `CheckBox` label 真实引用（state=`player.timeoutExitPlayed` / `updateSetting`，与移植版 `timeoutExitPlayed` / `viewModel.setTimeoutExitPlayed(it)` 同一偏好键、语义完全匹配）；移植版 `ui/screens/setting/SettingScreen.kt:608` 的 `SwitchPreference title` 用自译短名「播完当前歌曲再停」。该 key 与官方文案历史命中 0 次（旧短名仅在 CHANGELOG 第67轮作为背景描述出现 1 次，非文案对齐记录），确认从未作为对齐项评估。同时主动跳过若干语义陷阱候选：`setting_basic_theme`（上游 SubTitle 分区标题 vs 移植版主色选择 ArrowPreference，非同一 UI 元素）、`setting_basic_show_back_btn`（移植版"二级页返回上一页" vs 上游"返回桌面"）、`setting_basic_auto_hide_play_bar`（移植版滚动隐藏 vs 上游键盘弹出隐藏）、以及 `version_title_checking`（上游含 emoji 风格「⏳ 检查更新中 ⏳」，与移植版更新弹窗其余自译标题风格不一致，机械对齐反而不协调）。与第 171/174/176/178/180/181/182/183/190/192/193/194/195/196/197/198/199/200 轮同构。
+
+### 改动
+改 1 个源码文件（+8/−1）：title 逐字对齐 + 7 行出处注释。纯字符串字面量：`summary`/`checked`/`onCheckedChange`/下发/持久化/主题 token/字号/颜色/间距/圆角/阴影/字体/按钮反馈/动效参数/`LocalReduceMotion`/深色模式/响应式/组件结构/布局/ViewModel/播放状态机/路由/状态管理/音源协议/QuickJS/`assets/` 全不变；读屏播报的设置标题与官方术语一致，正向可访问性改善。零新增依赖、未升级、未改锁文件。
+
+### 验证
+会话开始 HEAD `4504d76` 与远端一致、工作区干净；`python3 scripts/selfcheck.py` 退出码 0（改前/后），`git diff --check` 与 `git diff --staged --check` 退出码 0，凭证扫描无命中（仅 AGENTS.md 历史 `$TOKEN` 文档占位，未触及）。本地环境实有 Java 20 + `/opt/android-sdk` + Gradle 缓存，`ANDROID_HOME=/opt/android-sdk ./gradlew assembleRelease --offline --no-daemon` `BUILD SUCCESSFUL in 2m 34s`（48 tasks，29 executed，19 from cache，`compileReleaseKotlin` 实跑，0 error，仅既有 deprecation 警告），APK 19,748,135 B，dex 中新文案命中 `classes3.dex` ×1、旧 title 字面量残留 0；无 `local.properties` 残留。源码 commit `ef459a5e367260c9f580e6e979f45168ac6af895`（`style(setting)`）已推送 master（`4504d76..ef459a5` 快进，第 1 次即成功），本地 / `git ls-remote` 三方 SHA 一致 `ef459a5e367260c9f580e6e979f45168ac6af895`；凭证仅以一次性 basic-auth header 传递，克隆写入 `.git/config` 的临时 URL 已清理，无明文残留。云端「Build APK」构建由推送自动触发（结果见 Overview）。待确认：真机设置页该长标题在窄屏/大字号下的显示与 TalkBack 播报、开关行为不变（沙箱无 GUI）；若需回退 `git revert ef459a5`。完整交付报告见本地 `reports/round201/`（未入库）。
+
+### 假设与待确认
+① 上游三语一致的官方术语是应逐字对齐的规范用词，与历史同构轮次同策，若要回滚 `git revert ef459a5`；② 本轮只改 title 字面量，summary 解释性文案保留，不改开关读写/下发逻辑；③ 沙箱无 GUI，真机标题显示、TalkBack 播报、长标题窄屏/大字号换行待确认；④ 高风险差异（同功能差异定位所列）继续跳过；⑤ `AGENTS.md`「本地无 Java」约束与本轮本地构建成功（Java 20 + SDK 37 齐全）的差异待确认，按默认策略未改；⑥ `version_title_checking` 因 emoji 风格不一致主动跳过，未对齐。
+
+---
+
 ## 第一百九十八轮执行状态（动态背景开关标题逐字对齐上游官方 i18n）
 
 > 目标：延续 i18n 逐字对齐低风险主线，在「小步、低风险、可回滚」约束下把主题设置页动态背景开关标题对齐上游官方 i18n。
