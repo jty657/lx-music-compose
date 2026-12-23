@@ -1353,7 +1353,9 @@ fun SettingScreen(
                 )
                 Spacer(Modifier.size(4.dp))
                 Text(
-                    "格式：歌曲名@歌手（全匹配）/ 歌曲名 / @歌手；空行与重复项会自动忽略。",
+                    // 对齐原版 setting_dislike_list_tips 第 1 条：名称中若含分隔符 '@'，需以 '#' 代替，
+                    // 与 DislikeRepository.matches 的 '@'→'#' 归一化配套，让用户知道含 '@' 歌曲如何写规则。
+                    "格式：歌曲名@歌手（全匹配）/ 歌曲名 / @歌手；名称含 @ 时用 # 代替；空行与重复项会自动忽略。",
                     fontSize = MiuixTheme.textStyles.body2.fontSize,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 )

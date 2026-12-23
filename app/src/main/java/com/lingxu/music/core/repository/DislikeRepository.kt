@@ -18,6 +18,9 @@ import kotlinx.serialization.json.Json
  * - `歌曲名@歌手`：名称与歌手都匹配才命中
  * - `歌曲名`：只匹配名称
  * - `@歌手`：只匹配歌手
+ * - `#` 为 `@` 的转义别名：若歌曲名/歌手本身含 `@`，规则中用 `#` 代替（对齐原版
+ *   `src/config/constant.ts:5-8` `SPLIT_CHAR.DISLIKE_NAME_ALIAS` 与
+ *   `src/lang/zh-cn.json` `setting_dislike_list_tips` 第 1 条说明）。
  * 命中的歌曲在切歌时会被自动跳过。
  */
 class DislikeRepository(private val context: Context) {
@@ -122,11 +125,15 @@ class DislikeRepository(private val context: Context) {
     }
 
     private fun matches(rule: String, name: String, singer: String): Boolean {
-        // 对齐原版 utils/dislikeManage.ts：规则与歌曲名/歌手统一转小写后比较，
-        // 否则英文歌名「Hello」与规则「hello」会漏判（原版 toLocaleLowerCase 处理）。
+        // 对齐原版 utils/dislikeManage.ts + store/dislikeList/action.ts：
+        // 1. 规则与歌曲名/歌手统一转小写后比较，否则英文歌名「Hello」与规则「hello」漏判；
+        // 2. 原版把歌曲名/歌手中的 '@' 全部替换为 '#' 再与规则集匹配（'@' 是规则分隔符，
+        //    '#' 是字面 '@' 的别名，见 config/constant.ts SPLIT_CHAR.DISLIKE_NAME_ALIAS）。
+        //    移植版此前漏掉这层归一化，导致含 '@' 的歌名/歌手（如「A@B」）即便按官方提示
+        //    写成「A#B」也无法命中；这里补上等价归一化，纯匹配逻辑、不改规则存储格式。
         val r = rule.lowercase()
-        val n = name.lowercase()
-        val s = singer.lowercase()
+        val n = name.replace('@', '#').lowercase().trim()
+        val s = singer.replace('@', '#').lowercase().trim()
         val sep = r.indexOf('@')
         return when {
             sep < 0 -> n == r
