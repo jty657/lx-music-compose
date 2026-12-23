@@ -119,6 +119,9 @@ fun MyListsScreen(viewModel: MyListsViewModel = viewModel()) {
     // 只有点长按菜单「调整位置」才赋值；仓库 moveMusic 早已实现，此前无 UI 入口。
     var positionTarget by remember { mutableStateOf<MusicInfo?>(null) }
     var positionText by remember { mutableStateOf("") }
+    // 多选批量调整位置：对齐上游 MusicPositionModal.tsx:16-24 的 change_position_music_multi_title
+    // 与 listAction.ts:43-51 的 handleUpdateMusicPosition。null = 单曲模式；非空 = 选中 id 快照。
+    var positionBatch by remember { mutableStateOf<Set<String>?>(null) }
 
     // 歌曲内搜索
     val searchState = remember { androidx.compose.foundation.text.input.TextFieldState() }
@@ -543,6 +546,20 @@ fun MyListsScreen(viewModel: MyListsViewModel = viewModel()) {
                         onClick = { if (selected.isNotEmpty()) { targetModeAdd = false; moveTargets = true } },
                     )
                     Spacer(Modifier.size(8.dp))
+                    // 多选批量调整位置：对齐上游 MusicPositionModal 的 Title（selectedList 非空时
+                    // 显示「将已选的 {num} 首歌曲的位置调整到」）与 handleUpdateMusicPosition。
+                    // 复制选中 id 快照，避免弹窗期间选中集合变化造成错位；沿用单曲的 GlassDialog 与输入校验。
+                    TextActionButton(
+                        text = "调整位置",
+                        onClick = {
+                            if (selected.isNotEmpty()) {
+                                positionBatch = selected
+                                positionTarget = shownMusics.firstOrNull { it.id in selected }
+                                positionText = ""
+                            }
+                        },
+                    )
+                    Spacer(Modifier.size(8.dp))
                     TextActionButton(
                         text = "移除",
                         onClick = {
@@ -769,15 +786,28 @@ fun MyListsScreen(viewModel: MyListsViewModel = viewModel()) {
     }
 
     // 调整位置输入框（对齐原版 MusicPositionModal）：输入 1 起的序号，校验后写入。
+    // 单曲模式标题为「调整位置」；多选批量模式对齐上游 change_position_music_multi_title
+    // 「将已选的 {num} 首歌曲的位置调整到」，选中歌曲按原相对顺序整体插入到目标序号。
     positionTarget?.let { target ->
+        val batch = positionBatch
         val num = positionText.toIntOrNull()
         val inRange = num != null && num in 1..musics.size
-        GlassDialog(onDismissRequest = { positionTarget = null; positionText = ""; actionTarget = null }) {
+        fun closePositionDialog() {
+            positionTarget = null
+            positionBatch = null
+            positionText = ""
+            actionTarget = null
+        }
+        GlassDialog(onDismissRequest = { closePositionDialog() }) {
             Column(Modifier.padding(horizontal = 4.dp)) {
-                Text("调整位置", fontSize = MiuixTheme.textStyles.title1.fontSize)
+                Text(
+                    if (batch != null) "将已选的 ${batch.size} 首歌曲的位置调整到" else "调整位置",
+                    fontSize = MiuixTheme.textStyles.title1.fontSize,
+                )
                 Spacer(Modifier.size(8.dp))
                 Text(
-                    "「${target.name}」当前第 ${musics.indexOfFirst { it.id == target.id } + 1} 首，共 ${musics.size} 首",
+                    if (batch != null) "所选 ${batch.size} 首歌曲将按原顺序整体插入，共 ${musics.size} 首"
+                    else "「${target.name}」当前第 ${musics.indexOfFirst { it.id == target.id } + 1} 首，共 ${musics.size} 首",
                     fontSize = MiuixTheme.textStyles.footnote1.fontSize,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     maxLines = 2,
@@ -804,7 +834,7 @@ fun MyListsScreen(viewModel: MyListsViewModel = viewModel()) {
                 }
                 Spacer(Modifier.size(16.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    Button(onClick = { positionTarget = null; positionText = ""; actionTarget = null }) { Text("取消") }
+                    Button(onClick = { closePositionDialog() }) { Text("取消") }
                     Spacer(Modifier.size(8.dp))
                     Button(
                         enabled = inRange,
@@ -812,13 +842,19 @@ fun MyListsScreen(viewModel: MyListsViewModel = viewModel()) {
                             val listId = openList
                             val targetNum = num
                             if (listId != null && targetNum != null && targetNum in 1..musics.size) {
-                                viewModel.moveMusic(listId, target.id, targetNum - 1) { refreshed ->
-                                    musics = refreshed
-                                    toast = "已将「${target.name}」移到第 $targetNum 首"
+                                if (batch != null) {
+                                    viewModel.moveMusics(listId, batch, targetNum - 1) { refreshed ->
+                                        musics = refreshed
+                                        exitSelect()
+                                        toast = "已将 ${batch.size} 首歌曲移到第 $targetNum 首"
+                                    }
+                                } else {
+                                    viewModel.moveMusic(listId, target.id, targetNum - 1) { refreshed ->
+                                        musics = refreshed
+                                        toast = "已将「${target.name}」移到第 $targetNum 首"
+                                    }
                                 }
-                                positionTarget = null
-                                positionText = ""
-                                actionTarget = null
+                                closePositionDialog()
                             }
                         },
                     ) { Text("确定") }
@@ -1120,6 +1156,14 @@ class MyListsViewModel : ViewModel() {
     fun moveMusic(listId: String, musicId: String, position: Int, onDone: (List<MusicInfo>) -> Unit) {
         viewModelScope.launch {
             val ok = runCatching { LxApp.app.myListsRepository.moveMusic(listId, musicId, position) }.isSuccess
+            if (ok) runCatching { LxApp.app.myListsRepository.getMusics(listId) }.onSuccess(onDone)
+        }
+    }
+
+    /** 多选批量调整位置（对齐上游 handleUpdateMusicPosition → updateListMusicPosition） */
+    fun moveMusics(listId: String, ids: Set<String>, position: Int, onDone: (List<MusicInfo>) -> Unit) {
+        viewModelScope.launch {
+            val ok = runCatching { LxApp.app.myListsRepository.moveMusics(listId, ids, position) }.isSuccess
             if (ok) runCatching { LxApp.app.myListsRepository.getMusics(listId) }.onSuccess(onDone)
         }
     }

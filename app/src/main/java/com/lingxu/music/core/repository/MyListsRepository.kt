@@ -249,6 +249,21 @@ class MyListsRepository(private val db: AppDatabase) {
         saveMusicsLocked(listId, current)
     }
 
+    /**
+     * 多选批量调整位置（对应原版 src/screens/Home/Views/Mylist/MusicList/listAction.ts:43-51
+     * handleUpdateMusicPosition 的 updateListMusicPosition(listId, position, ids)）。
+     * 按列表原有相对顺序抽出所选歌曲，一次性插入到目标位置并只落盘一次，避免逐首移动打乱顺序或反复写盘。
+     */
+    suspend fun moveMusics(listId: String, ids: Set<String>, position: Int) = mutex.withLock {
+        ensureLoaded()
+        val current = getMusics(listId)
+        val picked = current.filter { it.id in ids }
+        if (picked.isEmpty()) return@withLock
+        val remaining = current.filterNot { it.id in ids }.toMutableList()
+        remaining.addAll(position.coerceIn(0, remaining.size), picked)
+        saveMusicsLocked(listId, remaining)
+    }
+
     private suspend fun persist(list: List<Playlist>) {
         _lists.value = list
         // 批量覆盖一次落盘：原先逐条 upsertPlaylist 每次都全量重写 playlist.json，
