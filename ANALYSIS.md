@@ -1,3 +1,18 @@
+## 第二百零八轮执行状态（补齐「添加到已收录歌单」置灰与重复提示）
+
+> 目标：对比上游 `lyswhut/lx-music-mobile` v1.9.4 与移植版功能差异，在「小步、低风险、可回滚」约束下补齐「添加到我的列表」二级面板对已收录歌单的置灰与重复提示，保持核心逻辑/UI 结构/持久化不变。
+
+### 功能差异定位
+前 207 轮已完成 UI/动效/i18n 主线对齐，功能层剩余均为已记录的高风险差异。本轮通过上游真实引用 key（395 个）+ 三语一致性 + 历史 207 轮报告全文 key/文案双零命中过滤，定位到一处真实、低风险的列表交互反馈缺失：上游 `src/components/MusicAddModal/ListItem.tsx:16-24` 用 `useMusicExistsList(listInfo, musicInfo)` 判定目标列表是否已含当前歌曲，`isExists` 时按钮 `opacity: 0.4` 置灰、点击 `toast(global.i18n.t('list_add_tip_exists'))` 并 `return`；`src/lang/zh-cn.json` `list_add_tip_exists`「列表已经存在这首歌啦，不要再点我啦~😡」（zh-tw「清單已經存在這首歌啦，不要再點我啦~😡」/ en-us「This song already exists in the list, don't click me again~😡」三语一致）。移植版 `ui/components/SongActionMenu.kt:447-468` 虽在 `core/repository/MyListsRepository.kt:221-228` `addMusics` 内按 `existingIds` 去重，但 UI 无判重弱化与提示，点击已收录歌单仍走 `finishAsync("已添加到「${list.name}」")` 形成空反馈。历史报告对 `list_add_tip_exists`/「列表已经存在这首歌」均 0 命中，确认从未评估。主动排除：`setting__other_lyric_raw_label`/`setting__other_other_source_label`（移植版「歌词 N 条 · 播放链接 N 条」等价展示、结构不同）、`setting_other_dislike_list_show_btn`（ArrowPreference 结构不同）、`setting_basic_font_size_preview`（已有预览）、`player__loading`/`player__getting_url`/`player__refresh_url`（需改播放内核状态机与播放页 UI 结构）、`timeout_exit_tip_max`（内联 supportingText 更贴合）、`setting_other_log_tip_null` 等（移植版信息更完整或结构不同）；动效范式复核无真实缺口。
+
+### 改动
+改 1 个源码文件（+28/−7）：`SongActionMenu.kt` 二级面板歌单行按 `music.id in list.musics` 判重，已收录时 `summary="已包含"`、`dimmed=true`，点击走既有 `showTip("列表已经存在这首歌")` 两阶段关闭提示且不调用 `addMusics`；`MenuRow` 新增默认参数 `dimmed: Boolean = false`（对既有 15 处调用零影响），`contentColor` 三分支 `when` 中 `dimmed` → `onSurface.copy(alpha = 0.4f)`（对齐上游 `opacity: isExists ? 0.4 : 1`），保留 `animateColorAsState` + `tween(if (reduceMotion) 0 else MotionFastMs)` 与 `enabled=false` 的禁用语义/Disabled 读屏不变。纯 UI 反馈与颜色/透明度弱化：主题 token/字号/颜色/间距/圆角/阴影/字体/按钮反馈/动效参数/`LocalReduceMotion`/深色模式/响应式/组件结构/布局/ViewModel/播放状态机/路由/状态管理/持久化/规则存储与匹配/音源协议/QuickJS/`assets/` 全不变；零新增依赖、未升级、未改锁文件。
+
+### 验证
+会话开始 HEAD `3757c86` 与远端一致、工作区干净；`python3 scripts/selfcheck.py` 退出码 0（改前/后），`git diff --check`/`git diff --staged --check` 退出码 0，暂存区凭证扫描 0 命中。本地 `ANDROID_HOME=/opt/android-sdk ./gradlew assembleRelease --offline --no-daemon` 基线 `BUILD SUCCESSFUL in 1m 1s`、最终（`:app:compileReleaseKotlin` 实跑）`BUILD SUCCESSFUL in 1m 10s`（0 error），主工作克隆增量 `BUILD SUCCESSFUL in 11s`。源码 commit `7857339e9c75dfd298f65df08a527d0a06675be7`（`feat(list)`）已推送 master（`3757c86..7857339` 快进，第 1 次成功），本地/`git ls-remote`/GitHub API 三方 SHA 一致；凭证仅由 `gh auth` 托管，`git config` 无 `http.extraheader`、remote URL 为纯 HTTPS、无明文残留。云端「Build APK」Run `51228804030`（head `7857339`）`completed`/`success`（job build 全 12 步 success，artifact `lingxu-music-apk` 16,314,205 B），未引入回归。待确认：真机窄屏/150% 字体档下「已包含」对齐与浅/深/Monet 主题 0.4 alpha 对比度、TalkBack 播报与减弱动效静帧（沙箱无 GUI）；回退 `git revert 7857339`。假设：① 上游 `useMusicExistsList` 与移植版 `music.id in list.musics` 判重等价；② 仅取官方核心措辞、不引入 emoji；③ `dimmed` 保持可点击对齐上游按钮 toast 语义；④ `AGENTS.md`「本地无 Java」与本地离线构建成功差异未改。完整交付报告见本地 `reports/round208/`（未入库）。
+
+---
+
 ## 第二百零七轮执行状态（补齐「不喜欢列表」规则数量展示）
 
 > 目标：对比上游 `lyswhut/lx-music-mobile` v1.9.4 与移植版功能差异，在「小步、低风险、可回滚」约束下补齐设置页「不喜欢列表」的规则数量展示，保持核心逻辑/UI 结构/持久化不变。
