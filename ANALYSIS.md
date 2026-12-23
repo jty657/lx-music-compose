@@ -1,3 +1,21 @@
+## 第二百零六轮执行状态（补齐「不喜欢的歌曲」规则 # 转义别名支持）
+
+> 目标：对比上游 `lyswhut/lx-music-mobile` v1.9.4 与移植版功能差异，在「小步、低风险、可回滚」约束下补齐「不喜欢的歌曲」规则的 `#` 转义别名支持，并配套设置页提示，保持核心逻辑/UI 结构/持久化不变。
+
+### 功能差异定位
+前 205 轮已完成 UI/动效/i18n 主线对齐，功能层剩余均为已记录的高风险差异。本轮通过上游源码对照与历史报告全文零命中过滤，定位到一处真实、低风险的功能缺失：上游 `src/config/constant.ts:5-8` `SPLIT_CHAR.DISLIKE_NAME='@'` / `DISLIKE_NAME_ALIAS='#'`，`src/utils/dislikeManage.ts:20-45` 与 `src/store/dislikeList/action.ts:12-20` 在解析/匹配规则时把歌曲名/歌手中的 `@` 归一化为 `#`，使 `#` 成为字面 `@` 的转义别名，并由 `src/lang/zh-cn.json` `setting_dislike_list_tips` 第 1 条经 `DislikeEditModal.tsx:92` 真实展示。移植版 `core/repository/DislikeRepository.kt:125-138` `matches()` 缺少该归一化，名称含 `@` 的歌曲（如「A@B」）即便按官方写法「A#B」也无法命中自动跳过；设置页 `ui/screens/setting/SettingScreen.kt:1356` 规则提示亦缺说明。历史报告对 `DISLIKE_NAME_ALIAS`/`# 转义`/`替换成「#」`/`setting_dislike_list_tips` 均 0 命中，确认从未评估。主动排除：`setting_dislike_list_input_tip`（「艺术家」与全站「歌手」术语分叉）、`collect_success`（移植版信息更全）、`setting_other_log_btn_show`（UI 结构不同）、`version_label_*`（无独立标签行）、动效范式扫描无真实缺口（两处 `AnimatedVisibility` 无 exit 均为 `visible=true` 一次性入场；歌词 `animateScrollToItem` 为刻意弹簧缓动）。
+
+### 改动
+改 2 个源码文件（+14/−5）：`DislikeRepository.matches` 将 `name`/`singer` 补 `replace('@','#').lowercase().trim()`，规则侧 `#` 天然代表字面 `@`，等价上游 `hasDislike`；`SettingScreen` 批量编辑弹窗规则提示补「名称含 @ 时用 # 代替」。纯匹配逻辑与展示文案：规则存储格式（`dislike_list.json`）、`add/remove/replaceAll/isDisliked` 公共 API、主题 token/字号/颜色/间距/圆角/阴影/字体/按钮反馈/动效参数/`LocalReduceMotion`/深色模式/响应式/组件结构/布局/ViewModel/播放状态机/路由/状态管理/持久化/音源协议/QuickJS/`assets/` 全不变；零新增依赖、未升级、未改锁文件。
+
+### 验证
+会话开始 HEAD `9d933d6` 与远端一致、工作区干净；`python3 scripts/selfcheck.py` 退出码 0（首轮因注释内半角 `1)` 触发括号不平衡告警，修正为 `1.` 后复跑通过），`git diff --check`/`git diff --staged --check` 退出码 0，凭证扫描 0 命中；上游 JS 语义与移植版 Kotlin 语义 9 组样例（含中文、大小写、含 `@` 歌名/歌手、未转义反例）等价对照全部一致。本地 `ANDROID_HOME=/opt/android-sdk ./gradlew assembleRelease --offline --no-daemon` 基线 `BUILD SUCCESSFUL in 40s`、最终 `BUILD SUCCESSFUL in 32s`，`:app:compileReleaseKotlin --offline --rerun` 实跑 `BUILD SUCCESSFUL in 32s`（0 error，仅既有 deprecation 警告），APK 19,748,135 B，无 `local.properties` 残留。源码 commit `580ecbf993c5795ba561cdfccb0e5e37407e3edc`（`feat(dislike)`）已推送 master（`9d933d6..580ecbf` 快进，第 1 次成功），本地/`git ls-remote`/GitHub API 三方 SHA 一致；凭证仅一次性 basic-auth header 传递，无明文残留。云端「Build APK」Run `51205202385`（head `580ecbf`）`completed`/`success`（job build 全 12 步 success，artifact `lingxu-music-apk` 16,313,417 B），未引入回归。待确认：真机含 `@` 歌曲的自动跳过行为与设置页提示换行/大字号显示（沙箱无 GUI）；回退 `git revert 580ecbf`。完整交付报告见本地 `reports/round206/`（未入库）。
+
+### 假设与待确认
+① 上游三语一致的 `#` 转义机制为规范语义，按「忠实移植」原则补齐；② `matches` 的 `indexOf('@')` 分支与上游 `musicNames`/`singerNames`/`names` 三 Set 匹配在 `@`→`#` 归一化后等价（9 组样例验证）；③ 保持全站「歌手」术语，不强行把该弹窗 placeholder 改为上游「艺术家」，避免同屏术语分叉；④ 高风险大功能差异继续跳过；⑤ `AGENTS.md`「本地无 Java」与本地离线构建成功的差异按默认策略未改。
+
+---
+
 ## 第二百零四轮执行状态（更新检查结果标题对齐上游官方 i18n）
 
 > 目标：延续 i18n 逐字对齐低风险主线，在「小步、低风险、可回滚」约束下把设置页检查更新结果标题对齐上游官方 i18n，同时保持移植版弹窗标题无 emoji 的一致视觉语言。
