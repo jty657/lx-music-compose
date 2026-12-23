@@ -1679,16 +1679,25 @@ fun SettingScreen(
                 }
                 Spacer(Modifier.size(16.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextActionButton(
-                        text = "清空",
-                        color = MiuixTheme.colorScheme.error,
-                        onClick = {
-                            com.lingxu.music.core.system.AppLog.clear()
-                            runtimeLogText = com.lingxu.music.core.system.AppLog.snapshot()
-                            toast = "已清空运行日志"
-                        },
-                    )
-                    Spacer(Modifier.size(8.dp))
+                    // 对齐上游 src/screens/Home/Views/Setting/settings/Other/Log.tsx:65 的
+                    // showConfirm={!!logText} 与 src/components/common/ConfirmAlert.tsx:118-122：
+                    // 日志为空时不展示「清空」 destructive 按钮，避免空态下点击产生无意义反馈；
+                    // 仅有日志时保留既有清空入口与 error 色语义，按钮区仍右对齐、无布局抖动。
+                    if (runtimeLogText.isNotBlank()) {
+                        TextActionButton(
+                            text = "清空",
+                            color = MiuixTheme.colorScheme.error,
+                            onClick = {
+                                com.lingxu.music.core.system.AppLog.clear()
+                                runtimeLogText = com.lingxu.music.core.system.AppLog.snapshot()
+                                // 对齐上游 src/lang/zh-cn.json setting_other_log_tip_clean_success
+                                //「日志清理完成」（zh-tw「日誌清理完成」/ en-us「Log cleanup complete」
+                                // 三语一致），由 Log.tsx:39 清空成功后 toast 真实引用。
+                                toast = "日志清理完成"
+                            },
+                        )
+                        Spacer(Modifier.size(8.dp))
+                    }
                     Button(onClick = { showRuntimeLog = false }) { Text("完成") }
                 }
             }
