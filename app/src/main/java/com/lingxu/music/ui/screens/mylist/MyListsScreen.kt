@@ -146,6 +146,10 @@ fun MyListsScreen(viewModel: MyListsViewModel = viewModel()) {
     var showSort by remember { mutableStateOf(false) }
     // 在线列表同步（进度弹窗）
     var showSync by remember { mutableStateOf(false) }
+    // 在线列表「同步到最新」的二次确认：对齐原版 src/screens/Home/Views/Mylist/MyList/listAction.ts:81-93
+    // 的 handleSync（confirmDialog 后才 syncSourceList + 成功/失败 toast）。同步会用远端歌曲整体覆盖
+    // 本地列表，属于破坏性操作，写入前必须先确认。null = 无待确认列表。
+    var pendingSync by remember { mutableStateOf<Playlist?>(null) }
     // 列表内歌曲加载的代次（丢弃过期回调）
     var listLoadToken by remember { mutableStateOf(0) }
     var syncCount by remember { mutableStateOf(0) }
@@ -690,18 +694,13 @@ fun MyListsScreen(viewModel: MyListsViewModel = viewModel()) {
                             .fillMaxWidth()
                             .dialogOptionClickable {
                                 val target = currentList
+                                // 两阶段关闭：先关「列表操作」菜单，等 GlassDialog 退出动画走完再弹确认框，
+                                // 避免两层遮罩叠加与闪烁（与 pendingRemoveIds 同构，150ms > 120ms 退出动画）。
                                 showSort = false
-                                showSync = true
-                                viewModel.syncList(
-                                    target,
-                                    onProgress = { syncCount = it },
-                                    onDone = {
-                                        showSync = false
-                                        syncCount = 0
-                                        toast = it
-                                        viewModel.loadMusics(target.id) { musics = it }
-                                    },
-                                )
+                                scope.launch {
+                                    kotlinx.coroutines.delay(150)
+                                    pendingSync = target
+                                }
                             }
                             // 纯文字选项热区补到约 48dp（可达性下限），字号与视觉不变
                             .padding(vertical = 14.dp),
@@ -954,6 +953,44 @@ fun MyListsScreen(viewModel: MyListsViewModel = viewModel()) {
             }
         }
     }
+
+    // 在线列表「同步到最新」二次确认弹窗：对齐上游 handleSync 的 confirmDialog，
+    // 正文逐字对齐 zh-cn.json list_sync_confirm_tip「这将会把「{name}」内的歌曲替换成在线列表的歌曲，
+    // 你确认要更新吗？」（zh-tw / en-us 三语一致），确认按钮 list_remove_tip_button「是的，没错」，
+    // 取消沿用移植版全站统一「取消」（上游 dialog_cancel 为「我不」，语义等价）。
+    // 复用 GlassDialog：淡入/缩放进出、MotionFastMs、LocalReduceMotion 静帧降级、深浅主题与
+    // 48dp 按钮热区全部沿用；确认后才执行原 viewModel.syncList 与进度弹窗，零行为变化。
+    pendingSync?.let { target ->
+        GlassDialog(onDismissRequest = { pendingSync = null }) {
+            Column(Modifier.padding(horizontal = 4.dp)) {
+                Text("同步到最新", fontSize = MiuixTheme.textStyles.title1.fontSize)
+                Spacer(Modifier.size(12.dp))
+                Text(
+                    "这将会把「${target.name}」内的歌曲替换成在线列表的歌曲，你确认要更新吗？",
+                    fontSize = MiuixTheme.textStyles.body1.fontSize,
+                )
+                Spacer(Modifier.size(16.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    Button(onClick = { pendingSync = null }) { Text("取消") }
+                    Spacer(Modifier.size(8.dp))
+                    Button(onClick = {
+                        pendingSync = null
+                        showSync = true
+                        viewModel.syncList(
+                            target,
+                            onProgress = { syncCount = it },
+                            onDone = {
+                                showSync = false
+                                syncCount = 0
+                                toast = it
+                                viewModel.loadMusics(target.id) { musics = it }
+                            },
+                        )
+                    }) { Text("是的，没错") }
+                }
+            }
+        }
+    }
 }
 
 /** 列表清单（未进入某个列表时） */
@@ -1129,11 +1166,14 @@ class MyListsViewModel : ViewModel() {
                     onProgress = { onProgress(it) },
                 )
                 LxApp.app.myListsRepository.overwriteOnlineMusics(list.id, collected)
-                onDone("同步完成（${collected.size} 首）")
+                // 成功 toast 对齐上游 zh-cn.json list_update_success「「{name}」更新成功」
+                onDone("「${list.name}」更新成功")
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
-                onDone("同步失败：${e.message}")
+                // 失败 toast 对齐上游 list_update_error「「{name}」更新失败」；具体原因写入运行日志便于排查
+                com.lingxu.music.core.system.AppLog.append("error", "更新在线列表「${list.name}」失败：${e.message}")
+                onDone("「${list.name}」更新失败")
             }
         }
     }
