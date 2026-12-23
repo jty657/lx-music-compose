@@ -135,6 +135,10 @@ fun MyListsScreen(viewModel: MyListsViewModel = viewModel()) {
     var rangeAnchor by remember { mutableStateOf<Int?>(null) }
     // 批量移动到其它列表
     var moveTargets by remember { mutableStateOf(false) }
+    // 多选批量移除的二次确认：对齐原版 src/screens/Home/Views/Mylist/MusicList/listAction.ts:28-39
+    // 的 handleRemove（selectedList 非空时先 confirmDialog，确认后才 removeListMusics + onCancelSelect）。
+    // 批量移除不可撤销，保存选中 id 快照，避免误触直接清空所选歌曲。
+    var pendingRemoveIds by remember { mutableStateOf<Set<String>?>(null) }
     // 目标列表对话框的模式：false=移动（加后从源移除），true=复制添加（只加不移除）。
     // 原版多选底栏同时提供「移动」与「添加」，移植版此前只有移动；复用同一对话框，仅切换落库行为。
     var targetModeAdd by remember { mutableStateOf(false) }
@@ -538,11 +542,9 @@ fun MyListsScreen(viewModel: MyListsViewModel = viewModel()) {
                     TextActionButton(
                         text = "移除",
                         onClick = {
-                            scope.launch {
-                                viewModel.removeMusics(listId, selected.toList())
-                                musics = musics.filterNot { it.id in selected }
-                                exitSelect()
-                            }
+                            // 对齐上游 handleRemove：多选移除先二次确认，确认后才落库并退出多选；
+                            // 取消或点外部时保持多选态与选中集合，方便继续操作。
+                            if (selected.isNotEmpty()) pendingRemoveIds = selected
                         },
                     )
                 }
@@ -918,6 +920,36 @@ fun MyListsScreen(viewModel: MyListsViewModel = viewModel()) {
                                 .padding(vertical = 14.dp),
                         )
                     }
+                }
+            }
+        }
+    }
+
+    // 多选批量移除确认弹窗：对齐上游 listAction.ts:31 的 confirmDialog，
+    // 消息 list_remove_music_multi_tip「你真的想要移除所选的 {num} 首歌曲吗？」
+    // / zh-tw「你真的想要移除所選的 {num} 首歌曲嗎？」/ en-us「Do you really want to remove
+    // the selected {num} songs?」三语一致；确认按钮 list_remove_tip_button「是的，没错」。
+    // 取消沿用移植版全站统一「取消」（上游 dialog_cancel 为「我不」，语义等价）。
+    pendingRemoveIds?.let { ids ->
+        GlassDialog(onDismissRequest = { pendingRemoveIds = null }) {
+            Column(Modifier.padding(horizontal = 4.dp)) {
+                Text("移除歌曲", fontSize = MiuixTheme.textStyles.title1.fontSize)
+                Spacer(Modifier.size(12.dp))
+                Text("你真的想要移除所选的 ${ids.size} 首歌曲吗？", fontSize = MiuixTheme.textStyles.body1.fontSize)
+                Spacer(Modifier.size(16.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    Button(onClick = { pendingRemoveIds = null }) { Text("取消") }
+                    Spacer(Modifier.size(8.dp))
+                    Button(onClick = {
+                        openList?.let { currentListId ->
+                            scope.launch {
+                                viewModel.removeMusics(currentListId, ids.toList())
+                                musics = musics.filterNot { it.id in ids }
+                                exitSelect()
+                                pendingRemoveIds = null
+                            }
+                        }
+                    }) { Text("是的，没错") }
                 }
             }
         }
