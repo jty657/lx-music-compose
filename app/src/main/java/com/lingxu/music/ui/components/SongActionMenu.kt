@@ -445,10 +445,25 @@ fun SongActionMenu(
                     )
                 }
                 lists.forEach { list ->
-                    MenuRow(MiuixIcons.Playlist, list.name, summary = "${list.musics.size} 首") {
-                        finishAsync("已添加到「${list.name}」") {
-                            val location = app.settings.addMusicLocation.first()
-                            app.myListsRepository.addMusics(list.id, listOf(music), location)
+                    // 对齐上游 components/MusicAddModal/ListItem.tsx:16-24 与
+                    // src/lang/zh-cn.json list_add_tip_exists「列表已经存在这首歌啦，不要再点我啦~😡」：
+                    // 已包含当前歌曲的目标列表按 opacity 0.4 置灰，点击只提示而不重复落盘，
+                    // 避免「已添加到「X」」的空反馈。判重口径与 MyListsRepository.addMusics
+                    // 的 id 去重一致，不改仓库/播放/路由/状态管理。
+                    val exists = music.id in list.musics
+                    MenuRow(
+                        MiuixIcons.Playlist,
+                        list.name,
+                        summary = if (exists) "已包含" else "${list.musics.size} 首",
+                        dimmed = exists,
+                    ) {
+                        if (exists) {
+                            showTip("列表已经存在这首歌")
+                        } else {
+                            finishAsync("已添加到「${list.name}」") {
+                                val location = app.settings.addMusicLocation.first()
+                                app.myListsRepository.addMusics(list.id, listOf(music), location)
+                            }
                         }
                     }
                 }
@@ -588,15 +603,21 @@ private fun MenuRow(
     text: String,
     summary: String? = null,
     enabled: Boolean = true,
+    // 可点击的弱化态：对齐上游 MusicAddModal/ListItem 的 opacity: isExists ? 0.4 : 1，
+    // 与 enabled=false（不可点击、Disabled 语义）区分；默认 false 对既有调用零影响。
+    dimmed: Boolean = false,
     onClick: () -> Unit,
 ) {
-    // 可用/禁用态颜色平滑过渡：清除链接缓存后按钮从可用变灰时不再硬切。
+    // 可用/禁用/弱化态颜色平滑过渡：清除链接缓存后按钮从可用变灰时不再硬切。
     // 同时统一 summary 也走 contentColor——此前 summary 恒用 onSurfaceVariantSummary（不置灰），
     // 禁用态下正文已淡、副标题却仍亮，视觉层级倒挂。
     val reduceMotion = LocalReduceMotion.current
     val contentColor by animateColorAsState(
-        targetValue = if (enabled) MiuixTheme.colorScheme.onSurface
-        else MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.5f),
+        targetValue = when {
+            !enabled -> MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.5f)
+            dimmed -> MiuixTheme.colorScheme.onSurface.copy(alpha = 0.4f)
+            else -> MiuixTheme.colorScheme.onSurface
+        },
         animationSpec = tween(if (reduceMotion) 0 else MotionFastMs),
         label = "menuRowContent",
     )
