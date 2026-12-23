@@ -177,6 +177,11 @@ fun SettingScreen(
     }
     LaunchedEffect(showMetaCache) { if (showMetaCache) refreshMetaCounts() }
 
+    // 不喜欢规则条数（对齐原版 DislikeList.tsx:33 的 useRuleNum 展示）：
+    // 直接订阅既有 DislikeRepository.rules StateFlow，批量编辑保存后即时刷新，
+    // 无需额外 IO 或新状态源；与上游三个 Set 之和（有效规则去重数）等价。
+    val dislikeRules by viewModel.dislikeRules.collectAsState()
+
     // initial 与落盘默认（SettingsRepository）保持一致，避免首帧闪出错误状态再跳变。
     val showLyricTranslation by viewModel.showLyricTranslation.collectAsState(initial = false)
     val showLyricRoma by viewModel.showLyricRoma.collectAsState(initial = false)
@@ -1064,6 +1069,17 @@ fun SettingScreen(
 
         // ============ 其他 ============
         SectionTitle("其他")
+        // 对齐上游 src/screens/Home/Views/Setting/settings/Other/DislikeList.tsx:32-34
+        // 与 src/lang/zh-cn.json setting__other_dislike_list_label「规则数量：{num}」
+        //（zh-tw「規則數量：{num}」/ en-us「Number of rules: {num}」三语一致）：
+        // 原版在「不喜欢的歌曲」规则分区内单独一行显示当前有效规则条数，移植版此前缺失。
+        // 纯展示：订阅既有 DislikeRepository.rules StateFlow，不改规则存储/匹配/编辑弹窗与动效。
+        Text(
+            "规则数量：${dislikeRules.size}",
+            fontSize = MiuixTheme.textStyles.body2.fontSize,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            modifier = Modifier.padding(start = 16.dp, bottom = 2.dp),
+        )
         ArrowPreference(
             title = "不喜欢列表",
             summary = "命中的歌曲在切歌时自动跳过（格式：歌曲名@歌手，也可只写歌曲名或 @歌手）",
