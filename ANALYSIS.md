@@ -1,3 +1,18 @@
+## 第二百零七轮执行状态（补齐「不喜欢列表」规则数量展示）
+
+> 目标：对比上游 `lyswhut/lx-music-mobile` v1.9.4 与移植版功能差异，在「小步、低风险、可回滚」约束下补齐设置页「不喜欢列表」的规则数量展示，保持核心逻辑/UI 结构/持久化不变。
+
+### 功能差异定位
+前 206 轮已完成 UI/动效/i18n 主线对齐，功能层剩余均为已记录的高风险差异。本轮通过上游真实引用 key（394 个）+ 三语一致性 + 历史 206 轮报告全文 key/文案双零命中过滤，定位到一处真实、低风险的功能缺失：上游 `src/screens/Home/Views/Setting/settings/Other/DislikeList.tsx:32-34` 在「「不喜欢的歌曲」规则」分区单独一行显示 `t('setting__other_dislike_list_label', { num: ruleNum })`「规则数量：{num}」（zh-tw「規則數量：{num}」/ en-us「Number of rules: {num}」三语一致），`ruleNum` 来自 `src/store/dislikeList/hook.ts:6-17` 的 `useRuleNum()`（三个规范化 Set 之和，监听 `dislike_changed` 实时刷新）。移植版 `ui/screens/setting/SettingScreen.kt:1066-1071`「不喜欢列表」项缺少该展示。历史报告对 `setting__other_dislike_list_label`/「规则数量」/「Number of rules」均 0 命中，确认从未评估。主动排除：`date_format_*`（仅空格）、`setting_backup_part_*_setting`（全站统一「配置」）、`list_loading`/`user_api_btn_import_online_input_loading`（仅省略号形态）、`user_api_add_failed_tip`/`list_edit_action_tip_add_failed`（移植版信息更完整）、`timeout_exit_tip_cancel`（播放页无独立 Toast 组件）、`confirm_button_text`/`list_name_default`（语义陷阱/UI 结构不同）；动效范式复核无真实缺口。
+
+### 改动
+改 1 个源码文件（+16/−0）：`SettingScreen.kt` 订阅既有 `viewModel.dislikeRules` StateFlow（`DislikeRepository.rules` 已去重、过滤空行与单独 `@`，与上游三 Set 之和等价），在「不喜欢列表」前新增一行 `Text("规则数量：${dislikeRules.size}")`（`MiuixTheme.textStyles.body2.fontSize`、`onSurfaceVariantSummary`、`padding(start = 16.dp, bottom = 2.dp)`），编辑保存后即时刷新。纯展示：主题 token/字号/颜色/间距/圆角/阴影/字体/按钮反馈/动效参数/`LocalReduceMotion`/深色模式/响应式/组件结构/布局/ViewModel/播放状态机/路由/状态管理/规则存储与匹配/音源协议/QuickJS/`assets/` 全不变；零新增依赖、未升级、未改锁文件。
+
+### 验证
+会话开始 HEAD `5c340c1` 与远端一致、工作区干净；`python3 scripts/selfcheck.py` 退出码 0（改前/后），`git diff --check`/`git diff --staged --check` 退出码 0，暂存区凭证扫描 0 命中。本地 `ANDROID_HOME=/opt/android-sdk ./gradlew assembleRelease --offline --no-daemon` 基线 `BUILD SUCCESSFUL in 48s`、最终 `BUILD SUCCESSFUL in 1m 25s`（`compileReleaseKotlin` 实跑，0 error），APK 19,748,135 B，dex `规则数量：` 命中 `classes3.dex` ×1，无 `local.properties` 残留。源码 commit `d7ea26576e3d07a14d15652bf2cb88d104f94da8`（`feat(setting)`）已推送 master（`5c340c1..d7ea265` 快进，第 1 次成功），本地/`git ls-remote`/GitHub API 三方 SHA 一致；凭证仅由 `gh auth setup-git` 托管，无明文残留。云端「Build APK」Run `51216748197`（head `d7ea265`）`completed`/`success`（job build 全 12 步 success，artifact `lingxu-music-apk` 16,313,360 B），未引入回归。待确认：真机「规则数量：N」在窄屏/150% 字体档下的对齐与浅/深/Monet 主题次要色对比度、TalkBack 播报措辞与编辑保存后的即时刷新（沙箱无 GUI）；回退 `git revert d7ea265`。完整交付报告见本地 `reports/round207/`（未入库）。
+
+---
+
 ## 第二百零六轮执行状态（补齐「不喜欢的歌曲」规则 # 转义别名支持）
 
 > 目标：对比上游 `lyswhut/lx-music-mobile` v1.9.4 与移植版功能差异，在「小步、低风险、可回滚」约束下补齐「不喜欢的歌曲」规则的 `#` 转义别名支持，并配套设置页提示，保持核心逻辑/UI 结构/持久化不变。
