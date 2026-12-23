@@ -121,6 +121,10 @@ fun SongActionMenu(
     // 对齐原版 CreateUserList.tsx：新建歌单同名时先二次确认（list_duplicate_tip），
     // 与「我的列表」页新建入口同一语义。null = 无待确认项。
     var pendingCreateName by remember { mutableStateOf<String?>(null) }
+    // 对齐上游 handleDislikeMusic（src/screens/Home/Views/Mylist/MusicList/listAction.ts:131-145、
+    // src/components/OnlineList/listAction.ts:49-63）：加入「不喜欢的歌曲」会写入自动跳过规则，
+    // 且正在播放该曲时立即切歌，属于破坏性操作，写入前必须先二次确认。null/false = 无待确认项。
+    var pendingDislike by remember { mutableStateOf(false) }
     // 两阶段关闭：直接同时弹「菜单」与「提示」两个 Dialog 会让遮罩叠两层、
     // 关一个开一个时闪烁。这里先关菜单，等 GlassDialog 的退出动画走完（约 120ms）
     // 再弹提示；提示关闭即回调 onDismiss。用 150ms 略长于退出动画，保证不重叠。
@@ -185,8 +189,9 @@ fun SongActionMenu(
         ) {
             Text("歌曲操作", fontSize = MiuixTheme.textStyles.title1.fontSize)
             Spacer(Modifier.size(4.dp))
+            // 无歌手时去掉尾随「 - 」，避免副标题出现「歌名 - 」的悬空分隔符
             Text(
-                "${music.name} - ${music.singer}",
+                if (music.singer.isBlank()) music.name else "${music.name} - ${music.singer}",
                 fontSize = MiuixTheme.textStyles.footnote1.fontSize,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 maxLines = 1,
@@ -352,13 +357,12 @@ fun SongActionMenu(
                         if (disliked) "已在不喜欢列表" else "不喜欢这首歌",
                         enabled = !disliked,
                     ) {
-                        val rule = if (music.singer.isBlank()) music.name else "${music.name}@${music.singer}"
-                        finishAsync("已加入不喜欢列表，之后会自动跳过") {
-                            app.dislikeRepository.add(rule)
-                            // 正在播的就是这首时立即跳到下一首（对齐原版 handleDislikeMusic → playNext）
-                            if (app.playerRepository.state.value.current?.id == music.id) {
-                                app.playerRepository.next()
-                            }
+                        // 对齐上游 handleDislikeMusic：先弹二次确认，取消不改动规则与播放状态。
+                        // 与「同名确认」一致先关菜单，等退出动画走完再弹确认框，避免两层遮罩叠加。
+                        menuVisible = false
+                        scope.launch {
+                            kotlinx.coroutines.delay(150)
+                            pendingDislike = true
                         }
                     }
                 }
@@ -560,6 +564,43 @@ fun SongActionMenu(
                         pendingCreateName = null
                         doCreateAndAdd(name)
                     }) { Text("继续创建") }
+                }
+            }
+        }
+    }
+
+    // 「不喜欢这首歌」二次确认弹窗（对齐上游 handleDislikeMusic 的 confirmDialog）：
+    // 正文逐字对齐 zh-cn.json lists_dislike_music_singer_tip「你真的不喜欢「{singer}」的「{name}」吗？」
+    // / lists_dislike_music_tip「你真的不喜欢「{name}」吗？」（zh-tw / en-us 三语一致），
+    // 确认按钮对齐 confirm_button_text「是的」，取消沿用全站统一「取消」
+    //（上游 cancel_button_text_2「不不不，点错了」为调侃口吻，与移植版全站措辞风格不符）。
+    // 复用 GlassDialog：淡入/缩放进出、MotionFastMs、LocalReduceMotion 静帧降级、深浅主题与
+    // 48dp 按钮热区全部沿用；确认后才执行原 dislikeRepository.add + 正在播放时 next()，零行为变化。
+    if (pendingDislike) {
+        GlassDialog(onDismissRequest = { pendingDislike = false; onDismiss() }) {
+            Column(Modifier.padding(horizontal = 4.dp)) {
+                Text("不喜欢这首歌", fontSize = MiuixTheme.textStyles.title1.fontSize)
+                Spacer(Modifier.size(12.dp))
+                Text(
+                    if (music.singer.isBlank()) "你真的不喜欢「${music.name}」吗？"
+                    else "你真的不喜欢「${music.singer}」的「${music.name}」吗？",
+                    fontSize = MiuixTheme.textStyles.body1.fontSize,
+                )
+                Spacer(Modifier.size(16.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    Button(onClick = { pendingDislike = false; onDismiss() }) { Text("取消") }
+                    Spacer(Modifier.size(8.dp))
+                    Button(onClick = {
+                        pendingDislike = false
+                        val rule = if (music.singer.isBlank()) music.name else "${music.name}@${music.singer}"
+                        finishAsync("已加入不喜欢列表，之后会自动跳过") {
+                            app.dislikeRepository.add(rule)
+                            // 正在播的就是这首时立即跳到下一首（对齐原版 handleDislikeMusic → playNext）
+                            if (app.playerRepository.state.value.current?.id == music.id) {
+                                app.playerRepository.next()
+                            }
+                        }
+                    }) { Text("是的") }
                 }
             }
         }
