@@ -786,8 +786,10 @@ fun MyListsScreen(viewModel: MyListsViewModel = viewModel()) {
     }
 
     // 调整位置输入框（对齐原版 MusicPositionModal）：输入 1 起的序号，校验后写入。
-    // 单曲模式标题为「调整位置」；多选批量模式对齐上游 change_position_music_multi_title
-    // 「将已选的 {num} 首歌曲的位置调整到」，选中歌曲按原相对顺序整体插入到目标序号。
+    // 单曲模式标题逐字对齐上游 zh-cn.json change_position_music_title「将「{name}」的位置调整到」，
+    // 输入框 placeholder 对齐 change_position_tip「请输入新的位置」；多选批量模式对齐
+    // change_position_music_multi_title「将已选的 {num} 首歌曲的位置调整到」，
+    // 选中歌曲按原相对顺序整体插入到目标序号。
     positionTarget?.let { target ->
         val batch = positionBatch
         val num = positionText.toIntOrNull()
@@ -801,13 +803,14 @@ fun MyListsScreen(viewModel: MyListsViewModel = viewModel()) {
         GlassDialog(onDismissRequest = { closePositionDialog() }) {
             Column(Modifier.padding(horizontal = 4.dp)) {
                 Text(
-                    if (batch != null) "将已选的 ${batch.size} 首歌曲的位置调整到" else "调整位置",
+                    if (batch != null) "将已选的 ${batch.size} 首歌曲的位置调整到"
+                    else "将「${target.name}」的位置调整到",
                     fontSize = MiuixTheme.textStyles.title1.fontSize,
                 )
                 Spacer(Modifier.size(8.dp))
                 Text(
                     if (batch != null) "所选 ${batch.size} 首歌曲将按原顺序整体插入，共 ${musics.size} 首"
-                    else "「${target.name}」当前第 ${musics.indexOfFirst { it.id == target.id } + 1} 首，共 ${musics.size} 首",
+                    else "当前第 ${musics.indexOfFirst { it.id == target.id } + 1} 首，共 ${musics.size} 首",
                     fontSize = MiuixTheme.textStyles.footnote1.fontSize,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     maxLines = 2,
@@ -817,7 +820,7 @@ fun MyListsScreen(viewModel: MyListsViewModel = viewModel()) {
                 OutlinedTextField(
                     value = positionText,
                     onValueChange = { positionText = it },
-                    placeholder = { Text("目标序号（1 ~ ${musics.size}）") },
+                    placeholder = { Text("请输入新的位置") },
                     singleLine = true,
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
                         keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
@@ -935,19 +938,29 @@ fun MyListsScreen(viewModel: MyListsViewModel = viewModel()) {
                                         if (targetModeAdd) {
                                             // 复制模式：只写入目标列表，源列表歌曲保留
                                             viewModel.addMusics(target.id, moved)
+                                            moveTargets = false
+                                            exitSelect()
+                                            // 对齐原版 MusicMultiAddModal：操作完成后 toast 反馈成功与数量，
+                                            // 原版从「静默关窗」变为明确告知，消除「是否已写入」的不确定感。
+                                            toast = "已添加 $moveCount 首到「$targetName」"
                                         } else {
-                                            viewModel.moveMusics(openList!!, target.id, moved)
-                                            // 仅移动模式从当前列表移除（添加模式源列表不动）
-                                            musics = musics.filterNot { it.id in selected }
-                                        }
-                                        moveTargets = false
-                                        exitSelect()
-                                        // 对齐原版 MusicMultiAddModal：操作完成后 toast 反馈成功与数量，
-                                        // 原版从「静默关窗」变为明确告知，消除「是否已写入」的不确定感。
-                                        toast = if (targetModeAdd) {
-                                            "已添加 $moveCount 首到「$targetName」"
-                                        } else {
-                                            "已移动 $moveCount 首到「$targetName」"
+                                            // 跨列表移动是「写入目标 + 移除来源」两步，此前 ViewModel 用
+                                            // runCatching 吞掉异常，UI 无论成败都报「已移动」并退出多选，
+                                            // 失败时用户既看不到错误也丢失了选中态。对齐上游
+                                            // src/components/MusicAddModal/MusicAddModal.tsx:61-63 与
+                                            // MusicMultiAddModal.tsx:61 的 list_edit_action_tip_move_failed
+                                            // 「移动失败」：仅在两步全部成功时移除源歌曲并提示成功；失败只提示
+                                            // 错误、保留多选，方便用户重试。仓库与持久化逻辑不变。
+                                            viewModel.moveMusics(openList!!, target.id, moved) { ok ->
+                                                moveTargets = false
+                                                if (ok) {
+                                                    musics = musics.filterNot { it.id in selected }
+                                                    exitSelect()
+                                                    toast = "已移动 $moveCount 首到「$targetName」"
+                                                } else {
+                                                    toast = "移动失败"
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -1222,14 +1235,15 @@ class MyListsViewModel : ViewModel() {
         }
     }
 
-    /** 把若干首歌从 fromId 移到 toId */
-    fun moveMusics(fromId: String, toId: String, musics: List<MusicInfo>) {
+    /** 把若干首歌从 fromId 移到 toId，回调返回两步是否全部成功（供 UI 反馈「移动失败」） */
+    fun moveMusics(fromId: String, toId: String, musics: List<MusicInfo>, onDone: (Boolean) -> Unit) {
         viewModelScope.launch {
-            runCatching {
+            val ok = runCatching {
                 val repo = LxApp.app.myListsRepository
                 repo.addMusics(toId, musics)
                 repo.removeMusics(fromId, musics.map { it.id })
-            }
+            }.isSuccess
+            onDone(ok)
         }
     }
 
