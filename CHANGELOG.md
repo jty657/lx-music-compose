@@ -1,4 +1,10 @@
-## 第二百一十六轮：检查更新弹窗加载动效 + 居中标题 + 防溢出 + 按钮常驻（本次）
+## 第二百一十七轮：定时退出反馈与分享标题对齐上游 + 同步弹窗加载动效（本次）
+
+> 对比上游 `lyswhut/lx-music-mobile` v1.9.4（396 个上游真实引用 key，音源导入/使用、搜索、播放、列表、评论、设置全量复核），定位 3 处低风险真实差异并改 3 个源码文件（+50/−10）：① `ui/screens/player/PlayerScreen.kt` 定时退出弹窗取消后对齐 `timeout_exit_tip_cancel`「已取消定时停止播放」（`TimeoutShortcutDialog` 增 `onHint` 回调，复用同页 `hintText` 淡入/位移/礼貌播报/静帧降级轻提示），超 1440 分钟对齐 `timeout_exit_tip_max`「最多只能设置 1440 分钟哦」；② `core/repository/ShareRepository.kt` 系统分享 Chooser 标题对齐 `share_card_title_music`「将「{name}」分享到...」；③ `ui/screens/mylist/MyListsScreen.kt` 同步进度弹窗居中标题 + `heading()`，进度行复用 `LoadingHint` 三点 alpha 呼吸动效（`LocalReduceMotion` 静帧降级、`LiveRegion.Polite` 不变），与第 216 轮更新弹窗统一。主题 token/动效参数/深色模式/响应式/组件结构/播放内核/路由/状态管理/音源协议/`assets/` 全不变，零新增依赖。源码 commit `176e2e4` 已推送 `origin/master`，本地/`git ls-remote`/云端 head_sha 三方一致；`python3 scripts/selfcheck.py` 退出码 0，`git diff --check`/`git diff --staged --check` 退出码 0，暂存区凭证扫描 0 命中；云端「Build APK」Run `51506322019`（head `176e2e4`）全 12 步 `completed/success`，artifact `lingxu-music-apk` 16,329,175 B。假设与待确认：① 定时取消用播放页 `hintText` 替代全局 toast、先关弹窗再提示；② 超上限文案就地回显不关窗；③ 同步弹窗仅统一动效与层级、不改拉取逻辑；④ 沙箱无 GUI，真机三主题/字号/TalkBack/APK 回归待确认；⑤ 回退 `git revert 176e2e4`。完整交付报告见本地 `reports/round217/`（未入库）。
+
+---
+
+## 第二百一十六轮：检查更新弹窗加载动效 + 居中标题 + 防溢出 + 按钮常驻
 
 > 对比上游 `lyswhut/lx-music-mobile` v1.9.4（520 key / 112 个上游真实引用 + 三语一致性 + 历史 215 轮报告全文零命中），定位更新弹窗加载态与视觉层级差异：上游 `src/navigation/components/VersionModal.tsx:44-71,124-130,190-192,219-223` 标题居中、日志用 `ScrollView + flexGrow:0` 承载、checking 状态仍有 `version_btn_close`「关闭」；移植版 `ui/screens/setting/SettingScreen.kt:1291-1322` 检查中仅显示静态「正在连接更新源」、无动效与读屏播报、按钮区隐藏造成高度跳变，标题左对齐且长 changelog 无高度上限。改 2 个源码文件（+36/−5）：`LoadingHint.kt` 新增可选 `verticalPadding: Dp = Dimens.EmptyStateVPadding`（其余 5 处调用零变化）；`SettingScreen.kt` 更新弹窗检查中用 `LoadingHint("检查更新中...", verticalPadding = 16.dp)`、标题居中、正文 `heightIn(max = 260.dp) + verticalScroll` 防溢出、「关闭」按钮常驻且对齐 `version_btn_close`，「前往下载」仅结果态显示。不动路由、状态管理、播放器核心、音源协议与依赖。源码 commit `0fc964f`，云端「Build APK」Run `51497216025` `completed/success`（artifact `lingxu-music-apk` 16,329,110 B），报告见 `reports/round216/`，凭证已清理。
 
