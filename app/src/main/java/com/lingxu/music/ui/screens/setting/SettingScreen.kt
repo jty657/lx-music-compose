@@ -20,6 +20,7 @@ import com.lingxu.music.ui.components.dialogOptionClickable
 import com.lingxu.music.ui.components.FilterChip
 import com.lingxu.music.ui.components.GlassDialog
 import com.lingxu.music.ui.components.GlassTopBar
+import com.lingxu.music.ui.components.LoadingHint
 import com.lingxu.music.ui.components.TextActionButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.runtime.Composable
@@ -41,6 +42,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -1292,10 +1294,34 @@ fun SettingScreen(
         val updateCtx = androidx.compose.ui.platform.LocalContext.current
         GlassDialog(onDismissRequest = { showUpdateDialog = false }) {
             Column(Modifier.padding(horizontal = 4.dp)) {
-                Text(updateTitle, fontSize = MiuixTheme.textStyles.title1.fontSize)
+                // 对齐上游 VersionModal.tsx:221 title.textAlign: 'center'，标题居中更聚焦。
+                Text(
+                    updateTitle,
+                    fontSize = MiuixTheme.textStyles.title1.fontSize,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 Spacer(Modifier.size(12.dp))
-                Text(updateBody)
+                if (updateChecking) {
+                    // 对齐上游 version_tip_checking「检查更新中...」（去 emoji，沿用全站无 emoji 风格）。
+                    // 复用全站统一的 LoadingHint 三点呼吸动效：只动 alpha、LocalReduceMotion 静帧降级、
+                    // LiveRegion.Polite 礼貌播报，替代此前与「无数据」难区分的静态文本「正在连接更新源」。
+                    LoadingHint("检查更新中...", verticalPadding = 16.dp)
+                } else {
+                    // 对齐上游 VersionModal.tsx:44-71 的 ScrollView 承载更新日志：
+                    // 与「运行日志」弹窗同构的 heightIn + verticalScroll，长 changelog 不撑破屏幕。
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 260.dp)
+                            .verticalScroll(rememberScrollState()),
+                    ) {
+                        Text(updateBody)
+                    }
+                }
                 Spacer(Modifier.size(16.dp))
+                // 检查中同样保留「关闭」按钮（对齐上游 VersionModal.tsx:124-130 checking 状态
+                // 仍有 version_btn_close「关闭」），避免按钮区在结果返回时突然出现造成弹窗高度跳变。
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     if (!updateChecking) {
                         // 发现新版本且拿到下载地址时给出直达入口；此前只显示一句「好」，
@@ -1314,8 +1340,9 @@ fun SettingScreen(
                             }) { Text("前往下载") }
                             Spacer(Modifier.size(8.dp))
                         }
-                        Button(onClick = { showUpdateDialog = false }) { Text("好") }
                     }
+                    // 逐字对齐上游 version_btn_close「关闭」。
+                    Button(onClick = { showUpdateDialog = false }) { Text("关闭") }
                 }
             }
         }

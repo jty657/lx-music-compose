@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lingxu.music.ui.theme.Dimens
 import com.lingxu.music.ui.theme.LocalReduceMotion
@@ -46,12 +47,15 @@ private val LoadingDotSize = 6.dp
  *   避免持续逐帧调度，与前庭无障碍和低端机省电约定一致；
  * - 文案与留白对齐 [EmptyHint]（vertical 56dp / body2 / 次要色），两者互为
  *   「加载中 → 空」的前后状态，视觉连贯；
- * - [text] 由调用方传入具体文案，组件不耦合任何页面语义。
+ * - [text] 由调用方传入具体文案，组件不耦合任何页面语义；
+ * - [verticalPadding] 默认沿用整页空态/加载态的 56dp 留白，弹窗等紧凑容器可显式传较小值
+ *   复用同一套三点呼吸动效，避免为单个弹窗复制动画代码。
  */
 @Composable
 fun LoadingHint(
     text: String,
     modifier: Modifier = Modifier,
+    verticalPadding: Dp = Dimens.EmptyStateVPadding,
 ) {
     val reduceMotion = LocalReduceMotion.current
     // 语义由内层 Text 承载即可：此前这里也给整个 Column 设了相同的 contentDescription，
@@ -59,7 +63,7 @@ fun LoadingHint(
     Column(
         modifier
             .fillMaxWidth()
-            .padding(vertical = Dimens.EmptyStateVPadding),
+            .padding(vertical = verticalPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row(
