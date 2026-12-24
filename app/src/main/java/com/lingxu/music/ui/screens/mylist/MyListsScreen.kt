@@ -40,6 +40,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -912,10 +915,30 @@ fun MyListsScreen(viewModel: MyListsViewModel = viewModel()) {
         val targetLists = lists.filter { it.id != openList }
         GlassDialog(onDismissRequest = { moveTargets = false }) {
             Column(Modifier.padding(horizontal = 4.dp)) {
-                // 对齐原版 MusicMultiAddModal 的 Title：标题展示本次操作的歌曲数量（原版「将 N 首歌曲…」）。
+                // 逐字对齐上游官方 i18n 与目标列表弹窗标题：
+                // - 多选：MusicMultiAddModal/Title.tsx:14 → list_multi_add_title_first_add/move
+                //   「添加/移动已选的」+ 数量 + list_multi_add_title_last「首歌曲到...」
+                // - 单曲移动：MusicAddModal/Title.tsx:14 → list_add_title_first_move「移动」
+                //   + 歌名 + list_add_title_last「到...」
+                // 数量/歌名用主题主色强调（原版 c-primary-font），标题居中、限 2 行省略，
+                // 避免超长歌名把弹窗撑出屏幕；字号/动效/交互逻辑一律不变。
+                val singleTargetName = musics.firstOrNull { it.id == selected.singleOrNull() }?.name
+                val isSingleMove = !selectMode && singleTargetName != null
+                val actionLabel = if (targetModeAdd) "添加" else "移动"
+                val targetTitle = buildAnnotatedString {
+                    append(if (isSingleMove) "$actionLabel " else "$actionLabel 已选的 ")
+                    withStyle(SpanStyle(color = MiuixTheme.colorScheme.primary)) {
+                        append(if (isSingleMove) singleTargetName.orEmpty() else "${selected.size}")
+                    }
+                    append(if (isSingleMove) " 到..." else " 首歌曲到...")
+                }
                 Text(
-                    if (targetModeAdd) "添加到（${selected.size} 首）" else "移动到（${selected.size} 首）",
+                    targetTitle,
                     fontSize = MiuixTheme.textStyles.title1.fontSize,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.size(12.dp))
                 if (targetLists.isEmpty()) {

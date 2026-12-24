@@ -174,11 +174,14 @@ fun SongActionMenu(
         }
     }
 
-    /** 统一的「执行 → 提示」收尾；成功/失败都给反馈，不再静默 */
-    fun finishAsync(tipText: String, block: suspend () -> Unit) {
+    /**
+     * 统一的「执行 → 提示」收尾；成功/失败都给反馈，不再静默。
+     * [failPrefix] 供个别操作对齐上游官方失败文案（如「清理失败：{msg}」），默认不变。
+     */
+    fun finishAsync(tipText: String, failPrefix: String = "操作失败", block: suspend () -> Unit) {
         scope.launch {
             val result = runCatching { block() }
-            showTip(result.exceptionOrNull()?.let { "操作失败：${it.message}" } ?: tipText)
+            showTip(result.exceptionOrNull()?.let { "$failPrefix：${it.message}" } ?: tipText)
         }
     }
 
@@ -344,7 +347,11 @@ fun SongActionMenu(
                         summary = if (hasCachedUrl) null else "无缓存",
                         enabled = hasCachedUrl,
                     ) {
-                        finishAsync("已清除播放链接缓存，下次播放将重新取链") {
+                        // 对齐上游 listAction.ts:125 的 list_remove_cache_fail_tip「清理失败：{msg}」
+                        finishAsync(
+                            "已清除播放链接缓存，下次播放将重新取链",
+                            failPrefix = "清理失败",
+                        ) {
                             if (!app.playerRepository.clearMusicUrl(music.id, music.source)) {
                                 throw IllegalStateException("没有可清除的链接缓存")
                             }
