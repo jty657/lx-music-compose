@@ -61,6 +61,7 @@ import com.lingxu.music.ui.components.ContentMaxWidth
 import com.lingxu.music.ui.components.EmptyHint
 import com.lingxu.music.ui.components.GlassSurface
 import com.lingxu.music.ui.components.GlassTopBar
+import com.lingxu.music.ui.components.LoadingHint
 import com.lingxu.music.ui.components.MoreActionIcon
 import com.lingxu.music.ui.components.QualityBadge
 import com.lingxu.music.ui.components.FilterChip
@@ -879,15 +880,24 @@ fun MyListsScreen(viewModel: MyListsViewModel = viewModel()) {
             toast = "已取消同步"
         }) {
             Column(Modifier.padding(horizontal = 4.dp)) {
-                Text("正在同步", fontSize = MiuixTheme.textStyles.title1.fontSize)
-                Spacer(Modifier.size(12.dp))
-                // 同步进度数字随拉取持续增长，补 liveRegion 让读屏周期性播报最新进度，
-                // 否则视障用户只能看到静态「正在同步」，无法感知已拉取多少首。
+                // 弹窗标题居中 + heading 读屏语义（同第 216 轮检查更新弹窗）：
+                // 标题与按钮对齐同一视觉中轴，弱网长等待时层次更清楚。
                 Text(
-                    "已拉取 $syncCount 首…",
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    "正在同步",
+                    fontSize = MiuixTheme.textStyles.title1.fontSize,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().semantics { heading() },
                 )
-                Spacer(Modifier.size(16.dp))
+                // 复用全站统一的三点呼吸加载动效（LoadingHint，仅 alpha 合成层、不触发布局）：
+                // 此前同步弹窗只有静态「正在同步」+ 数字，弱网逐页拉取时与卡死难以区分；
+                // 与检查更新弹窗、歌单/榜单加载态共享同一动效语言。verticalPadding=12.dp
+                // 适配紧凑弹窗；LocalReduceMotion 开启时三点等亮静帧、不启动无限动画。
+                // 进度数字仍由 LoadingHint 内 Text 的 LiveRegion.Polite 礼貌播报，读屏行为不变。
+                LoadingHint(
+                    text = "已拉取 $syncCount 首…",
+                    verticalPadding = 12.dp,
+                )
+                Spacer(Modifier.size(8.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     Button(onClick = {
                         viewModel.cancelSync()

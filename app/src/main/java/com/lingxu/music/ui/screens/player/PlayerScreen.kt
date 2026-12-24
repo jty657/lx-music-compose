@@ -792,6 +792,9 @@ fun PlayerScreen(viewModel: PlayerViewModel = viewModel()) {
             TimeoutShortcutDialog(
                 remainingSeconds = state.timeoutExitRemaining,
                 onTimeout = { minutes -> viewModel.setTimeoutExit(minutes) },
+                // 取消定时后复用同页 hintText 轻提示（对齐上游 timeout_exit_tip_cancel），
+                // 淡入/位移/1.6s 自动淡出与读屏礼貌播报均沿用既有实现，零新增组件。
+                onHint = { hintText = it },
                 onDismiss = { showTimeoutShortcut = false },
             )
         }
@@ -813,6 +816,7 @@ fun PlayerScreen(viewModel: PlayerViewModel = viewModel()) {
 private fun TimeoutShortcutDialog(
     remainingSeconds: Int,
     onTimeout: (Int) -> Unit,
+    onHint: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var customMinutes by remember { mutableStateOf("") }
@@ -868,7 +872,19 @@ private fun TimeoutShortcutDialog(
                 label = { Text("输入倒计时分钟数") },
                 singleLine = true,
                 isError = customInvalid,
-                supportingText = { if (customInvalid) Text("请输入 1-1440 之间的分钟数") },
+                // 超出上限时逐字对齐上游官方 i18n：src/lang/zh-cn.json timeout_exit_tip_max
+                // 「最多只能设置 {num} 分钟哦」（zh-tw / en-us 三语一致），由
+                // src/components/TimeoutExitEditModal.tsx:190 在 parseInt(timeStr) > MAX_MIN 时 toast；
+                // 移植版在弹窗内就地回显，用户不必关闭弹窗即可修正输入。非数字输入沿用既有通用提示，
+                // 主动排除上游 input_error「不要乱输好吧😡」（调侃口吻与全站风格不符）。
+                supportingText = {
+                    if (customInvalid) {
+                        Text(
+                            if (customMin != null && customMin > 1440) "最多只能设置 1440 分钟哦"
+                            else "请输入 1-1440 之间的分钟数",
+                        )
+                    }
+                },
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
                     keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
                 ),
@@ -894,8 +910,17 @@ private fun TimeoutShortcutDialog(
             if (active) {
                 Spacer(Modifier.size(8.dp))
                 TextActionButton(
+                    // 对齐上游 TimeoutExitEditModal.tsx:182 的 handleCancel：取消后
+                    // toast(t('timeout_exit_tip_cancel'))「已取消定时停止播放」（三语一致）。
+                    // 移植版此前静默关闭弹窗，用户无法确认定时是否真的取消；这里复用同页
+                    // hintText 轻提示（淡入/位移 + LiveRegion.Polite + reduceMotion 静帧降级），
+                    // 先关弹窗再提示，避免提示被 Dialog 遮罩挡住。onTimeout(0) 取消语义不变。
                     text = "取消定时",
-                    onClick = { onTimeout(0); onDismiss() },
+                    onClick = {
+                        onDismiss()
+                        onHint("已取消定时停止播放")
+                        onTimeout(0)
+                    },
                 )
             }
         }

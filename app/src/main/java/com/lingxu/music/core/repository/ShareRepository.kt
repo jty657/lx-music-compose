@@ -48,9 +48,14 @@ class ShareRepository(private val context: Context) {
             putExtra(Intent.EXTRA_TEXT, systemText)
         }
         // 设备上没有任何能处理 text/plain 的应用时 createChooser 会抛 ActivityNotFoundException
+        // 选择器标题逐字对齐上游官方 i18n：src/lang/zh-cn.json share_card_title_music
+        // 「将「{name}」分享到...」（zh-tw「將「{name}」分享到...」/ en-us「Share "{name}" to...」
+        // 三语一致），由 src/utils/tools.ts:344 的 shareMusic 作为 shareText 第一参数传入；
+        // 此前泛化写「分享歌曲」，多首歌轮流分享时系统面板无法区分目标曲目。纯标题字面量变化，
+        // 分享文案/模板/链接/clipboard 分支全部不变。
         val result = runCatching {
             context.startActivity(
-                Intent.createChooser(intent, "分享歌曲").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                Intent.createChooser(intent, "将「${musicInfo.name}」分享到...").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             )
         }
         if (result.isFailure) {
