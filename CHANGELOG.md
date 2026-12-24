@@ -1,4 +1,10 @@
-## 第二百一十五轮：目标列表弹窗官方标题 + 主色层级 + 清除缓存失败反馈（本次）
+## 第二百一十六轮：检查更新弹窗加载动效 + 居中标题 + 防溢出 + 按钮常驻（本次）
+
+> 对比上游 `lyswhut/lx-music-mobile` v1.9.4（520 key / 112 个上游真实引用 + 三语一致性 + 历史 215 轮报告全文零命中），定位更新弹窗加载态与视觉层级差异：上游 `src/navigation/components/VersionModal.tsx:44-71,124-130,190-192,219-223` 标题居中、日志用 `ScrollView + flexGrow:0` 承载、checking 状态仍有 `version_btn_close`「关闭」；移植版 `ui/screens/setting/SettingScreen.kt:1291-1322` 检查中仅显示静态「正在连接更新源」、无动效与读屏播报、按钮区隐藏造成高度跳变，标题左对齐且长 changelog 无高度上限。改 2 个源码文件（+36/−5）：`LoadingHint.kt` 新增可选 `verticalPadding: Dp = Dimens.EmptyStateVPadding`（其余 5 处调用零变化）；`SettingScreen.kt` 更新弹窗检查中用 `LoadingHint("检查更新中...", verticalPadding = 16.dp)`、标题居中、正文 `heightIn(max = 260.dp) + verticalScroll` 防溢出、「关闭」按钮常驻且对齐 `version_btn_close`，「前往下载」仅结果态显示。不动路由、状态管理、播放器核心、音源协议与依赖。源码 commit `0fc964f`，云端「Build APK」Run `51497216025` `completed/success`（artifact `lingxu-music-apk` 16,329,110 B），报告见 `reports/round216/`，凭证已清理。
+
+---
+
+## 第二百一十五轮：目标列表弹窗官方标题 + 主色层级 + 清除缓存失败反馈
 
 > 对比上游 `lyswhut/lx-music-mobile` v1.9.4（520 key / 132 个上游真实引用 + 三语一致性 + 历史 214 轮报告全文 key/文案双零命中），定位两处低风险差异：① `MusicMultiAddModal/Title.tsx:14` 与 `MusicAddModal/Title.tsx:14` 的目标列表弹窗标题「添加/移动已选的 N 首歌曲到...」（多选，`list_multi_add_title_first_*` + `list_multi_add_title_last`）、「移动 <歌名> 到...」（单曲，`list_add_title_first_move` + `list_add_title_last`），数量/歌名用 `c-primary-font` 主色强调并居中；② `MusicList/listAction.ts:125` 清理播放链接缓存失败 toast `list_remove_cache_fail_tip`「清理失败：{msg}」。改 2 个源码文件（`ui/screens/mylist/MyListsScreen.kt`、`ui/components/SongActionMenu.kt`，+37/−6）：标题逐字对齐官方、`MiuixTheme.colorScheme.primary` 强调、居中限 2 行省略；`finishAsync` 新增可选 `failPrefix`（默认不变），清除链接缓存传「清理失败」。主题 token/动效参数/深色模式/响应式/组件结构/播放内核/路由/状态管理/仓库与持久化/音源协议/`assets/` 全不变，零新增依赖。源码 commit `7b864036932569120076f3be5f73977c71d3f0d3`（首轮云端 Run `51489406634` 因 `withStyle` 漏 import 失败）与修复 commit `502afd7d9933b401bf600e19927f63cf209658a5` 均已推送 master，本地/`git ls-remote`/云端 head_sha 三方一致；`scripts/selfcheck.py` 退出码 0（改前/后），云端「Build APK」Run `51489970526`（head `502afd7`）`completed`/`success`（artifact `lingxu-music-apk` 16,328,538 B）。假设与待确认：① 以 `selectMode` 区分单曲/多选，歌名查不到时回退数量文案；② 沙箱无 Android SDK/Gradle 缓存，未做本地编译；③ 真机三主题/150% 字号/TalkBack 富文本/APK 安装回归待确认；④ `AGENTS.md` 与 `app/build.gradle.kts` 的 `applicationId` 记载差异待确认；回退 `git revert 502afd7 7b86403`。完整交付报告见本地 `reports/round215/`（未入库）。
 
